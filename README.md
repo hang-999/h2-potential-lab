@@ -1,6 +1,8 @@
-# MLIP 方法交互实验室 v5.2 · 训练可视化（2026-11-12）
+# MLIP 方法交互实验室 v5.3 · 基础自学
 
 [在线演示](https://hang-999.github.io/h2-potential-lab/) · [源码](https://github.com/hang-999/h2-potential-lab) · [保留的 v4](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)
+
+**[进入基础自学](https://hang-999.github.io/h2-potential-lab/#/prep)**。36 节课按先修关系组织，配套 12 个综合实验、6 篇推导和 6 本可下载的编程练习。可按公式、术语及讲稿页码查课，再进入 H₂ 或方法实验。见[学生与教师使用说明](FOUNDATIONS.md)及[50 页讲稿索引](TEACHER-FOUNDATIONS.md)。
 
 面向研究生方法课的交互网站：从手工描述符到等变图神经网络。每章可切换“原理观察”和“真实训练实验”，同时查看原子构型、公式、预测与一次参数更新。原 H₂ 训练实验室独立保留。
 
@@ -10,7 +12,7 @@ v5.2 将 01–08 章训练组织为“拟合与诊断／模型与计算／样本
 
 H₂ 的解析力、能量与力联合训练、外推对照和配置分享继续保留。计算约定见[能量与力说明](ENERGY_FORCE.md)，此前结果见[V5.1 验收报告](VALIDATION-V5.1.md)。阅读馆及原有模型资源沿用既有版本。
 
-**English overview.** An interactive, browser-local laboratory for machine-learning interatomic potentials, from fixed descriptors to equivariant message passing. Version 5.2 adds semantic calculation inspection, real gradient contributions, local scans, residual diagnostics and frozen comparisons for seven energy-training models. H₂ retains energy–force training. Laboratory chapters run offline in one HTML file; the reading library has separate assets, and some Distill components require internet access. Custom PAIR inputs require the optional local model service. See [contributing](CONTRIBUTING.md), [numerical conventions](TRAINING-INSPECTOR.md), and [API](API.md).
+**English overview.** An interactive, browser-local laboratory for machine-learning interatomic potentials, from fixed descriptors to equivariant message passing. Version 5.3 adds a prerequisite-based foundations course with 36 lessons, 12 labs, and six executable notebooks. Version 5.2 adds semantic calculation inspection, real gradient contributions, local scans, residual diagnostics and frozen comparisons for seven energy-training models. H₂ retains energy–force training. Laboratory chapters run offline in one HTML file; the reading library has separate assets, and some Distill components require internet access. Custom PAIR inputs require the optional local model service. See [contributing](CONTRIBUTING.md), [numerical conventions](TRAINING-INSPECTOR.md), and [API](API.md).
 
 ## 离线使用与分发
 
