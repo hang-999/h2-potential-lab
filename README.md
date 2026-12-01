@@ -1,8 +1,10 @@
-# MLIP 方法交互实验室 v5.4 · e3nn 中文精读讲义
+# MLIP 方法交互实验室 · MolSSI e3nn 完整双语课程
 
 [在线演示](https://hang-999.github.io/h2-potential-lab/) · [源码](https://github.com/hang-999/h2-potential-lab) · [保留的 v4](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)
 
-**[进入中文精读讲义](https://hang-999.github.io/h2-potential-lab/#/prep)**。前 11 章推导和实现等变层，后 11 章精读模型和训练案例。可搜索源单元、代码与公式，并从毕业实验下载完整的等变层练习。[讲义使用与复现](READER.md) · [36 节先修手册](https://hang-999.github.io/h2-potential-lab/#/prep?view=handbook) · [讲稿页码索引](TEACHER-FOUNDATIONS.md)。
+**[进入完整双语课程](https://hang-999.github.io/h2-potential-lab/#/prep)**，逐课阅读全部代码、图形、输出和附解答练习。中文译文与英文原课使用同一单元定位。网页区分 MolSSI 上游保存结果、本地复算结果和实验室的互动算例。[逐章覆盖清单](fullbook/COVERAGE.md) · [50 页教师建议](TEACHING-ML10.md) · [36 节先修手册](https://hang-999.github.io/h2-potential-lab/#/prep?view=handbook)
+
+教师可以发给学生 [离线教学包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip)。解压后双击 `index.html`，整书的公式、代码、原始图形和练习可断网阅读。备课时打开 `TEACHING-ML10.html`，按放映页码查找算例、建议和原课出处。[完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip) · [复现与来源](READER.md)
 
 面向研究生方法课的交互网站：从手工描述符到等变图神经网络。每章可切换“原理观察”和“真实训练实验”，同时查看原子构型、公式、预测与一次参数更新。原 H₂ 训练实验室独立保留。
 

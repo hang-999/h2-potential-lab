@@ -39,7 +39,8 @@ function makeMap(){
  $('resource-list').innerHTML=resources.map(r=>`<div class="resource-row"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><p>${esc(r.use)}</p></div>`).join('');
 }
 function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const [requested='map',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['map','h2','reading','prep'].includes(requested)?requested:'map';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
- if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&new URLSearchParams(query).has('section')?'manual':'auto';
+ const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
+ if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
  $('prep-view').hidden=route!=='prep';document.body.classList.toggle('prep-route',route==='prep');
  $('map-view').hidden=route!=='map';$('lab-view').hidden=!isLesson(route);$('h2-view').hidden=route!=='h2';
  $('reading-view').hidden=route!=='reading';if(route==='reading'){let note=$('reading-runtime-note');if(!note){note=document.createElement('p');note.id='reading-runtime-note';note.className='caution';$('reading-view').prepend(note);}note.textContent=location.protocol==='file:'?'阅读馆需启动本地预览服务（node serve.cjs）；部分原版图表需联网。实验室其他章节可离线使用。':'部分原版图表需联网；PAIR 优先使用预置结果，自定义输入需启动本地推理服务。';}
@@ -53,7 +54,7 @@ function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[
  else if(isLesson(route)){state.chapter=route;state.stage=0;position=0;featureIndex=0;featurePage=0;roundView=Math.min(roundView,state.params.rounds);if(trainingMode){if(!trainingLab)trainingLab=createTrainingLab($('training-view'),{createScene,onError:showError,onMethodChange:m=>location.hash='#/'+m+'?mode=train'});trainingLab.show(route);}else{$('compare').checked=route==='soap';renderLesson();ensureScenes();if(snapshot)renderSnapshot();requestCompute();}document.title=lesson().title+' · MLIP 实验室';}
  else if(route==='prep')renderFoundations($('prep-view'),new URLSearchParams(query));
  else document.title=route==='reading'?'交互阅读馆 · MLIP 实验室':'MLIP 方法交互实验室 · 从描述符到等变网络';
- $('share-experiment').disabled=!isLesson(route)&&route!=='h2';$('more-nav').open=matchMedia('(min-width:1200px)').matches;if(route!=='prep'||!new URLSearchParams(query).has('section'))window.scrollTo({top:0,behavior:'instant'});
+ $('share-experiment').disabled=!isLesson(route)&&route!=='h2';$('more-nav').open=matchMedia('(min-width:1200px)').matches;if(route!=='prep'||!readingAnchor)window.scrollTo({top:0,behavior:'instant'});
 }
 function ensureScenes(){if(sceneA)return;sceneA=createScene($('scene-a'),{onSelect:selectAtom,onMove:moveAtom,onEdge:selectEdge,onCamera:view=>sceneB?.setCamera(view)});sceneB=createScene($('scene-b'),{onSelect:i=>{if(!(state.chapter==='soap'||referencePinned&&['acsf','moments'].includes(state.chapter)))selectAtom(i);},onEdge:()=>{},onCamera:view=>sceneA?.setCamera(view)});}
 function selectAtom(index){stop();state.selected=index;featureIndex=0;selectedEdge=null;highlight=[];requestCompute();renderAtomEditor();}

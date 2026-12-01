@@ -2,6 +2,8 @@
 
 The standalone laboratory HTML includes Three.js 0.187.0 and OrbitControls from the same package. esbuild 0.28.2 is a build-time dependency. The separate reading library redistributes the two credited articles and their interactive assets. See reading-src/README.md and the LICENSE files alongside the articles.
 
+The complete e3nn course is by Mohammad Mostafanejad and MolSSI AI (MIT, 2026). The original archive includes its license and citation. See fullbook/COVERAGE.md and prep/LICENSE-MolSSI.txt. The rMD17 dataset is distributed under CC0, DOI 10.6084/m9.figshare.12672038.v4. The reader bundles the MIT-licensed Plotly.js gl3d release (copyright 2016–2024 Plotly Technologies Inc.) for interactive figures and fflate (copyright 2023 Arjun Barrett) for offline decompression. The MIT permission and warranty terms below apply to those libraries as well.
+
 ## Three.js — MIT
 
 Copyright © 2010-2026 three.js authors

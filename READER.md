@@ -1,25 +1,26 @@
-# e3nn 与机器学习势 · 中文精读讲义
+# MolSSI e3nn 完整双语课程
 
-[进入讲义](https://hang-999.github.io/h2-potential-lab/#/prep) · [球谐](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=02b) · [张量积](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=03a) · [点卷积](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=06a) · [毕业实验](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=capstone)
+在[基础自学入口](https://hang-999.github.io/h2-potential-lab/#/prep)打开任一课，按原课的推导、实现、数值检查、练习顺序阅读。中文和英文共用 Notebook 单元格标识，切换语言可对照相同的公式或程序。完整资源覆盖 22 本 Notebook 和 7 个随书页面。原课按已发布目录编号，ASE 分子动力学一章在本次固定版本中仍属上游规划。
 
-## 如何阅读
+## 学生与教师入口
 
-前十一章从空间对称性、不可约表示和球谐开始，经过张量积与门控，最后组装等变点卷积。后十一章选读 SchNet、DimeNet、NequIP、Allegro、ACE、MACE 和 cuEquivariance 中的算子、实现与结果。左侧选择章，右侧选择小节，公式编号和小节标题旁的 § 可用于分享。本机保存最近阅读的章节和已读状态。选择“先修手册”可查阅原有的 36 节基础课，原单课地址与原有学习记录仍可使用。
+- **学生**可从 02b 查看球谐截断怎样改变邻居密度，从 06b 跟踪手性分类的训练和消融，从 08c 追踪能量—力训练、模型保存和加载。离线分发包请完整解压，再双击 `index.html`。练习代码可在配套 Python 环境中执行。
+- **教师**可在[《ML-10》逐页建议](TEACHING-ML10.html)按 1–50 的放映页码查找已有内容、原页可做的改动、可验算的课堂问题及出处。[教师先修关系表](TEACHER-FOUNDATIONS.md)对应 36 节先修课。
+- **课程维护者**可用[逐章清单](fullbook/COVERAGE.md)核对单元数、代码、图形和练习，按[验收说明](COURSE-ACCEPTANCE.md)复查发布内容。
 
-键盘按 Ctrl+K（macOS 可用 ⌘K）检索章节、公式、代码及单元格 ID。窗宽较小时使用“目录”；宽矩阵、公式和代码块可在各自的区域内横向阅读。下载离线包后，双击 index.html 并进入“基础自学”。课程正文、MathML 公式和数值实验都内嵌于该文件。在“Notebook 与教师索引”下载第六本练习，使用安装了 PyTorch 和 e3nn 的本地环境运行毕业实现。
+## 版本与结果归属
 
-## 数学与数据来源
+原著为 Mohammad Mostafanejad 编写的 *Equivariant Graph Neural Networks with e3nn*，由 The Molecular Sciences Software Institute 发布。英文正文、代码、上游保存输出和随书训练文件取自固定提交 `c7b8e1be1f62e6d6c2a272c1edb2024cad0fbcdf`。原课程代码与文档采用 MIT 许可，保留作者署名、引用信息及随书文件。中文对应本站采用的本地翻译，精读导读、校注和先修实验标示为教学补充。[官方课程](https://molssi-ai.github.io/e3nn-course/book/intro.html) · [固定上游版本](https://github.com/molssi-ai/e3nn-course/tree/c7b8e1be1f62e6d6c2a272c1edb2024cad0fbcdf) · [许可](prep/LICENSE-MolSSI.txt)
 
-课程原著为 Mohammad Mostafanejad 的 *Equivariant Graph Neural Networks with e3nn*，由 MolSSI 发布，许可随站内嵌。正文源自本地中英文 Notebook 配对校读的版本，保留原典单元格 ID、代码和所选输出。中国读者使用的新增内容包括章导读、算例、编者校注、练习和浏览器互动。原典的运行输出与页面实时计算在显示时分别标注。cuEquivariance 章的 CUDA 记录来自上游；浏览器端使用本地 CPU 计算教学算子。[上游课程](https://molssi-ai.github.io/e3nn-course/book/intro.html) · [固定版本](https://github.com/molssi-ai/e3nn-course/tree/c7b8e1be1f62e6d6c2a272c1edb2024cad0fbcdf) · [许可](prep/LICENSE-MolSSI.txt)
+课程区分上游保存结果与本地 CPU 复算记录。前 21 课中共有 141 个代码单元的保存输出与上游不同。12a 的 CUDA 数值来自上游运行。使用 08c 权重重现实验时应配套使用同一个下载包中的模型定义和权重。随书 rMD17 样本子集保留原数据划分。完整数据由原作者提供。[rMD17 数据记录与许可](https://doi.org/10.6084/m9.figshare.12672038.v4)
 
-## 复现
+## 重建、验收与分发
 
 ```sh
 npm ci
-npm run test:reader
-npm test
 npm run build
+npm test
+python tools/package_course.py _site --pages
 ```
 
-reader/book.json 保存已排版的小节和标记来源的代码输出。常规网页构建使用提交的内容，可在没有原课和 Python 的机器上重建。需要重新编选材料时，使用 reader/build-book.cjs 并提供成对的 en/zh-CN 原课程目录及 MathJax-full 的模块目录。reader/guide.mjs 保存原创导读、原典校注和迁移练习。reader/make-example-reference.py 用 e3nn 生成数值参考；reader/test-examples.mjs 用独立的浏览器算子与这些参考逐项比较。prep/check-notebooks.py 可执行六本配套练习。
-
+常规构建直接使用源码中随附的课程数据。运行 Python 打包命令需 Python 3.9 或更新版本。它生成可发布的静态站、完整源码 ZIP、离线教学 ZIP 及校验和，并把每个压缩条目与输入文件逐字节对照。仅需本地 ZIP 时可运行 `python tools/package_course.py dist`。站点面向学生的入口是 `index.html`；原有 Distill 与 PAIR 阅读馆的运行条件见[独立说明](reading-src/README.md)。

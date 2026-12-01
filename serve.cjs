@@ -3,6 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const readingRoot = path.join(__dirname, 'reading');
+const courseFiles = new Set([
+  'TEACHING-ML10.html', 'TEACHING-ML10.md', 'COURSE-ACCEPTANCE.md',
+  'fullbook/COVERAGE.md', 'fullbook/resources/molssi-original-c7b8e1be.zip',
+  'fullbook/resources/molssi-zh-cpu.zip',
+]);
 const inference = process.argv.includes('--inference');
 const inferenceRoutes = new Set(['embed', 'embed_zari_cda', 'embed_group_top']);
 const types = {
@@ -11,6 +16,7 @@ const types = {
   '.csv': 'text/csv; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
   '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.md': 'text/plain; charset=utf-8', '.zip': 'application/zip',
 };
 
 const server = http.createServer((request, response) => {
@@ -55,6 +61,8 @@ const server = http.createServer((request, response) => {
       response.writeHead(404).end();
       return;
     }
+  } else if (courseFiles.has(pathname.slice(1))) {
+    file = path.join(__dirname, pathname.slice(1));
   } else if (pathname !== '/' && pathname !== '/index.html') {
     response.writeHead(404).end();
     return;

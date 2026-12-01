@@ -1,0 +1,255 @@
+{
+  "commit": "c7b8e1be1f62e6d6c2a272c1edb2024cad0fbcdf",
+  "coverage": [
+    {
+      "id": "01a",
+      "markdown": 20,
+      "code": 11,
+      "outputs": 10,
+      "png": 1,
+      "plotly": 1,
+      "solutions": 3,
+      "changed": 5
+    },
+    {
+      "id": "01b",
+      "markdown": 18,
+      "code": 8,
+      "outputs": 10,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 6
+    },
+    {
+      "id": "02a",
+      "markdown": 12,
+      "code": 9,
+      "outputs": 11,
+      "png": 1,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 4
+    },
+    {
+      "id": "02b",
+      "markdown": 21,
+      "code": 13,
+      "outputs": 13,
+      "png": 2,
+      "plotly": 2,
+      "solutions": 3,
+      "changed": 9
+    },
+    {
+      "id": "03a",
+      "markdown": 17,
+      "code": 11,
+      "outputs": 13,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 5
+    },
+    {
+      "id": "03b",
+      "markdown": 23,
+      "code": 13,
+      "outputs": 16,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 5
+    },
+    {
+      "id": "04",
+      "markdown": 28,
+      "code": 16,
+      "outputs": 18,
+      "png": 3,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 8
+    },
+    {
+      "id": "05a",
+      "markdown": 20,
+      "code": 10,
+      "outputs": 9,
+      "png": 1,
+      "plotly": 2,
+      "solutions": 3,
+      "changed": 5
+    },
+    {
+      "id": "05b",
+      "markdown": 18,
+      "code": 8,
+      "outputs": 8,
+      "png": 5,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 6
+    },
+    {
+      "id": "06a",
+      "markdown": 19,
+      "code": 11,
+      "outputs": 11,
+      "png": 1,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 7
+    },
+    {
+      "id": "06b",
+      "markdown": 21,
+      "code": 12,
+      "outputs": 12,
+      "png": 2,
+      "plotly": 1,
+      "solutions": 3,
+      "changed": 6
+    },
+    {
+      "id": "07a",
+      "markdown": 22,
+      "code": 15,
+      "outputs": 15,
+      "png": 3,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 8
+    },
+    {
+      "id": "07b",
+      "markdown": 30,
+      "code": 18,
+      "outputs": 15,
+      "png": 3,
+      "plotly": 1,
+      "solutions": 3,
+      "changed": 10
+    },
+    {
+      "id": "07c",
+      "markdown": 24,
+      "code": 16,
+      "outputs": 13,
+      "png": 2,
+      "plotly": 1,
+      "solutions": 3,
+      "changed": 11
+    },
+    {
+      "id": "08a",
+      "markdown": 23,
+      "code": 11,
+      "outputs": 10,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 4
+    },
+    {
+      "id": "08b",
+      "markdown": 20,
+      "code": 15,
+      "outputs": 13,
+      "png": 3,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 7
+    },
+    {
+      "id": "08c",
+      "markdown": 21,
+      "code": 14,
+      "outputs": 16,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 9
+    },
+    {
+      "id": "09a",
+      "markdown": 23,
+      "code": 7,
+      "outputs": 6,
+      "png": 1,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 4
+    },
+    {
+      "id": "09b",
+      "markdown": 29,
+      "code": 21,
+      "outputs": 15,
+      "png": 4,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 12
+    },
+    {
+      "id": "10a",
+      "markdown": 19,
+      "code": 11,
+      "outputs": 13,
+      "png": 2,
+      "plotly": 1,
+      "solutions": 3,
+      "changed": 7
+    },
+    {
+      "id": "10b",
+      "markdown": 17,
+      "code": 3,
+      "outputs": 4,
+      "png": 2,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 3
+    },
+    {
+      "id": "12a",
+      "markdown": 15,
+      "code": 7,
+      "outputs": 7,
+      "png": 0,
+      "plotly": 0,
+      "solutions": 3,
+      "changed": 0
+    }
+  ],
+  "total": {
+    "markdown": 460,
+    "code": 260,
+    "outputs": 258,
+    "png": 46,
+    "plotly": 9,
+    "solutions": 66,
+    "changed": 141
+  },
+  "pages": [
+    "intro",
+    "setup",
+    "how-to-use",
+    "curriculum",
+    "further-reading",
+    "bibliography",
+    "style-guide"
+  ],
+  "downloads": [
+    {
+      "path": "fullbook/resources/molssi-original-c7b8e1be.zip",
+      "label": "英文上游原包 · Notebook、原始输出、数据与权重",
+      "sha256": "cc1fdf0ceeee9a66e8c42a2af1ea5bb08b4353ca184fb68181d3f1c8af9a398a"
+    },
+    {
+      "path": "fullbook/resources/molssi-zh-cpu.zip",
+      "label": "中文本地版 · Notebook、复算输出、数据与权重",
+      "sha256": "91062ae01fe088abf846f1c540602298c499eceee4c4668d62ab4397d6942229"
+    }
+  ]
+}

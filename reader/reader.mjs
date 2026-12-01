@@ -1,5 +1,6 @@
 import {guides, formulaIndex} from './guide.mjs';
 import {mountExample} from './examples.mjs';
+import {renderFullBook, disposeFullBook, isOriginalRoute, openOriginalSearch} from '../fullbook/view.mjs';
 
 const groups=[
   ['表示与方向',['01a','01b','02a','02b']],
@@ -77,7 +78,7 @@ function leadFormula(id,g){return mathLead[id]?'<math display="block" aria-label
 function article(id) {
   const g=guides[id],book=chapter(id);
   return '<header class="br-title"><p>'+h(id)+'　/　'+h(groups.find(([,ids])=>ids.includes(id))[0])+'</p><h1>'+h(chapterName(id))+'</h1></header>'+
-    '<section data-sect="focus"><p class="br-question">'+h(g.question)+'</p><div class="br-equation" tabindex="0">'+leadFormula(id,g)+'</div><p>'+h(g.thesis)+'</p>'+
+    '<p><a href="'+link(id)+'">阅读本课完整原文、图形与代码 →</a></p><section data-sect="focus"><p class="br-question">'+h(g.question)+'</p><div class="br-equation" tabindex="0">'+leadFormula(id,g)+'</div><p>'+h(g.thesis)+'</p>'+
     (mathLead[id]?'<div data-experiment="'+id+'"></div>':'')+
     (g.steps?.length?'<ol class="br-steps">'+g.steps.map(t=>'<li>'+h(t)+'</li>').join('')+'</ol>':'')+'<p>'+h(g.example)+'</p>'+sources(id,g)+'</section>'+
     book.sections.map(s=>'<section class="br-section" data-sect="'+h(s.id)+'"><h2>'+h(s.title)+' <a class="br-anchor" aria-label="此节链接" href="'+link(id,s.id)+'">§</a></h2>'+s.blocks.map((b,k)=>((g.notesByCell?.[b.cell] && s.blocks.findIndex(t=>t.cell===b.cell)===k)?'<aside class="br-editor-note"><strong>编者校注</strong>　'+h(g.notesByCell[b.cell])+'</aside>':'')+block(b)).join('')+'</section>').join('')+
@@ -100,6 +101,7 @@ function scrollSection(root,section){
     target.scrollIntoView({behavior:'instant',block:'start'});
   };
   const afterLayout=()=>requestAnimationFrame(()=>requestAnimationFrame(align));
+  align();
   afterLayout();
   if(document.readyState!=='complete')window.addEventListener('pageshow',afterLayout,{once:true});
 }
@@ -127,8 +129,13 @@ function openSearch(root) {
   dlg.onclick=e=>{if(e.target===dlg||e.target.closest('a,[data-close]'))dlg.close();};
   dismissSearch=()=>{if(dlg.open)dlg.close();};
 }
-document.addEventListener('keydown',e=>{const r=document.querySelector('#prep-view:not([hidden]) .br-layout');if(r&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch(r.parentElement);}});
+document.addEventListener('keydown',e=>{const r=document.querySelector('#prep-view:not([hidden]) .br-layout');if(r&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(r.hasAttribute('data-full-book'))openOriginalSearch();else openSearch(r.parentElement);}});
 export function renderReader(root,params) {
+  if(isOriginalRoute(params)){
+    dismissSearch?.();sizeWatch?.disconnect();
+    return renderFullBook(root,params,{guides,chapterName,progress,save});
+  }
+  disposeFullBook();
   const dest=params.get('chapter'),id=dest==='capstone'||order.includes(dest)?dest:'',section=params.get('section');
   records();
   document.title=(id?chapterName(id):'e3nn 中文精读讲义')+' · MLIP 方法实验室';

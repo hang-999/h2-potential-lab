@@ -29,14 +29,14 @@ jobs:
           for file in *.js *.cjs h2/*.js h2/*.cjs; do node --check "$file"; done
       - name: Numerical, state, worker and H2 regression tests
         run: npm test
+      - name: Compare every course cell and saved output to both notebook archives
+        run: python3 fullbook/verify.py
       - name: Reproducible offline build
         run: |
           npm run build
           node test-reading.cjs
           git diff --exit-code -- index.html h2/index.html reading
-          mkdir -p _site
-          cp index.html _site/index.html
-          cp -R reading _site/reading
+          python3 tools/package_course.py _site --pages
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v4

@@ -1,0 +1,9 @@
+{
+  "name": "molssi-fullbook-build",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "marked": "15.0.12",
+    "mathjax-full": "3.2.1"
+  }
+}
