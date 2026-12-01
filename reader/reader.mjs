@@ -1,7 +1,8 @@
 import {guides, formulaIndex} from './guide.mjs';
 import {renderFullBook, disposeFullBook, openOriginalSearch} from '../fullbook/view.mjs';
+import paths from '../fullbook/supplement-paths.json';
 
-const order = Object.keys(guides);
+const order = [...Object.keys(guides),...Object.values(paths).flat()];
 const titles = {
   '01a':'01a · 对称性与等变性',
   '01b':'01b · 群表示论基础',

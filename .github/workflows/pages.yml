@@ -31,7 +31,7 @@ jobs:
         run: npm run build
       - name: Numerical, state, worker and H2 regression tests
         run: npm test
-      - name: Compare every course cell and saved output to both notebook archives
+      - name: Verify the original 720 cells and both sources of saved output
         run: python3 fullbook/verify.py
       - name: Reproducible offline build
         run: |

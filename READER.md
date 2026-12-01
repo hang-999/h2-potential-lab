@@ -2,10 +2,10 @@
 
 在[基础自学入口](https://hang-999.github.io/h2-potential-lab/#/prep)打开任一课，按原课的推导、实现、数值检查、练习顺序阅读。中文和英文共用 Notebook 单元格标识，切换语言可对照相同的公式或程序。完整资源覆盖 22 本 Notebook 和 7 个随书页面。原课按已发布目录编号，ASE 分子动力学一章在本次固定版本中仍属上游规划。
 
-## 学生与教师入口
+## 阅读与练习入口
 
 - **学生**可从 02b 查看球谐截断怎样改变邻居密度，从 06b 跟踪手性分类的训练和消融，从 08c 追踪能量—力训练、模型保存和加载。离线分发包请完整解压，再双击 `index.html`。练习代码可在配套 Python 环境中执行。
-- **教师**可在[《ML-10》逐页建议](TEACHING-ML10.html)按 1–50 的放映页码查找已有内容、原页可做的改动、可验算的课堂问题及出处。[教师先修关系表](TEACHER-FOUNDATIONS.md)对应 36 节先修课。
+- [不变模型](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=invariant-models)与[等变模型](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=equivariant-models)逐项对照课件 P38、P43。
 - **课程维护者**可用[逐章清单](fullbook/COVERAGE.md)核对单元数、代码、图形和练习，按[验收说明](COURSE-ACCEPTANCE.md)复查发布内容。
 
 ## 版本与结果归属

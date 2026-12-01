@@ -8,11 +8,14 @@ assert(!/margin-right\s*:\s*286px/.test(css),'removed navigation spacer must not
 for(const media of ['min-width:1200px','min-width:900px','max-width:899px'])assert(css.includes(media));
 assert(/<details id="more-nav"/.test(html)&&/<summary>更多<\/summary>/.test(html));
 assert(/id="share-url"[^>]*readonly/.test(html));
-const release = 'v' + JSON.parse(read('package.json')).version;
+const release = 'v' + JSON.parse(read('package.json')).version.replace(/\.0$/,'');
 assert(html.includes('METHODS LAB · '+release) && html.includes('INTERACTIVE METHODS / '+release),
   'The home page and navigation must identify the package release');
 const primary=[...html.matchAll(/<a data-primary="([^"]+)" href="([^"]+)">/g)].map(m=>[m[1],m[2]]);
-assert.deepEqual(primary,[['course','#/course'],['foundations','#/prep?view=handbook'],['book','#/prep'],['methods','#/map'],['teacher','#/prep?view=teacher']]);
+assert.deepEqual(primary,[['course','#/course'],['foundations','#/prep?view=handbook'],['book','#/prep'],['methods','#/map'],['resources','#/prep?view=resources']]);
+for(const content of [html,read('prep/interface.mjs'),read('fullbook/view.mjs')]){
+  assert(!/href=["'](?:#\/prep\?view=teacher|TEACHING-ML10)|data-teacher|教师逐页指南/i.test(content),'student routes must not render retired teaching materials');
+}
 const scene=read('scene.js');assert(scene.includes('二维投影：拖动旋转视角'));assert(scene.includes("setEdit(false);const observer=new ResizeObserver"));
 // Bundle from source without rewriting tracked artifacts. Catches missing imports,
 // duplicate lexical declarations and accidental browser imports of Node modules.

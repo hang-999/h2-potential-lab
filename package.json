@@ -1,6 +1,6 @@
 {
   "name": "mlip-methods-lab",
-  "version": "5.6.1",
+  "version": "5.7.0",
   "private": true,
   "description": "Offline interactive ML interatomic-potential teaching laboratory",
   "scripts": {
@@ -13,7 +13,7 @@
     "test:inspector": "node test-training-diagnostics.cjs && node test-training-workspace.cjs && node test-inspector-models.cjs && node test-inspector-engine.cjs && node test-inspector-ui.cjs",
     "test:foundations": "node prep/test-early.mjs && node prep/test-middle.mjs && node prep/test-late.mjs && node prep/test-course.mjs",
     "test:reader": "node reader/test-reader.mjs && node reader/test-guide.mjs && node reader/test-examples.mjs",
-    "test:fullbook": "node fullbook/view-test.mjs"
+    "test:fullbook": "node fullbook/view-test.mjs && node fullbook/test-primer.mjs && node fullbook/test-model-lessons.mjs && node fullbook/test-paper-figures.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

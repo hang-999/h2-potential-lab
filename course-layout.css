@@ -1,0 +1,70 @@
+/* Reading scale is shared by the shell, handbook, original articles and
+   supplements. Interactive workbenches keep their full plotting width. */
+:root{--course-h1:28px;--course-h2:21px;--course-text:16px;--course-inset:clamp(12px,2vw,28px);--shell-sticky:var(--shell-header-height,56px)}
+#main h1{font-size:var(--course-h1);line-height:1.35;letter-spacing:-.02em;margin-block:6px 10px}
+#main :is(.course-overview,.fc-body,.fb-article,.reading-intro,.section-heading,.method-library) h2{font-size:var(--course-h2);line-height:1.4;letter-spacing:normal}
+.br-article,.fc-body,.course-overview,.reading-intro,.experiment-question{font-size:var(--course-text);line-height:1.65}
+.course-overview{margin-block:12px 26px}
+.course-overview>header,.course-overview>.course-routes{padding-inline:var(--course-inset)}
+.course-overview>header{padding-block:15px 18px}
+.course-overview header>p{margin-block:4px}.course-overview header>h1+p{margin-block:4px 12px}
+.course-routes section{padding-block:13px 16px}
+.fc-nav,.fc-body{max-width:1024px;margin-inline:auto;padding-inline:var(--course-inset)}
+.fc-body{padding-block:12px 24px}
+.fc-body .fc-hero{padding:0 0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.fc-nav>a:first-child{padding-left:0}
+.fc-paths{padding-block:6px;border-bottom:1px solid var(--line)}
+.fc-paths :is(ol,ul),.fc-body .fc-paper ol{padding-inline-start:1.6em}
+.fc-paths li,.br-article :is(ol,ul)>li,.fc-body .fc-paper li{padding-inline-start:.15em}
+.fb-article,.fb-cell .br-prose{min-width:0}
+.fb-introduction{margin:.5em 0 .75em}
+.fb-introduction .br-question{font-size:var(--course-text);line-height:1.6}
+.fb-guide-card{margin:.4em 0 .8em}.fb-guide-card summary{padding-block:6px}
+.fb-cell h2{scroll-margin-top:calc(var(--shell-sticky) + 52px)}
+.br-layout .fb-bar{top:var(--shell-sticky)}
+.br-layout :is(.br-left,.br-right){top:calc(var(--shell-sticky) + 4px);max-height:calc(100dvh - var(--shell-sticky) - 8px)}
+.br-layout .fb-cell,.br-layout .fb-cell :is(.book-equation,[id]),.br-layout [data-sect]{scroll-margin-top:calc(var(--shell-sticky) + var(--reader-bar-height,42px) + 8px)}
+.br-results a{grid-template-columns:minmax(32px,max-content) minmax(0,1fr);column-gap:6px}
+.br-results small{max-width:9em;overflow-wrap:anywhere}
+.br-article .fb-display{--eq-gutter:0px;display:grid;grid-template-columns:var(--eq-gutter) minmax(0,1fr) var(--eq-gutter);align-items:center;column-gap:0;box-sizing:border-box;width:100%;max-width:100%;overflow:visible;margin:7px 0;padding:5px 0;border-left:0}
+.br-article .fb-display.fb-numbered{--eq-gutter:max(2.25em,33px)}
+.fb-display>.fb-eq-scroll{grid-column:2;grid-row:1;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;min-width:0;max-width:100%;padding-block:3px;scrollbar-width:thin}
+.br-article .fb-display>.fb-eq-scroll>math[display=block]{display:block math;flex:none;width:max-content;min-width:0;max-width:none;overflow:visible;text-align:center;margin:0 auto;padding:0;color:inherit}
+.fb-display>.br-eq-number{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap;line-height:1.4}
+.fb-display mtable.fb-aligned mtd:first-child{text-align:right}.fb-display mtable.fb-aligned mtd:nth-child(2){text-align:left}
+.br-article .fb-display:focus{outline:2px solid var(--blue);outline-offset:1px}
+.fb-display>.fb-eq-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.fb-article .full-solution{margin-inline:0}
+.br-prose .fb-question-row{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:.35em;align-items:baseline}
+.br-prose .fb-question-row.fb-question-numeric{grid-template-columns:2ch minmax(0,1fr)}
+.fb-question-row>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fb-paper-group{min-width:0}
+@media(max-width:899px){:root{--shell-sticky:0px;--course-h1:24px;--course-h2:19px;--course-text:16px}.br-layout .br-left{max-height:42vh}.fc-body .fc-hero{padding-block:2px 9px}.course-overview{margin-block:4px 14px}.course-overview>header{padding-block:11px 14px}}
+@media(max-width:500px){.br-article .fb-display.fb-numbered{--eq-gutter:27px}.fc-nav,.fc-body{padding-inline:12px}.fb-bar .fb-controls{min-width:0}}
+.compact-primary{display:none}
+@media(max-width:299px){
+  .topbar .top-links{display:flex;align-items:center;gap:3px}
+  .topbar .top-links>[data-primary]{display:none}
+  .topbar .compact-primary{display:flex;flex:1;min-width:0}
+  .compact-primary select{color:var(--ink);background:var(--panel);border:1px solid var(--line);min-height:31px;width:100%;min-width:0;font-size:13px}
+  .topbar .brand-mark,.topbar .brand small{display:none}
+  .topbar .brand{min-width:0;line-height:1.3}
+  .br-layout .fb-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .fb-bar>[data-full-nav]{grid-column:1;grid-row:1}.fb-bar>[data-full-search]{grid-column:2;grid-row:1;justify-self:end}
+  .fb-bar>.fb-controls{grid-column:1/-1;grid-row:2;min-width:0;max-width:100%;gap:3px}
+  .fb-bar .fb-controls>label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%;gap:0}
+  .fb-bar .fb-controls select{width:100%;min-width:0}
+  #map-view .chapter-cards{grid-template-columns:minmax(0,1fr);min-width:0}
+  #map-view .map-card{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;min-width:0;padding:5px}
+  #map-view .map-card :is(.chapter-glyph,b){display:none}
+  #map-view .map-card :is(strong,small){white-space:normal;overflow-wrap:anywhere}
+  #reading-view .reading-card{min-width:0;padding-inline:7px}
+  #reading-view .reading-card a{display:inline-block;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
+/* Keep question, answer and feedback text on the same reading grid. */
+.fc-quiz{box-sizing:border-box;min-inline-size:0;width:100%;padding-inline:12px}
+.fc-quiz>legend{max-width:100%;padding-inline:0;overflow-wrap:anywhere}
+.fc-quiz :is(.fc-choices,[data-feedback]){margin-inline:0}
+.fc-quiz .fc-choices>button{min-width:0;text-align:start;overflow-wrap:anywhere}
+.fc-body [data-stair]>h2{font-variant-numeric:tabular-nums}
+#stage-formula,.tr-formula,.ti-formula{text-align:center}

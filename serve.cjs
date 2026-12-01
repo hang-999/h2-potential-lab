@@ -7,10 +7,10 @@ const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.json': 'application/json', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain',
   '.ipynb': 'application/json', '.csv': 'text/csv', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff': 'font/woff',
+  '.webp': 'image/webp', '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff': 'font/woff',
   '.woff2': 'font/woff2', '.zip': 'application/zip'
 };
-const publicPath = /^(?:index\.html|TEACHING-ML10\.html|[\w.\-\u3400-\u9fff]+\.md|fullbook\/(?:COVERAGE\.md|coverage\.json|README\.md)|prep\/LICENSE-MolSSI\.txt|reading-src\/README\.md|(?:fullbook\/(?:assets|resources)|prep\/notebooks|reading\/gnn|downloads)\/.+)$/u;
+const publicPath = /^(?:index\.html|TEACHING-ML10\.html|[\w.\-\u3400-\u9fff]+\.md|fullbook\/(?:COVERAGE\.md|coverage\.json|README\.md)|prep\/LICENSE-MolSSI\.txt|reading-src\/README\.md|(?:fullbook\/(?:assets|resources|figures)|prep\/notebooks|reading\/gnn|downloads)\/.+)$/u;
 const root = __dirname + path.sep;
 const server = http.createServer((request, response) => {
   if (!['GET', 'HEAD'].includes(request.method)) return response.writeHead(405).end();

@@ -42,3 +42,7 @@ catalog.json 提供章节和课内目录，data 目录保存全部 22 课的双�
 prepare.py 默认将本仓库的中文校订稿写入课程归档，再从英文原包和更新的中文包生成正文。可选的 --tools 指向已安装 marked 15.0.12 与 mathjax-full 3.2.1 的 node_modules。若需从已运行的原始本地中文课件重建，同时指定 --original 指向固定上游 ZIP，以及 --course 指向包含 zh-CN 与 requirements-locked.txt 的本地目录。打包过程排除缓存、字节码和本地环境，归档排序与时间戳固定。公式排版使用 reader/markdown.cjs。
 
 独立核查逐一比较单元顺序、源代码、两套输出、图形数据和展开答案，同时检查书内目标、公式编号、书目条数、下载包哈希和课程附件。COVERAGE.md 给出逐课结果，coverage.json 保存机器可读统计与下载包的 SHA-256。
+
+## 机器学习势补充讲义 · MLIP supplements
+
+五节基础讲义与两章模型对照保存在 supplements/，使用独立单元标识。P38、P43 决定模型范围。每个模型单元列出原论文和相应实践入口；等权、单位门和单通道的数值示例为本站原创手算。每张作者原图在读图题中标明作者、版本、图号和许可。正文和代码引文与图片许可分别记录。模型讲义可直接编辑相应 JSON 的中英文 HTML 和 MathML。五节基础讲义的编辑源为 ml-primer.txt。

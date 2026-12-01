@@ -39,13 +39,16 @@ function makeMap(){
  $('method-cards').innerHTML=methodCards.map(c=>`<article class="library-card"><span class="family">${esc(c.family)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><a href="#/${c.chapter}">相关实验 →</a>　<a href="${c.url}" target="_blank" rel="noopener">官方项目 ↗</a></div></article>`).join('');
  $('resource-list').innerHTML=resources.map(r=>`<div class="resource-row"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><p>${esc(r.use)}</p></div>`).join('');
 }
-function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
+function navigate(){
+ if(location.hash.split('?')[0]==='#/prep'&&new URLSearchParams(location.hash.split('?')[1]).get('view')==='teacher')history.replaceState(null,'','#/prep?view=resources');
+ const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
  const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
  if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
  if(isLesson(previousRoute)&&(!isLesson(route)||trainingMode))disposeOperators();
  if(previousRoute==='prep'&&route!=='prep')disposeFoundations($('prep-view'));
  $('course-view').hidden=route!=='course';document.body.classList.toggle('course-route',route==='course');
- const primary=route==='course'?'course':route==='prep'?(prepQuery.get('view')==='teacher'||prepQuery.get('view')==='resources'?'teacher':prepQuery.has('view')||prepQuery.has('lesson')||prepQuery.has('lab')?'foundations':'book'):'methods';
+ const primary=route==='course'?'course':route==='prep'?(prepQuery.get('view')==='resources'?'resources':prepQuery.has('view')||prepQuery.has('lesson')||prepQuery.has('lab')?'foundations':'book'):'methods';
+ $('small-navigation').value=primary;
  document.querySelectorAll('[data-primary]').forEach(a=>{if(a.dataset.primary===primary)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  $('prep-view').hidden=route!=='prep';document.body.classList.toggle('prep-route',route==='prep');
  $('map-view').hidden=route!=='map';$('lab-view').hidden=!isLesson(route);$('h2-view').hidden=route!=='h2';
@@ -68,7 +71,8 @@ function selectAtom(index){stop();state.selected=index;featureIndex=0;selectedEd
 function selectEdge(from,to){state.selected=to===state.center?from:to;selectedEdge=[from,to];requestCompute();toast(`已选择消息 ${from+1} → ${to+1}`);}
 let selectedEdge=null;
 function moveAtom(index,pos){const atoms=clone(state.atoms);atoms[index].pos=pos.map(x=>+x.toFixed(5));updateState({atoms},{editor:true});}
-function renderLesson(){harmonicL=Math.min(harmonicL,state.params.lmax);harmonicM=Math.max(-harmonicL,Math.min(harmonicL,harmonicM));const l=lesson();$('lesson-number').textContent=l.number;$('lesson-kicker').textContent=l.kicker;$('lesson-title').textContent=l.title;$('lesson-intro').textContent=l.intro;$('lesson-badge').textContent=l.badge;$('lesson-question').textContent=l.question;$('chapter-train-link').href='#/'+state.chapter+'?mode=train';$('lesson-caution').textContent=l.caution;$('lesson-refs').innerHTML=l.refs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener">${esc(r.label)} ↗</a>`).join('');$('guided-action').title=l.experiment||'';
+const modelReading={symmetry:['invariant-models','invariants-start'],acsf:['invariant-models','acsf-bpnn'],soap:['invariant-models','soap-gap'],moments:['invariant-models','linear-ace'],messages:['invariant-models','schnet'],vectors:['equivariant-models','painn'],harmonics:['equivariant-models','nequip'],mace:['equivariant-models','mace']};
+function renderLesson(){const [chapter,cell]=modelReading[state.chapter];$('chapter-model-link').href='#/prep?chapter='+chapter+'&cell='+cell;harmonicL=Math.min(harmonicL,state.params.lmax);harmonicM=Math.max(-harmonicL,Math.min(harmonicL,harmonicM));const l=lesson();$('lesson-number').textContent=l.number;$('lesson-kicker').textContent=l.kicker;$('lesson-title').textContent=l.title;$('lesson-intro').textContent=l.intro;$('lesson-badge').textContent=l.badge;$('lesson-question').textContent=l.question;$('chapter-train-link').href='#/'+state.chapter+'?mode=train';$('lesson-caution').textContent=l.caution;$('lesson-refs').innerHTML=l.refs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener">${esc(r.label)} ↗</a>`).join('');$('guided-action').title=l.experiment||'';
  $('stage-tabs').innerHTML=l.stages.map((s,i)=>`<button role="tab" data-stage="${i}" title="${esc(s.title)}" aria-selected="${i===0}">${i+1}</button>`).join('');$('stage-tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setPosition(+b.dataset.stage));
  $('timeline').max=String(l.stages.length*1000-1);renderParameters();renderAtomEditor();renderStage();
 }
@@ -311,6 +315,9 @@ function restoreSourcesFocus(){
  target.focus();
 }
 function bind(){bindSharing();
+ $('small-navigation').onchange=e=>{const a=[...document.querySelectorAll('[data-primary]')].find(link=>link.dataset.primary===e.target.value);if(a)location.hash=a.hash;};
+ const header=document.querySelector('.topbar'),heightObserver=new ResizeObserver(()=>{document.documentElement.style.setProperty('--shell-header-height',header.getBoundingClientRect().height+'px');});heightObserver.observe(header);
+ window.addEventListener('pagehide',e=>{if(!e.persisted)heightObserver.disconnect();});
  const themeBtn=$('toggle-theme');if(themeBtn)themeBtn.onclick=toggleTheme;initTheme();
  const formulaEl=$('stage-formula');
  const hint=document.createElement('p');hint.id='formula-hint';hint.className='formula-hint';hint.hidden=true;formulaEl.after(hint);

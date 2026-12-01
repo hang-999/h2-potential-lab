@@ -4,10 +4,10 @@ import {lessons as a, labs as al} from './early.mjs';
 import {lessons as b, labs as bl} from './middle.mjs';
 import {lessons as c, labs as cl} from './late.mjs';
 import {modules, priorLessons, terms, advanced} from './catalog.mjs';
-import {slideIndex} from './teacher.mjs';
 import {harmonics} from './late-math.mjs';
 
 const json = f => JSON.parse(fs.readFileSync(new URL(f,import.meta.url),'utf8'));
+const notebookAssets=JSON.parse((await import('./build-assets.cjs')).default());
 const refs=json('./course-sources.json'), oracle=json('./reference-e3nn.json');
 const lessons=[...a,...b,...c], ids=new Set(lessons.map(l=>l.id));
 const labs=[...al,...bl,...cl], expected=modules.flatMap(m=>[1,2,3].map(k=>m.id+'.'+k));
@@ -34,11 +34,12 @@ for(const a of [...lessons,...labs].map(s=>s.activity)) {
  assert(!/\b(?:undefined|NaN|Infinity)\b/.test(JSON.stringify(result)));
 }
 assert.equal(Object.keys(refs).length,22);
-assert.equal(slideIndex.length,50);slideIndex.forEach((s,i)=>{assert.equal(s.page,i+1);s.ids.forEach(id=>assert(ids.has(id)));});
+assert.equal(Object.keys(notebookAssets.notebooks).length,6);
+assert.deepEqual(Object.keys(notebookAssets).sort(),['license','notebooks']);
 assert.equal(advanced.length,6);advanced.flatMap(s=>s.prior).forEach(id=>assert(ids.has(id)));
 terms.forEach(t=>assert(ids.has(t[4])));
 oracle.directions.forEach((r,i)=>harmonics(r).flat().forEach((x,j)=>assert(Math.abs(x-oracle.Y[i][j])<1e-12)));
-console.log('Course catalog, acyclic prerequisites, lesson citations, slide reverse index, 48 activities and e3nn 0.6.0 double-precision fixtures passed.');
+console.log('Course catalog, acyclic prerequisites, lesson citations, six student notebooks, 48 activities and e3nn 0.6.0 double-precision fixtures passed.');
 
 
 import {makeGlossary,termName} from './glossary.mjs';

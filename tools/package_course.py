@@ -13,10 +13,10 @@ SOURCE_DIRS = {".github", "fixtures", "fullbook", "h2", "prep", "reader",
 SOURCE_EXTENSIONS = {".md", ".js", ".cjs", ".json", ".html", ".css", ".py"}
 IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
                ".pytest_cache", ".venv", "_site", "qa"}
-OFFLINE_FILES = ("index.html", "TEACHING-ML10.html", "TEACHING-ML10.md",
+OFFLINE_FILES = ("index.html", "TEACHING-ML10.html",
                  "fullbook/COVERAGE.md", "fullbook/coverage.json", "fullbook/README.md",
                  "COURSE-ACCEPTANCE.md", "READER.md",
-                 "README.md", "TEACHER-FOUNDATIONS.md", "THIRD_PARTY_NOTICES.md",
+                 "README.md", "THIRD_PARTY_NOTICES.md",
                  "REFERENCES.md", "prep/LICENSE-MolSSI.txt", "reading-src/README.md",
                  "serve.cjs")
 
@@ -74,7 +74,7 @@ def main():
     source = source_files()
     offline = set(OFFLINE_FILES) | {
         name for name in source
-        if (name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/"))
+        if (name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/", "fullbook/figures/"))
             or ("/" not in name and name.endswith(".md")))
     }
     if not offline <= source:

@@ -2,6 +2,8 @@ import {gunzipSync} from 'fflate';
 import {formatMathText, cleanSourceTitle, leadMathML} from '../prep/math-format.mjs';
 import {mountExample} from '../reader/examples.mjs';
 import legacyEquations from '../reader/legacy-anchors.json';
+import paths from './supplement-paths.json';
+import {renderPaperGroup} from './figure-cards.mjs';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url = (id, cell) => '#/prep' + (id ? '?chapter=' + encodeURIComponent(id) + (cell ? '&cell=' + encodeURIComponent(cell) : '') : '');
@@ -13,7 +15,9 @@ const parts = [
   [{zh:'III　不变基线与几何极限', en:'III · Invariant Baselines'}, ['07a','07b','07c']],
   [{zh:'IV　现代等变原子间势', en:'IV · Equivariant Potentials'}, ['08a','08b','08c','09a','09b','10a','10b']],
   [{zh:'VI　高性能算子专题', en:'VI · GPU Acceleration'}, ['12a']],
-  [{zh:'参考与综合实践', en:'Reference & Capstone'}, ['capstone','further-reading','bibliography','style-guide']]
+  [{zh:'参考与综合实践', en:'Reference & Capstone'}, ['capstone','further-reading','bibliography','style-guide']],
+  [{zh:'机器学习基础五讲', en:'Machine Learning Foundations'}, paths.foundations],
+  [{zh:'原子间势模型专题', en:'Interatomic Potential Models'}, paths.models]
 ];
 const ids = parts.flatMap(([, chapters]) => chapters);
 
@@ -23,6 +27,15 @@ const labByLesson = {
   '05b':'messages','06a':'messages','06b':'symmetry','07a':'messages',
   '07b':'messages','07c':'h2','08a':'harmonics','08b':'harmonics',
   '08c':'h2','09a':'messages','09b':'messages','10a':'moments','10b':'mace'
+};
+const modelSections = {
+  '01a':['invariant-models','invariants-start'],'05a':['invariant-models','cgcnn'],
+  '05b':['invariant-models','schnet'],'06a':['equivariant-models','nequip'],
+  '07a':['invariant-models','schnet'],'07b':['invariant-models','dimenet'],
+  '07c':['invariant-models','dimenet'],'08a':['equivariant-models','nequip'],
+  '08b':['equivariant-models','nequip'],'08c':['equivariant-models','nequip'],
+  '09a':['equivariant-models','allegro'],'09b':['equivariant-models','allegro'],
+  '10a':['invariant-models','linear-ace'],'10b':['equivariant-models','mace']
 };
 
 const shortTitle = {
@@ -60,6 +73,7 @@ function title(id, langKey = lang) {
 }
 function navTitle(s, id) {
   if (shortTitle[id]) return shortTitle[id][lang];
+  if(meta(id)?.kind==='supplement')return title(id);
   return lang === 'en' ? title(id, 'en') : (s.ctx.chapterName(id) || title(id, 'zh'));
 }
 
@@ -168,22 +182,50 @@ function cellHtml(s, c) {
 function guideFocusCard(s) {
   const g = s.ctx.guides[s.id];
   if (!g) return '';
-  const math = leadMathML[s.id];
   const hasWidget = ['02b', '03a', '06a'].includes(s.id);
-  const openAttr = s.openGuide || (hasWidget && lang === 'zh') ? ' open' : '';
+  const openAttr = s.openGuide ? ' open' : '';
   const priorLinks = g.prior.map(p => '<a href="#/prep?lesson=' + escape(p) + '">先修 ' + escape(p) + '</a>').join(' · ');
   const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">进入对应方法实验室 →</a>' : '';
   return '<details class="fb-guide-card" data-sect="focus"' + openAttr + '>' +
       '<summary><span>' + tr('本章导读与算例 · ', 'Study notes in Chinese · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
       '<div class="fb-guide-body" lang="zh-CN">' +
-      '<p class="br-question">' + formatMathText(g.question) + '</p>' +
-      (math ? '<div class="br-equation" tabindex="0"><math display="block" aria-label="' + escape(g.formula) + '">' + math + '</math></div>' : '<div class="br-equation" tabindex="0">' + formatMathText(g.formula) + '</div>') +
       '<p>' + formatMathText(g.thesis) + '</p>' +
       (hasWidget ? '<div data-experiment="' + escape(s.id) + '"></div>' : '') +
       (g.steps?.length ? '<ol class="br-steps">' + g.steps.map(t => '<li>' + formatMathText(t) + '</li>').join('') + '</ol>' : '') +
       '<p class="fb-hand-example"><strong>手算对照：</strong>' + formatMathText(g.example) + '</p>' +
       '<p class="fb-guide-links">' + priorLinks + labLink + '</p>' +
     '</div></details>';
+}
+
+const questionsEn={
+  '01a':'How would you test energy and dipole moment when a cloud of charges is rotated and translated?',
+  '01b':'How can two successive rotations test whether nine components transform consistently?',
+  '02a':'How many numbers are in 16×0e + 8×1o, and which must rotate together?',
+  '02b':'Which operations preserve the squared norm of a harmonic block: doubling the bond length, rotating the bond or reversing it?',
+  '03a':'Why do the dot product, cross product and symmetric traceless product of two vectors need different output types?',
+  '03b':'Which indices carry the fixed Clebsch–Gordan coefficients, and which carry the learned weights?',
+  '04':'Why can componentwise tanh fail a rotation test while a shared scalar gate passes?',
+  '05a':'How can one atom in a unit cell have twelve distinct nearest-neighbour displacement vectors?',
+  '05b':'If a function vanishes at the cutoff, under what additional condition does the force vanish there?',
+  '06a':'Where do the distance, direction and sending-node features enter the message, and how does a receiver combine messages?',
+  '06b':'Which information must the output retain to distinguish two mirror-image point clouds?',
+  '07a':'How can a scalar-feature model predict forces that rotate with the molecule?',
+  '07b':'Which inputs change if two central bond lengths stay fixed while their angle changes from 60° to 90°?',
+  '07c':'How would you isolate the effect of an explicit angular basis in a comparison of force errors?',
+  '08a':'With only even scalars at the input, can the first layer produce every requested 0o and 1e channel?',
+  '08b':'Which geometry, force and cutoff tests should already pass before the first parameter update?',
+  '08c':'How can a loss on coordinate derivatives supply a gradient with respect to model parameters?',
+  '09a':'Can another layer make an edge depend on an atom beyond its local cutoff?',
+  '09b':'How can code ensure that each feature passed from an environment tensor product to the energy readout is 0e?',
+  '10a':'Why does multiplying two neighbour sums include terms in which both factors use the same neighbour?',
+  '10b':'How do increasing correlation order in one layer and adding a message-passing layer change the geometric dependence?',
+  '12a':'Why can a component array with the right dimension give the wrong vector in a different library?'
+};
+function learningQuestion(s) {
+  const g=s.ctx.guides[s.id];
+  if(!g)return '';
+  return '<div class="fb-introduction"><p class="br-question">'+formatMathText(tr(g.question,questionsEn[s.id]))+'</p>'+
+    '<div class="br-equation"><math display="block" aria-label="'+escape(g.formula)+'">'+leadMathML[s.id]+'</math></div></div>'+guideFocusCard(s);
 }
 
 function guideTransferCard(s) {
@@ -252,8 +294,8 @@ function menu(s) {
     '<section class="br-more">' +
       '<a href="#/prep?view=handbook">' + tr('先修手册 · 36 课', 'Foundations · 36 Lessons') + '</a>' +
       '<a href="#/prep?view=diagnostic">' + tr('课前基础诊断', 'Prerequisite Diagnostic') + '</a>' +
-      '<a href="#/prep?view=lookup">' + tr('公式与 PPT 反查', 'Glossary & Slide Index') + '</a>' +
-      '<a href="#/prep?view=teacher">' + tr('《ML-10》教师逐页指南', 'ML-10 Teacher Guide') + '</a>' +
+      '<a href="#/prep?view=lookup">' + tr('公式与术语检索', 'Formula and Term Index') + '</a>' +
+      '<a href="#/prep?view=resources">' + tr('练习与资源', 'Exercises & Resources') + '</a>' +
     '</section>';
 }
 
@@ -268,7 +310,6 @@ function resources() {
     '<li><a href="fullbook/COVERAGE.md">' + tr('逐课来源与覆盖核对','Per-chapter coverage and provenance') + '</a></li>' +
     (location.protocol === 'https:' ? '<li><a download href="downloads/mlip-course-offline.zip">' + tr('整站离线包','Complete offline website') + '</a> · <a download href="downloads/mlip-course-source.zip">' + tr('可编辑源码包','Editable website source') + '</a></li>' : '') +
     '<li><a href="#/prep?view=resources">' + tr('下载 6 本先修编程练习 Notebook（01–06）', 'Download 6 Foundation Exercise Notebooks (01–06)') + '</a></li>' +
-    '<li><a href="#/prep?view=teacher">' + tr('教师用 ·《ML-10》50 页逐页授课建议', 'Instructor Guide · 50-Slide ML-10 Notes') + '</a> · <a href="TEACHING-ML10.html" target="_blank" rel="noopener">' + tr('独立打印版 ↗', 'Printable View ↗') + '</a></li>' +
     '</ul><details><summary>' + tr('课程原作者、固定提交版本与开源许可', 'Course Authorship, Pinned Commit & Licenses') + '</summary><p>Mohammad Mostafanejad · The Molecular Sciences Software Institute (MolSSI)。' + tr('上游固定提交 ', 'Pinned upstream commit ') + '<a href="https://github.com/molssi-ai/e3nn-course/tree/' + escape(getCatalog().commit) + '" target="_blank" rel="noopener">' + escape(getCatalog().commit.slice(0, 8)) + '</a>（MIT License）。</p><pre>' + escape(getCatalog().plotlyLicense) + '</pre></details></section>';
 }
 
@@ -285,7 +326,7 @@ function home(s) {
       const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
       return '<tr><td>' + (/^\d/.test(id) ? id : '·') + '</td><td><a href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>' +
-    '<p class="fb-note-muted">' + tr('注：课程总览中标有“上游规划”的章节（10c、11、12b）对应上游仓库后续计划条目；你可在本站毕业实验与方法实验室中直接体验多原子能量与保守力联合训练。', 'Note: Upstream planned chapters (10c, 11, 12b) are marked in the curriculum; hands-on force-matching training is available directly in the Capstone & Methods Lab.') + '</p>' +
+    '<p class="fb-note-muted">' + tr('课程总览中的 10c、11、12b 为上游规划。H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', '10c, 11 and 12b are planned upstream. The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
     resources();
 }
 
@@ -300,6 +341,7 @@ function supplement(s) {
   if (!g) return '';
   const links = g.prior.map(p => '<a href="#/prep?lesson=' + p + '">' + tr('先修 ', 'Prep ') + p + '</a>');
   if (labByLesson[s.id]) links.push('<a href="#/' + labByLesson[s.id] + '">' + tr('对应的 MLIP 方法实验 →', 'Open Matching MLIP Lab →') + '</a>');
+  if(modelSections[s.id])links.push('<a href="'+url(...modelSections[s.id])+'">'+tr('读模型推导与论文原图 →','Model derivation and paper figures →')+'</a>');
   return '<p class="fb-related">' + links.join(' · ') + '</p>';
 }
 
@@ -307,13 +349,15 @@ function footer(s) {
   const next = ids[ids.indexOf(s.id) + 1];
   const isDone = s.ctx.progress.done.includes(s.id);
   return guideTransferCard(s) +
-    '<div class="br-actionrow">' + (/^\d/.test(s.id) ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
+    '<div class="br-actionrow">' + (/^\d/.test(s.id)||meta(s.id)?.kind==='supplement' ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
     (next ? '<a href="' + url(next) + '">' + tr('下一篇 · ', 'Next · ') + escape(navTitle(s, next)) + ' →</a>' : '<a href="#/prep">' + tr('返回全书目录', 'Back to Course Home') + '</a>') + '</div>' + supplement(s);
 }
 
 function mountWidgets(s) {
   for (const exp of s.root.querySelectorAll('[data-experiment]')) {
-    mountExample(exp, exp.dataset.experiment);
+    const guide=exp.closest('details.fb-guide-card');
+    if(!guide||guide.open)mountExample(exp,exp.dataset.experiment);
+    else guide.addEventListener('toggle',()=>{if(guide.open&&!exp.childElementCount)mountExample(exp,exp.dataset.experiment);});
   }
 }
 
@@ -324,29 +368,76 @@ function showChapter(s) {
     article.innerHTML = capstoneHtml(s);
     mountWidgets(s);
   } else {
-    article.innerHTML = '<div class="fb-byline">' + escape(s.id) + '　/　MolSSI e3nn' + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
+    article.innerHTML = '<div class="fb-byline">' + escape(s.id) + (meta(s.id)?.kind==='supplement'?tr('　/　本站补充教材','　/　Lab supplement'):'　/　MolSSI e3nn') + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
       (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
-      guideFocusCard(s) +
       s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
+    article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
+    for(const slot of article.querySelectorAll('[data-paper-group]'))slot.innerHTML=renderPaperGroup(slot.dataset.paperGroup,lang);
     mountWidgets(s);
+    let equationNumber=0;
     for (const cell of article.querySelectorAll('[data-cell]')) {
       cell.querySelectorAll('.book-equation').forEach((el, i) => {
+        equationNumber++;
         const key = cell.dataset.cell + '.eq-' + (i + 1);
         el.dataset.fragment = key;
         const a = document.createElement('a');
         a.className = 'br-eq-number';
         a.href = url(s.id, key);
-        a.textContent = '§';
+        a.textContent = '(' + (el.dataset.equation||equationNumber) + ')';
         a.setAttribute('aria-label', tr('公式 ', 'Equation ') + cell.dataset.cell + '.' + (i + 1));
         el.append(a);
       });
     }
     attachPlots(s);
   }
+  formatDisplayMath(article);
+  for(const p of article.querySelectorAll('.fb-cell .br-prose>p')){
+    const first=p.firstElementChild?.matches('strong')?p.firstElementChild.firstChild:p.firstChild;
+    if(first?.nodeType!==Node.TEXT_NODE)continue;
+    const numbered=p.nextElementSibling?.matches('details.full-solution');
+    const match=first.textContent.match(numbered?/^((?:(?:练习|Exercise)\s*)?\d{1,2})\s*[.．:：、]\s*/i:/^((?:练习|Exercise)\s*\d{1,2})\s*[:：]\s*/i);
+    if(!match)continue;
+    first.deleteData(0,match[0].length);
+    const source=document.createElement('span'),label=document.createElement('strong');
+    source.append(...p.childNodes);label.textContent=match[1];
+    p.replaceChildren(label,source);p.classList.add('fb-question-row');
+    p.classList.toggle('fb-question-numeric',/^\d/.test(match[1]));
+  }
   const right = s.root.querySelector('.br-right'), compact = s.root.querySelector('.br-localtoc nav');
   const outline = toc(s);
   if (right) right.innerHTML = '<p>' + tr('本页内容', 'On this page') + '</p>' + outline;
   if (compact) compact.innerHTML = outline;
+}
+
+// Inline expressions keep their ordinary line box. Each display formula has one
+// scrollable viewport with symmetric space for an independently aligned number.
+function formatDisplayMath(article){
+  for(const math of article.querySelectorAll('math[display="block"]')){
+    let host=math.parentElement;
+    if(!host.matches('.book-equation,.br-equation')){
+      const wrapper=document.createElement('div');wrapper.className='book-equation';
+      math.before(wrapper);wrapper.append(math);host=wrapper;
+    }
+    if(host.querySelector(':scope>.fb-eq-scroll'))continue;
+    const number=host.querySelector(':scope>.br-eq-number');host.classList.toggle('fb-numbered',!!number);
+    host.classList.add('fb-display');host.tabIndex=-1;
+    const line=document.createElement('div');line.className='fb-eq-scroll';line.tabIndex=0;
+    line.setAttribute('role','region');line.setAttribute('aria-label',tr('公式，可左右滚动','Equation; scroll horizontally'));
+    math.before(line);line.append(math);
+    // Only rearrange a gather whose every row is an equation. Cases, angular
+    // momentum symbols, matrices and the source TeX keep their original form.
+    for(const table of math.querySelectorAll('mtable')){
+      const rows=[...table.children];
+      const equals=rows.map(row=>row.children.length===1&&[...row.firstElementChild.children].find(x=>x.localName==='mo'&&x.textContent==='='));
+      if(rows.length<2||!equals.every(Boolean))continue;
+      table.classList.add('fb-aligned');table.setAttribute('columnspacing','0.2em');
+      rows.forEach((row,i)=>{
+        const lhs=row.firstElementChild,rhs=document.createElementNS(math.namespaceURI,'mtd');
+        while(equals[i].nextSibling)rhs.append(equals[i].nextSibling);
+        rhs.prepend(equals[i]);row.append(rhs);lhs.style.textAlign='right';rhs.style.textAlign='left';
+      });
+    }
+  }
 }
 
 function shell(s) {
@@ -355,9 +446,15 @@ function shell(s) {
     '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('先修手册', 'Foundations') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
     (s.id ? '<details class="br-localtoc"><summary>' + tr('本页小节', 'On this page') + '</summary><nav>' + outline + '</nav></details>' : '') +
     '<article class="br-article fb-article">' + (s.id ? (s.id === 'capstone' ? '' : '<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
-    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('36 课先修手册', '36-Lesson Foundations') + '</a><a href="#/prep?view=teacher">' + tr('《ML-10》教师指南', 'ML-10 Teacher Guide') + '</a>') + '</aside></div>' +
+    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('36 课先修手册', '36-Lesson Foundations') + '</a><a href="#/prep?view=resources">' + tr('练习与资源', 'Exercises & Resources') + '</a>') + '</aside></div>' +
     '<dialog class="br-search"><div><label>' + tr('搜索中英文全文、公式、代码或单元 ID', 'Search bilingual text, equations, code, or cell ID') + '<input type="search" placeholder="' + tr('例如 chirality、0812677b、index_add、球谐', 'e.g. chirality, 0812677b, index_add') + '"/></label><button type="button" data-close-search>' + tr('关闭', 'Close') + '</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
   s.root.dataset.readerId = 'original:' + s.id;
+  const bar=s.root.querySelector('.fb-bar');
+  s.barObserver?.disconnect();
+  s.barObserver=new ResizeObserver(()=>{
+    s.root.style.setProperty('--reader-bar-height',bar.getBoundingClientRect().height+'px');
+  });
+  s.barObserver.observe(bar);
   updateNav(s);
 }
 
@@ -377,7 +474,7 @@ function findAnchor(s, key) {
   const target=[...s.root.querySelectorAll('[data-cell],[data-fragment],[data-sect],.br-article [id]')].find(n =>
     n.dataset.cell === key || n.dataset.fragment === key || n.dataset.sect === key || n.id === key || n.id === 'fb-' + key
   );
-  if(target?.matches('details'))target.open=true;
+  for(let parent=target;parent&&parent!==s.root;parent=parent.parentElement)if(parent.matches('details'))parent.open=true;
   return target;
 }
 
@@ -565,12 +662,16 @@ export function openOriginalSearch() {
       searchPromise ??= inflate('search').then(JSON.parse).then(rows => rows.map(r => ({...r, nt: normalize(r.title + ' ' + r.titleEn), nb: normalize(r.body)})));
       const rows = await searchPromise;
       if (change !== rev || active !== s || !dlg.open) return;
-      const matches = rows.map(r => [r, r.cell === query ? 9 : r.id === query ? 7 : r.nt.includes(q) ? 5 : r.nb.includes(q) ? 2 : 0]).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
+      const matches = rows.map(r => {
+        const cell=normalize(r.cell);
+        const model=paths.models.includes(r.id)&&cell.split('-').includes(q);
+        return [r,cell===q?10:model?9:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
+      }).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
       results.innerHTML = '<p>' + matches.length + tr(' 个单元匹配', ' matching cells') + (matches.length > 24 ? tr('，显示前 24 个', ', showing top 24') : '') + '</p>' +
         matches.slice(0, 24).map(([r]) => {
           const p = r.body.toLowerCase().indexOf(query.toLowerCase()), start = Math.max(0, p - 25);
           return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(r.id) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.cell) + ' · ' + escape(r.body.slice(start, start + 100)) + '</span></a>';
-        }).join('') + '<a href="#/prep?view=lookup&amp;q=' + encodeURIComponent(query) + '">' + tr('在先修术语与 PPT 页码索引中查找 →', 'Search in Glossary & Slide Index →') + '</a>';
+        }).join('') + '<a href="#/prep?view=lookup&amp;q=' + encodeURIComponent(query) + '">' + tr('在先修公式与术语中查找 →', 'Search the Foundation Glossary →') + '</a>';
     } catch (err) {
       results.textContent = err.message;
     }
@@ -626,6 +727,7 @@ function events(s) {
 export function disposeFullBook(evict=true) {
   if(evict){chapterCache.clear();searchPromise=null;}
   if (!active) return;
+  active.barObserver?.disconnect();
   clearPlots(active);
   const dlg = active.root.querySelector?.('.br-search');
   if (dlg?.open) dlg.close();
@@ -661,7 +763,7 @@ export async function renderFullBook(root, params, ctx) {
   disposeFullBook(false);
   const s = {root, id, ctx, anchor: key, openGuide, figures: []};
   active = s;
-  if (/^\d/.test(id) || id === 'capstone') { ctx.progress.last = id; ctx.save(); }
+  if (/^\d/.test(id) || id === 'capstone' || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
   document.title = (id ? navTitle(s, id) : tr('e3nn 双语课程', 'MolSSI e3nn Course')) + ' · MLIP 方法实验室';
   shell(s);
   events(s);

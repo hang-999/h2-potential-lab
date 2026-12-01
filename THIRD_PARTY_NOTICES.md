@@ -29,3 +29,7 @@ THE SOFTWARE.
 ## MolSSI e3nn Course
 
 The offline reader contains adapted course text, selected code and saved numerical outputs from Mohammad Mostafanejad’s Equivariant Graph Neural Networks with e3nn, The Molecular Sciences Software Institute (2026), MIT. Copyright and permission notice: prep/LICENSE-MolSSI.txt, also embedded in the standalone reader. The MathML is generated at authoring time.
+
+## Research figures in the model lessons
+
+The eight original research figures are distributed under the licenses listed for their individual source versions in [the illustrated credits](fullbook/figures/credits.json). Each caption identifies the authors, publication, figure number, license and any crop. Source and license links are also available alongside each image in both languages. The original MolSSI archive, its source-cell identifiers, and the authors’ saved outputs are catalogued separately.

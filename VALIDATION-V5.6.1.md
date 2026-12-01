@@ -9,7 +9,7 @@
 | 对照英文归档、中文归档与网页数据 | 22 本 Notebook、7 个随书页面；460 个正文单元、260 个代码单元、258 条上游输出，含 46 张 PNG、9 个 Plotly 图；66 道练习均有可展开的解答。 |
 | 译稿与运行来源 | 22 课中文正文按原始单元 ID 汇入文件。141 个代码单元保留本地不同的输出。相同图形按输出内容复用，浏览器逐项比对发现 5 张 Plotly 图含有不同数值（其中 01a 的坐标差异仅在双精度末位），均保留两个版本。12a 标明上游 CUDA 环境。 |
 | 来源与可重建性 | 英文 ZIP SHA-256 为 `cc1fdf0ceeee9a66e8c42a2af1ea5bb08b4353ca184fb68181d3f1c8af9a398a`；中文 ZIP 为 `1774771ccf94c52e6b476eccd17f619090888f1cee620f6d3039dd79e01b08df`。连续生成两次，课程组的 34 个输出文件逐字节一致。 |
-| 先修与教师路线 | 36 节先修、160 处术语链接、12 组分课诊断与综合实验。6 本 Notebook 的空白作答与参考答案共 12 次执行通过；本机 e3nn 0.6.0 双精度样例通过。教师页可筛选 50 页，优先校订筛得 7 页，进入教材再返回可保留页码与类别。 |
+| 先修路线 | 36 节先修、160 处术语链接、12 组分课诊断与综合实验。6 本 Notebook 的空白作答与参考答案共 12 次执行通过；本机 e3nn 0.6.0 双精度样例通过。 |
 
 ## 重点复算与交互
 
@@ -25,4 +25,4 @@
 
 源码包中的 `npm test` 覆盖数值、状态和课程回归；`python fullbook/verify.py` 对照课程归档。运行 `npm run build` 后，`python tools/package_course.py _site --pages` 生成网页与两个分发 ZIP，并逐文件比对解压内容。在线部署先执行同一构建与测试，再发布至 Pages。下载包目录提供 SHA256SUMS.txt，可用于核对自行分发的副本。
 
-[逐课数字与来源](fullbook/COVERAGE.md) · [教师建议表](TEACHING-ML10.html) · [正式站点](https://hang-999.github.io/h2-potential-lab/) · [构建记录](https://github.com/hang-999/h2-potential-lab/actions)
+[逐课数字与来源](fullbook/COVERAGE.md) · [正式站点](https://hang-999.github.io/h2-potential-lab/) · [构建记录](https://github.com/hang-999/h2-potential-lab/actions)

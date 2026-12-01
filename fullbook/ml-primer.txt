@@ -1,0 +1,234 @@
+@lesson 1 从原子构型到监督学习样本 || From atomic configurations to supervised samples
+@cell intro
+@h1 从原子构型到监督学习样本 || From atomic configurations to supervised samples
+@p 给你一张核坐标表，什么信息进入模型，什么信息只能在训练或评价时读取？本单元把同一个 O、H、H 构型写成数组、能量标量和力向量。后面四课始终使用这一构型，可以直接比较不同算法的读数。 || Given a table of nuclear coordinates, which values enter the model and which are available only during training or evaluation? We write one O,H,H configuration as arrays, a scalar energy and a set of force vectors. The next four lessons use the same configuration so that the numerical results can be compared directly.
+@cell data
+@h2 一份样本的轴、元素与单位 || Axes, elements and units of one sample
+@p 数组从零编号。Z=[8,1,1] 编码原子序数，R 的行标 i 指原子，列标 α 指 x、y、z。元素和核坐标在推理时都已知。能量 E 与力 F 是参考标签。此处固定电子态和边界条件；不同电子态可能在相同核坐标上具有不同的能量。 || We use zero-based indexing. Z=[8,1,1] encodes atomic numbers. Row i of R identifies the atom, and column α selects x, y or z. Nuclear identities and coordinates are inputs at inference. E and F are reference labels. We hold the electronic state and boundary conditions fixed; different electronic states can have different energies at identical nuclear coordinates.
+@table i ; 元素 || Element ; Rᵢ (Å) ; Fᵢ (eV/Å)
+0 ; O ; (0, 0, 0) ; (−0.4, +0.4, 0)
+1 ; Hₐ ; (0.8, 0, 0) ; (+0.4, 0, 0)
+2 ; Hᵦ ; (0, 1.2, 0) ; (0, −0.4, 0)
+@end
+@p 单构型的形状是 Z:[3]、R:[3,3]、E:标量、F:[3,3]。定长的 B 个构型可堆成 [B,3,3]；当不同构型含有不同数目的原子，可拼接成 [ΣNᵦ,3] 并附每个原子的构型编号，以便分别求和。eV 表示每个构型的总能量，eV/Å 表示力的每个笛卡尔分量。 || For one structure the shapes are Z:[3], R:[3,3], E:scalar and F:[3,3]. B structures of equal size can be stacked into [B,3,3]. Variable-size structures can be concatenated into [ΣNᵦ,3] with a structure index per atom for separate reductions. eV refers to the total energy of a structure and eV/Å to each Cartesian force component.
+@cell labels
+@h2 由解析势生成标签 || Generating labels from an analytic potential
+@p 参考势是原创的双弹簧势，参数 k=2 eV/Å²，r₀=1 Å。仅 O–H 两条键进入能量。在此简化势中改变键角且保持两条键长固定时，参考能量保持不变。案例具有水形几何，数值属于教学构造势。 || Our reference potential consists of two springs with k=2 eV/Å² and r₀=1 Å. Only the two O–H distances enter the energy. Bending at fixed bond lengths leaves this particular target unchanged. The geometry resembles water; all labels belong to a constructed teaching potential.
+@eq r_j=\|\mathbf R_j-\mathbf R_0\|,\quad E_{\rm ref}=\frac{k}{2}\sum_{j=1}^2(r_j-r_0)^2,\quad \mathbf F_j=-k(r_j-r_0)\frac{\mathbf R_j-\mathbf R_0}{r_j}.
+@p 两个偏移量为 −0.2 Å 和 +0.2 Å，各贡献 0.04 eV，总计 0.08 eV。短键推动 Hₐ 沿 +x，长键拉动 Hᵦ 沿 −y。对中心坐标求导，F₀=−(F₁+F₂)，正好给出表中三个向量。标签含九个力分量；平移不变性使它们满足总力为零的约束。 || The extensions are −0.2 Å and +0.2 Å. Each bond contributes 0.04 eV, hence E=0.08 eV. The compressed bond pushes Hₐ along +x; the stretched bond pulls Hᵦ along −y. Differentiation with respect to the centre gives F₀=−(F₁+F₂), recovering all three vectors in the table. Nine force components are recorded, and translation invariance imposes zero total force.
+@code
+from math import dist
+R = [(0., 0., 0.), (.8, 0., 0.), (0., 1.2, 0.)]
+r = [dist(R[j], R[0]) for j in (1, 2)]
+energy = sum((d - 1.)**2 for d in r)
+print(r, round(energy, 8))  # [0.8, 1.2] 0.08
+@end
+@cell split
+@h2 一条轨迹如何分成训练、验证和测试数据 || Splitting structures from trajectories
+@p 给三个不同初态的轨迹各存 100 帧，先按轨迹编号分组，再分配训练、验证和测试。对一帧生成的旋转、平移和同元素重排副本继承同一个组号。如果目的是预测一条已知轨迹上的后续过程，还要按时间留出后段，并检查相邻段相关性和几何覆盖。切分的设计取决于部署问题。 || Suppose three trajectories from different initial conditions each supply 100 frames. Group by trajectory before assigning training, validation and test sets. Rotated, translated or relabelled copies of one frame inherit its group ID. To predict later portions of a known trajectory, reserve a later time block and examine temporal correlations and geometry coverage. The split should represent the deployment question.
+@p 训练集用来学习权重以及任何数据驱动的平移、缩放常数；验证集选超参数，最终测试集只用于报告。把同一构型的九个力分量分到不同集合会泄漏几何信息。记录每个集合的构型数、原子数、元素组成和键长范围，才能判断指标的适用范围。 || Fit weights and any data-derived centring or scaling constants on the training set. Use validation for model selection and the final test set for reporting. Splitting the nine force components of one structure across sets leaks its geometry. Record structure and atom counts, composition and bond-length coverage for each set to interpret the scope of an error metric.
+@cell check
+@h2 换条件自检 || Transfer checks
+@q 1. 给每个构型的标签能量加 5 eV。上述样本的标签 E、F 和形状如何变化？ || 1. Add 5 eV to every energy label. What happens to this sample’s E, F and their shapes?
+@a E 变为 5.08 eV，常数的坐标梯度为零，力的每个分量不变。形状不变。若数据源采用不同零点而没有校准，能量误差就混入了参考零点差异。 || E becomes 5.08 eV. The coordinate derivative of a constant vanishes, leaving every force component and all shapes unchanged. An uncorrected offset between data sources would enter the energy error.
+@q 2. 先随机把原构型放进训练集，再把仅交换两个 H 的副本放进测试集。这一测试衡量什么？ || 2. A structure enters training; a copy with the two H rows exchanged enters testing. What does this test measure?
+@a 它最多可检查读取顺序和置换一致性，无法评估向新构型的外推。保留同一组，并另选独立来源或留出的几何区域。 || It can check ordering and permutation consistency. Generalization to unseen geometries requires an independent group or a held-out geometric region.
+@cell sources
+@h2 教材与实验 || Reading and practice
+@p 本系列的坐标、标签、代码与数值练习均为原创。MolSSI 07c 的真实 rMD17 数据提供分子组成、样本来源和小批量训练的对照。原课的许可与数据记录由随书资源分别提供。 || The coordinates, labels, code and exercises in this series are original. MolSSI 07c provides a real rMD17 counterpart for composition, sample provenance and mini-batch training. The course distribution lists the upstream licence and the separate data record.
+@link #/prep?chapter=07c&cell=ff629a67 对照 MolSSI 07c 的 rMD17 样本 || Inspect the rMD17 examples in MolSSI 07c
+@link #/prep?chapter=ml-2 第二课 · 用 MLP 预测此构型的能量 || Lesson 2 · Predict energy for this configuration with an MLP
+
+@lesson 2 多层感知机怎样预测能量 || Predicting energy with a multilayer perceptron
+@cell intro
+@h1 多层感知机怎样预测能量 || Predicting energy with a multilayer perceptron
+@p 把第一课的两个键长送入同一个 1→2→1 网络，分别得到键能后求和。这是共享权重的平滑回归模型。模型初值可手算，参考能量沿用 0.08 eV。我们的读出具有两个绑在一起的输出权重，便于追踪一次真实导数。 || Feed the two bond lengths from Lesson 1 through the same 1→2→1 network and sum the predicted bond energies. This is smooth regression with shared weights. We choose a hand-calculable initial model and keep the reference energy at 0.08 eV. Tying the two output weights makes one actual derivative easy to follow.
+@cell forward
+@h2 输入、隐藏层和读出的形状 || Shapes of the input, hidden layer and readout
+@p 对每条键采用固定教学尺度 s=0.2 Å，以 r₀=1 Å 为原点，得到输入列 X=[−1,+1]ᵀ，形状 [2,1]。这是预先指定的单位变换。批量矩阵乘法采用行向量约定：W₁=[1,−1] 的形状 [1,2]，隐藏层偏置为零，因此 Z=XW₁ 是 [2,2]。对元素逐项施加 softplus。 || We use the fixed teaching scale s=0.2 Å and origin r₀=1 Å, giving the input column X=[−1,+1]ᵀ of shape [2,1]. These constants are prescribed unit conversions. In row-vector convention W₁=[1,−1] has shape [1,2], the bias is zero and Z=XW₁ has shape [2,2]. Apply softplus elementwise.
+@eq s_+(z)=\log(1+e^z),\quad A=s_+(XW_1),\quad B_j=A_{j1}+A_{j2}-2\log 2,\quad \hat E=E_* w\sum_jB_j.
+@p 取 E*=1 eV、无量纲 w=0.2。每条键的隐藏值为 (0.313262,1.313262) 或相反顺序，Bⱼ=0.240229。减去 2 log 2 使每条平衡键的输出为零。等效输出矩阵形状 [2,1]、权重 [w,w]ᵀ，偏置 −2w log 2 与 w 绑定；求和后的构型能量为 0.09609161 eV。 || Set E*=1 eV and dimensionless w=0.2. The hidden values are (0.313262,1.313262) for one bond and in reverse order for the other. Bⱼ=0.240229. Subtracting 2 log 2 sets the energy of an equilibrium bond to zero. The equivalent output matrix has shape [2,1] with weights [w,w]ᵀ and a tied bias −2w log 2. Summing gives 0.09609161 eV for the structure.
+@cell derivatives
+@h2 同一条计算链上的两个导数 || Two derivatives on the same computational graph
+@p 固定权重移动原子时，对有量纲键长求导。因为 softplus 的导数是 sigmoid，径向力需要乘输入缩放的倒数，并取能量导数的负号。正力沿 O→H 方向。 || When moving an atom at fixed weights, differentiate with respect to the dimensional bond length. The derivative of softplus is sigmoid. The radial force contains the reciprocal input scale and the negative sign of the energy derivative. A positive value points from O to H.
+@eq \hat F_{r_j}=-\frac{E_*w}{s}\big[\sigma(x_j)-\sigma(-x_j)\big],\qquad x_j=(r_j-r_0)/s.
+@p 两条键的径向预测分别为 +0.462117 和 −0.462117 eV/Å。转而在固定构型上更新读出权重时，用无量纲半平方损失。能量残差 0.01609161 eV；B₁+B₂=0.48045803。学习率取 0.1，一次梯度下降将 w 从 0.200000 改为 0.19922687。 || The predicted radial forces are +0.462117 and −0.462117 eV/Å. To update the readout weight, hold the coordinates fixed and use a dimensionless half-squared error. The energy residual is 0.01609161 eV and B₁+B₂=0.48045803. One gradient descent step at learning rate 0.1 takes w from 0.200000 to 0.19922687.
+@eq L=\tfrac12[(\hat E-E_{\rm ref})/E_*]^2,\qquad \frac{\partial L}{\partial w}=\frac{\hat E-E_{\rm ref}}{E_*}\sum_j B_j=0.00773134.
+@cell code
+@h2 用同一个能量函数核对力和参数梯度 || Checking force and parameter gradients with one energy function
+@code
+from math import exp, log, log1p
+def softplus(x):
+    return max(x, 0.) + log1p(exp(-abs(x)))
+def model(a, b, w):
+    xs = [(r-1.)/.2 for r in (a, b)]
+    return w*sum(softplus(x)+softplus(-x)-2*log(2.) for x in xs)
+h = 1e-5
+loss = lambda w: .5*(model(.8, 1.2, w)-.08)**2
+print(model(.8, 1.2, .2))
+print(-(model(.8+h, 1.2, .2)-model(.8-h, 1.2, .2))/(2*h))
+print((loss(.2+h)-loss(.2-h))/(2*h))
+@end
+@p 第一行输出为构型能量；第二行只挪动 Hₐ，第三行只扰动共享权重。H₂ 实验可用相同思路对任意网络宽度重复比较。 || The first result is the structure energy. The second perturbs only Hₐ; the third perturbs only the shared weight. The H₂ lab lets you repeat the distinction for different network widths.
+@cell check
+@h2 换条件自检 || Transfer checks
+@q 1. 令两条键都等于 1 Å。隐藏层是否仍然激活？读出能量和受力分别是多少？ || 1. Set both lengths to 1 Å. Are the hidden units active? What are the output energy and forces?
+@a 每个隐单元输出 log 2；减去两次 log 2 后 Bⱼ=0。能量为零，且 sigmoid(0)−sigmoid(0)=0，两条键的力均为零。 || Every hidden unit outputs log 2. After subtracting 2 log 2, Bⱼ=0. The energy vanishes, and sigmoid(0)−sigmoid(0)=0 makes both forces zero.
+@q 2. 仅把目标能量从 0.08 改为 0.12 eV。当前预测力与下一步 w 的变化方向如何？ || 2. Change only the target from 0.08 to 0.12 eV. How does the current force change and in which direction will w move?
+@a 提交更新前模型未变，力不变。新能量残差为负而基函数和为正，故损失梯度为负，下一步梯度下降会增大 w。 || Before the update the model and its forces are unchanged. The residual becomes negative while the basis sum stays positive. The loss gradient is negative, so gradient descent increases w.
+@cell sources
+@h2 教材与实验 || Reading and practice
+@p MLP 与链式法则可结合《动手学深度学习》阅读。该书英文正文采用 CC BY-SA 4.0，样例代码另用修改版 MIT。这里的双键模型、数值、代码及文字独立编写。 || Dive into Deep Learning provides complementary treatments of MLPs and the chain rule. The English book uses CC BY-SA 4.0 for prose and a modified MIT licence for sample code. The two-bond model, example values, code and exposition here were developed independently.
+@link https://d2l.ai/chapter_multilayer-perceptrons/mlp.html 动手学深度学习 · 多层感知机 || Dive into Deep Learning · Multilayer Perceptrons
+@link https://d2l.ai/chapter_multilayer-perceptrons/backprop.html 动手学深度学习 · 反向传播 || Dive into Deep Learning · Backpropagation
+@link https://github.com/d2l-ai/d2l-en#license-summary 上述教材的版权与许可 || Licence details for the cited book
+@link #/h2 进入 H₂ 实验比较能量、力和参数梯度 || Open the H₂ lab to compare energy, force and parameter derivatives
+@link #/prep?chapter=ml-3 第三课 · 构造半径图 || Lesson 3 · Construct a radius graph
+
+@lesson 3 从原子坐标到图 || From atomic coordinates to a graph
+@cell intro
+@h1 从原子坐标到图 || From atomic coordinates to a graph
+@p 固定原子编号 0=O、1=Hₐ、2=Hᵦ。怎样从 R:[3,3] 构造能输入图网络的整数索引和几何数据？使用截断半径 r꜀=1.4 Å，排除自环，并为每个满足条件的原子对建立两个方向的消息边。 || Fix the indices 0=O, 1=Hₐ and 2=Hᵦ. How do we obtain integer indices and edge geometry for a graph network from R:[3,3]? Use a 1.4 Å cutoff, exclude self-loops and create two directed message edges for each neighbour pair.
+@cell edges
+@h2 两个索引对应哪两个原子？ || Which atoms do the two indices identify?
+@p 本课规定第一个索引 j 是发送原子，第二个索引 i 是接收原子。几何向量 dⱼ→ᵢ 取箭尾指向箭头，即 Rᵢ−Rⱼ。若某库使用接收中心指向邻居的约定，向量符号正好相反，而距离相同。 || Here the first index j denotes the sender and the second i the receiver. The displacement dⱼ→ᵢ points from tail to head and equals Rᵢ−Rⱼ. A library using centre-to-neighbour displacements has the opposite sign for the same message; the length is unchanged.
+@eq \mathcal E=\{(j,i):j\ne i,\ 0<\|\mathbf R_i-\mathbf R_j\|<r_c\},\qquad \Phi(d)=\left[\frac{\max(0,r_c-d)}{\ell}\right]^2,\quad \ell=0.2\,\text{Å}.
+@table j→i ; dⱼ→ᵢ (Å) ; d (Å) ; Φ(d)
+1→0 ; (−0.8, 0, 0) ; 0.8 ; 9
+2→0 ; (0, −1.2, 0) ; 1.2 ; 1
+0→1 ; (+0.8, 0, 0) ; 0.8 ; 9
+0→2 ; (0, +1.2, 0) ; 1.2 ; 1
+@end
+@p H–H 距离为 √2.08≈1.44222 Å，超过截断。表格按接收原子排列。整数 ~edge_index~ 的两行为 [1,2,0,0] 和 [0,0,1,2]，形状 [2,4]；位移数组为 [4,3]，单通道径向特征可组织为 [4,1]。Φ 和它的一阶导数在截断处归零，二阶导数在边界两侧不同。 || The H–H distance is √2.08≈1.44222 Å, beyond the cutoff. The table is ordered by receiver. The two rows of integer ~edge_index~ are [1,2,0,0] and [0,0,1,2], giving shape [2,4]. Displacements have shape [4,3] and a single radial channel can have shape [4,1]. Both Φ and its first derivative vanish at the cutoff; its second derivative differs across the boundary.
+@cell basis
+@h2 径向特征为什么能帮助学习？ || Why expand a distance into radial features?
+@p 标量距离已经具有旋转不变性。将它投影到多个重叠的径向窗口，让不同距离区间能被不同权重强调。例如高斯窗口 ψ=exp[−(d−1 Å)²/(2s²)]，取 s=0.2 Å，则 d=0.8、1.2 Å 都给出 0.606531。单一对称窗口无法区分这两个距离；改变中心或增加一组中心即可改善表达。下一课仅用上表实际算出的多项式 Φ。 || A scalar distance is already rotation invariant. Several overlapping radial windows allow different weights to emphasize different distance ranges. For a Gaussian centred at 1 Å with width s=0.2 Å, ψ=exp[−(d−1 Å)²/(2s²)] equals 0.606531 at both 0.8 and 1.2 Å. A single symmetric window conflates these distances; shifting its centre or using a bank of centres gives more information. Lesson 4 uses only the polynomial Φ tabulated above.
+@code
+from math import sqrt
+R = [(0., 0., 0.), (.8, 0., 0.), (0., 1.2, 0.)]
+edges = []
+for i, receiver in enumerate(R):
+    for j, sender in enumerate(R):
+        delta = tuple(u-v for u, v in zip(receiver, sender))
+        d = sqrt(sum(v*v for v in delta))
+        if i != j and 0 < d < 1.4:
+            edges.append((j, i, round(d, 5), round(((1.4-d)/.2)**2, 5)))
+print(edges)
+@end
+@cell periodic
+@h2 周期晶胞可产生具有相同端点的多条边 || Periodic cells can give several edges with the same endpoints
+@p 保持同一构型，仅让 x 轴以长度 2.0 Å 周期重复，y、z 非周期。接收原子 O₀ 在本胞；Hₐ 的本胞位置是 +0.8 Å，沿 x 取镜像偏移 −1 时是 −1.2 Å。两者都是 O₀ 的邻居。对发送原子的像加晶格平移，边的键值必须同时保存 (j,i,n)。 || Keep the same configuration but make only the x axis periodic with period 2.0 Å. For O₀ in the reference cell, Hₐ occurs at +0.8 Å and also at −1.2 Å for image shift −1. Both images are neighbours. We attach the cell translation to the sender image. An edge must therefore store the triple (j,i,n).
+@eq \mathbf d_{j\to i,\mathbf n}=\mathbf R_i-(\mathbf R_j+A\mathbf n).
+@p 晶格矩阵 A 的列是晶格向量，n 是整数列向量。上述两条 Hₐ→O 边的位移分别为 −0.8 和 +1.2 Å。反向边连到相反的镜像偏移，向量也反号。若只按 (j,i) 去重或强制取唯一最近像，就会丢掉已落在半径内的第二条边。后两课恢复第一课的非周期边界。 || The columns of A are lattice vectors and n is an integer column. The two Hₐ→O displacements are −0.8 and +1.2 Å. Reversing an edge reverses the image shift and its displacement. Deduplicating by (j,i), or keeping only the nearest image, would discard the second neighbour inside this cutoff. The remaining lessons return to the original nonperiodic setting.
+@cell check
+@h2 换条件自检 || Transfer checks
+@q 1. 将非周期截断提高到 1.5 Å，保持坐标不动。新增哪些边？~edge_index~ 的形状如何变？ || 1. Increase the nonperiodic cutoff to 1.5 Å without moving the atoms. Which edges appear and what is the new shape of ~edge_index~?
+@a 距离约 1.44222 Å 的 Hₐ→Hᵦ 和 Hᵦ→Hₐ 两条出现，得到 [2,6]。现有边的位移不变；因 Φ 显含 r꜀，其特征值将改变。 || The two Hₐ↔Hᵦ directions at about 1.44222 Å appear, giving [2,6]. Existing displacements stay fixed, but their Φ values change because Φ explicitly depends on the cutoff.
+@q 2. 将所有 R 同时平移 (4,−2,1) Å。哪些记录变化？ || 2. Translate every R by (4,−2,1) Å. Which entries change?
+@a 坐标表各行都改变，所有相对位移、半径图、距离与径向基值保持不变。 || Every row of the coordinate table changes. Relative displacements, graph membership, distances and radial features remain unchanged.
+@cell sources
+@h2 教材与实验 || Reading and practice
+@p MolSSI 05a 介绍原子图及边方向，05b 给出高斯基与截断反例。上述三原子算例、周期镜像和代码为本教材原创。 || MolSSI 05a explains atomic graphs and edge conventions; 05b covers Gaussian bases and cutoff counterexamples. The three-atom graph, image example and code here are original.
+@link #/prep?chapter=05a&cell=cbecfe70 MolSSI 05a · 核对半径图的边方向 || MolSSI 05a · Check the direction convention
+@link #/prep?chapter=05b&cell=b5ee1755 MolSSI 05b · 查看硬截断的力不连续 || MolSSI 05b · Inspect the effect of a hard cutoff on forces
+@link #/prep?chapter=ml-4 第四课 · 用这些边计算一次消息传递 || Lesson 4 · Send one round of messages along these edges
+
+@lesson 4 手算一轮消息传递 || One round of message passing by hand
+@cell intro
+@h1 手算一轮消息传递 || One round of message passing by hand
+@p 将上一课的四条有向边输入单通道标量网络。初始节点嵌入取 h₀=(2,1,1)，它们是按元素查表的无量纲特征。每条消息用发送原子的旧状态、共同的无量纲权重 θ=0.1 和边特征 Φ。所有节点同时更新。这里的线性消息、残差更新和线性读出是用于手算的简化模型。 || Feed the four directed edges from Lesson 3 into a one-channel scalar network. The initial node state is (2,1,1), a dimensionless lookup by element. A message uses the sender’s old state, the shared dimensionless weight θ=0.1 and its edge feature Φ. All nodes update synchronously. Linear messages, a residual update and a linear readout keep this model hand-calculable.
+@cell round
+@h2 消息、聚合、更新、读出 || Message, aggregation, update and readout
+@eq m_{j\to i}^{(t)}=\theta\,\Phi(r_{ij}) h_j^{(t)},\qquad h_i^{(t+1)}=h_i^{(t)}+\sum_{j\in N(i)} m_{j\to i}^{(t)},\qquad \hat E=\varepsilon_*\sum_i h_i^{(T)}.
+@p 取 ε*=0.02 eV。Hₐ→O 和 O→Hₐ 共享 Φ=9，消息却分别为 0.1×9×1=0.9 和 0.1×9×2=1.8。这是因为互换发送、接收后读到不同的嵌入。对 O 的入边求和为 0.9+0.1=1.0，再加上旧值 2 得到 3。 || Set ε*=0.02 eV. Hₐ→O and O→Hₐ share Φ=9, but the messages are respectively 0.1×9×1=0.9 and 0.1×9×2=1.8 because their sender embeddings differ. O receives 0.9+0.1=1.0, which adds to its old value 2 to give 3.
+@table 接收原子 || Receiver ; 入边消息 || Incoming messages ; h⁽¹⁾ ; ε*h⁽¹⁾ (eV)
+O ; 0.9 + 0.1 ; 3.0 ; 0.060
+Hₐ ; 1.8 ; 2.8 ; 0.056
+Hᵦ ; 0.2 ; 1.2 ; 0.024
+@end
+@p 三项相加得 0.140 eV，预测减参考为 +0.060 eV。逐原子项是模型读出的数学分解；数据只给定构型总能量时，表中的各项没有唯一的物理标签。对互不连接的两个同构型副本，求和读出使预测总能量加倍。 || The three contributions sum to 0.140 eV, giving predicted minus reference energy +0.060 eV. The per-atom terms form a mathematical decomposition; labels for structure totals do not uniquely specify physical atomic energies. For two disconnected copies of the structure, sum readout doubles the predicted total.
+@cell order
+@h2 换序与第二轮的依赖范围 || Relabelling and the second-round receptive field
+@p 交换 Hₐ 和 Hᵦ 的数组行，并同时重编号每条边。第一轮节点数组变成 (3.0,1.2,2.8)，构型求和仍给出 0.140 eV。节点更新对重编号等变，标量读出不变。若只交换 R 而不更新缓存的边表，就没有描述同一次重编号。 || Swap the Hₐ and Hᵦ rows and relabel every edge consistently. First-round node states become (3.0,1.2,2.8); the sum still gives 0.140 eV. Node updates are permutation equivariant and the scalar readout is invariant. Swapping R while leaving cached edge indices untouched would be a different operation.
+@p 保持权重共享并再传播一轮：O 得 3+0.9×2.8+0.1×1.2=5.64，Hₐ 得 2.8+0.9×3=5.5，Hᵦ 得 1.2+0.1×3=1.5，读出 0.2528 eV。第一轮 Hₐ 的输入仅来自 O 的初值，第二轮已可通过 O 接收 Hᵦ 的影响。这里比较两个固定模型深度，没有执行权重更新。 || Reusing the same weights for one more round yields O=3+0.9×2.8+0.1×1.2=5.64, Hₐ=2.8+0.9×3=5.5 and Hᵦ=1.2+0.1×3=1.5. The energy is 0.2528 eV. In round one Hₐ receives only O’s initial state; in round two Hᵦ can affect Hₐ via O. This is a depth comparison at fixed weights.
+@code
+edges = [(1,0,9.), (2,0,1.), (0,1,9.), (0,2,1.)]
+h = [2., 1., 1.]
+for t in range(2):
+    updated = h.copy()
+    for sender, receiver, phi in edges:
+        updated[receiver] += .1*phi*h[sender]
+    h = updated
+    print(t+1, [round(x, 4) for x in h], round(.02*sum(h), 4))
+@end
+@cell check
+@h2 换条件自检 || Transfer checks
+@q 1. 删除 Hᵦ 的两条边，保留该节点及其初始嵌入。第一轮构型能量是多少？ || 1. Remove both edges incident on Hᵦ but keep the node and its initial embedding. What is the first-round structure energy?
+@a 节点变成 (2.9,2.8,1.0)，构型能量为 0.134 eV。孤立原子仍有本模型的本地读出贡献。 || The states become (2.9,2.8,1.0) and the energy is 0.134 eV. An isolated atom still has a local readout contribution in this model.
+@q 2. 在循环中直接改写 h[receiver] 而不用副本，会有什么后果？ || 2. What happens if the edge loop immediately overwrites h[receiver]?
+@a 一轮内的后续边可能读取已经更新的发送状态，同一层的值依赖边的遍历顺序。复制旧状态，然后按接收索引求和可保持同步语义。 || A later edge can read an already updated sender, making results depend on traversal order. Retaining the old states while summing by receiver enforces the intended synchronous update.
+@cell sources
+@h2 教材与实验 || Reading and practice
+@p Gilmer 等在第 2 节用公式 (1)–(3) 给出消息、更新和整图读出的通用框架。Distill 文章以可交互图演示消息传播，已收入本站阅读馆。其原创图文采用 CC BY 4.0，标明转载的插图另计，源码仓标注 Apache-2.0。本例的模型、表格和程序独立编写。 || Gilmer et al., Section 2, equations (1)–(3), give the general message, update and graph readout framework. The Distill article visualizes message passing and is available in the local reading library. Original text and diagrams use CC BY 4.0, third-party figures are separately credited and the source repository specifies Apache-2.0. The model, table and program here are original.
+@link https://proceedings.mlr.press/v70/gilmer17a.html Gilmer 等 · Neural Message Passing for Quantum Chemistry || Gilmer et al. · Neural Message Passing for Quantum Chemistry
+@link https://distill.pub/2021/gnn-intro/ Distill · 图神经网络及原文许可 || Distill · A Gentle Introduction to Graph Neural Networks and its reuse terms
+@link https://github.com/distillpub/post--gnn-intro Distill 可视化源码与许可 || Distill source and licence
+@link #/reading 打开本站阅读馆 || Open the local reading library
+@link #/messages?mode=train 打开标量消息训练实验，追踪一条实际模型边 || Open the scalar-message training lab and trace a model edge
+@link #/prep?chapter=ml-5 第五课 · 检验能量、力与覆盖范围 || Lesson 5 · Evaluate energy, forces and coverage
+
+@lesson 5 从预测到训练与检验 || From prediction to training and validation
+@cell intro
+@h1 从预测到训练与检验 || From prediction to training and validation
+@p 一轮消息网络预测 0.140 eV，参考势给出 0.080 eV。只看这两个数，无法判断哪条键被错误地推开或拉近。我们从同一能量读出求力，把能量和全部笛卡尔分量纳入损失，然后用训练覆盖之外的构型检验模型。 || The one-round network predicts 0.140 eV, against a reference value of 0.080 eV. Those numbers alone say little about which bond is pushed or pulled incorrectly. We differentiate the same energy readout, form a loss including all Cartesian components and probe a structure beyond the training coverage.
+@cell force
+@h2 从原子贡献求和到保守力 || From atomic contributions to conservative forces
+@p 保持四条有向边。由于一条 O–H 键给全图带来的双向消息之和为 θΦ(hᴼ+hᴴ)=3θΦ，将第四课的一轮网络化简后即可手算坐标导数。远离原子重合处，网络关于坐标的标量能量光滑时，力来自同一势能。空间中转动构型也转动力向量；标量能量保持不变。 || Keep the four directed edges. An O–H bond contributes θΦ(hᴼ+hᴴ)=3θΦ through its two messages. Collecting the terms in the one-round model of Lesson 4 makes its coordinate derivative easy to evaluate. Away from coincident atoms, a smooth scalar energy defines conservative forces. Rotating the structure rotates its force vectors and preserves its scalar energy.
+@eq \hat E=\varepsilon_*[4+3\theta(\Phi_1+\Phi_2)],\qquad \hat F_{r_j}=6\varepsilon_*\theta\,\frac{r_c-r_j}{\ell^2}\quad (r_j<r_c).
+@table 原子 || Atom ; F参考 (eV/Å) || Reference F (eV/Å) ; F预测 (eV/Å) || Predicted F (eV/Å) ; 预测−参考 (eV/Å) || Prediction−reference (eV/Å)
+O ; (−0.40,+0.40,0) ; (−0.18,−0.06,0) ; (+0.22,−0.46,0)
+Hₐ ; (+0.40,0,0) ; (+0.18,0,0) ; (−0.22,0,0)
+Hᵦ ; (0,−0.40,0) ; (0,+0.06,0) ; (0,+0.46,0)
+@end
+@p 预测和参考各自都满足总力为零，Hᵦ 的 y 分量却符号相反。平移、旋转和有限差分检查能发现实现或符号错误；是否拟合对了势能面还需独立标签检验。 || Predicted and reference forces each sum to zero, yet the y component of Hᵦ has the wrong sign. Translation, rotation and finite differences check implementation and signs; separate labels assess whether the model learned the right surface.
+@cell loss
+@h2 损失的分母与数值尺度 || Loss denominators and numerical scales
+@p 取能量尺度 E*=1 eV、力尺度 F*=1 eV/Å、权重 λ=0.5。对一个三原子构型，能量有一个分量，力有九个分量，零分量也应计入分母。对 B 个大小不等的构型，下式让每个构型具有相同权重；将分母改为全批笛卡尔分量总数，会增加大构型在力项中的权重。 || Take E*=1 eV, F*=1 eV/Å and λ=0.5. A three-atom structure has one energy and nine Cartesian force components; the zero components still count in the denominator. For B variable-size structures the following expression weights each structure equally. Normalizing by the batch’s total number of Cartesian components would give larger structures more weight in the force term.
+@eq L=\frac{1}{B}\sum_{b=1}^B\left[\left(\frac{\Delta E_b}{E_*}\right)^2+\frac{\lambda}{3N_b}\sum_{i,\alpha}\left(\frac{\Delta F_{bi\alpha}}{F_*}\right)^2\right].
+@p 上表力残差的平方和为 2×(0.22²+0.46²)=0.52 (eV/Å)²。力分量均方根误差为 √(0.52/9)=0.240370 eV/Å。能量分项为 0.060²=0.0036；未加权的力分项为 0.05777778，总损失 L=0.03248889，无量纲。单独报告的能量、力指标应保留各自物理单位。 || The sum of squared force residuals is 2×(0.22²+0.46²)=0.52 (eV/Å)². The componentwise force RMSE is √(0.52/9)=0.240370 eV/Å. The energy term is 0.060²=0.0036; the unweighted force term is 0.05777778. The joint loss L=0.03248889 is dimensionless. Report physical energy and force errors separately with their units.
+@p 如果坐标和网络输出先做标准化，须把链式法则转换回物理单位。以公共标量长度尺度 σᴿ 和能量尺度 σᴱ 为例，能量平移 μᴱ 对力无贡献，σᴱ/σᴿ 则必须保留。所有经验均值和尺度仅由训练集确定，评价保持相同变换。 || When standardizing coordinates and network outputs, convert derivatives back to physical units. With one scalar length scale σᴿ and energy scale σᴱ, the additive energy offset μᴱ drops out of the force, but the factor σᴱ/σᴿ remains. Estimate any empirical means and scales using training data alone and keep the transform fixed at evaluation.
+@eq X=(R-\mu_R)/\sigma_R,\quad \hat E=\mu_E+\sigma_E\,y_\theta(X),\quad \hat{\mathbf F}=-\frac{\sigma_E}{\sigma_R}\nabla_X y_\theta.
+@cell update
+@h2 同一更新中的能量梯度与力梯度 || Energy and force gradients in one update
+@p 对这一个构型，E(θ)=0.08+0.6θ eV，预测的两条径向力为 1.8θ 和 0.6θ eV/Å。在 θ=0.1 处，能量分项的梯度为 +0.072；未加权力分项的梯度为 −0.05333333。两者方向相反。按 λ=0.5 汇总得到 +0.04533333，以学习率 0.1 更新后 θ=0.09546667。一次降低总损失的更新可能让其中一个分项升高。 || For this structure E(θ)=0.08+0.6θ eV and the predicted radial forces are 1.8θ and 0.6θ eV/Å. At θ=0.1 the energy term has gradient +0.072, whereas the unweighted force term has gradient −0.05333333. They pull in opposite directions. With λ=0.5 the total derivative is +0.04533333. A learning rate of 0.1 gives θ=0.09546667. A step reducing the joint loss can increase one of its terms.
+@code
+def parts(theta):
+    delta_E = .6*theta
+    dx, dy = 1.8*theta-.4, .6*theta+.4
+    return delta_E**2, 2*(dx**2+dy**2)/9
+def joint(theta):
+    e, f = parts(theta)
+    return e+.5*f
+t, h = .1, 1e-5
+g = (joint(t+h)-joint(t-h))/(2*h)
+print(joint(t), g, t-.1*g)
+@end
+@p 上述一次更新使用同一构型全部能量和力标签。支持能量与力联合训练的 H₂ 引擎可以观察真正的批次优化和两个损失分项。多原子实验中的力检查另由选中构型上的能量导数给出，其现有训练目标为能量。 || This single update uses the full energy and force labels on one structure. The H₂ engine supports genuine mini-batch energy–force training. In the multi-atom lab, the force check differentiates energy on the selected structure and the implemented training objective uses energy labels.
+@cell extrapolate
+@h2 短键缺样时怎样检验 || Diagnosing missing short bonds
+@p 假设训练和验证只覆盖 O–H 长度 [0.8,1.2] Å。另取 Hₐ=(0.5,0,0) Å，Hᵦ 保持原位置，构造独立外推探针。将 θ 保持为原值 0.1，避免把域外构型用于优化。此时 H–H 距离为 1.3 Å，也落入模型截断，必须重建邻居表。 || Suppose both training and validation cover only O–H lengths in [0.8,1.2] Å. Move Hₐ to (0.5,0,0) Å while keeping Hᵦ fixed to make a separate extrapolation probe. Freeze θ at its original value of 0.1. The H–H distance is now 1.3 Å, inside the model cutoff, so rebuild the neighbour list.
+@p 两条 O–H 的 Φ 分别为 20.25 和 1，新增 H–H 的 Φ 为 0.25。该边两端初值之和为 2，故 E预测=0.02×[4+0.1×(3×21.25+2×0.25)]=0.2085 eV；参考势只读取两条 O–H 距离，E参考=0.29 eV，误差 −0.0815 eV。分别报告覆盖内验证误差和该探针的误差；一个外推点无法刻画整片短程区域。 || The two O–H features are 20.25 and 1, and the newly present H–H feature is 0.25. Its endpoint features sum to 2, giving Epred=0.02×[4+0.1×(3×21.25+2×0.25)]=0.2085 eV. The reference potential depends only on the O–H distances and returns 0.29 eV, a residual of −0.0815 eV. Report in-coverage validation separately from this extrapolation error. A single probe does not characterize the whole short-range region.
+@cell check
+@h2 换条件自检 || Transfer checks
+@q 1. 若将力分母从九个分量改为三个原子，仍求三个矢量平方范数之和，会报出怎样的 MSE？ || 1. If the three squared vector norms are divided by the number of atoms instead of the number of components, what MSE would you report?
+@a 0.52/3≈0.173333 (eV/Å)²，数值是原分量 MSE 的三倍。注明归约方式，使用同一分母或相应调整 λ 后再比较联合目标。 || 0.52/3≈0.173333 (eV/Å)², three times the componentwise MSE. State the reduction convention; use common denominators or adjust λ before comparing joint objectives.
+@q 2. 两个模型在验证集上有相同力 RMSE。还应如何选择用于短程相互作用的模型？ || 2. Two models have the same validation force RMSE. What further checks would inform a choice for short-range interactions?
+@a 按键长分组核对误差，保存独立短程构型与对照标签，检验排斥方向、短程扫描斜率、截止处连续性、数值梯度及对称性。若目标是做动力学，还需独立评估轨迹稳定性或适用的系综观测量。 || Stratify errors by bond length, reserve independent short-range labels and test repulsive directions, scan slopes, cutoff continuity, numerical gradients and symmetries. For molecular dynamics, separately validate trajectory stability or suitable ensemble observables.
+@cell sources
+@h2 教材与实验 || Reading and practice
+@p SchNetPack 的 MD17 乙醇教程示范按原子能读出、坐标求力与损失归约，仓库软件及附带文档采用 MIT。数据按各自来源授权。Fu 等比较了力误差、模拟稳定性和径向分布函数误差，说明评价应服务于预期用途。此处的短键构型、计算与代码独立编写。 || SchNetPack’s MD17 ethanol tutorial covers atomwise energy readout, coordinate differentiation and loss reductions. Software and associated documentation in the repository use MIT; datasets have separate terms. Fu et al. compare force errors, simulation stability and radial distribution function errors, motivating validation for the intended application. The compressed geometry, calculations and code here are original.
+@link https://schnetpack.readthedocs.io/en/latest/tutorials/tutorial_03_force_models.html SchNetPack 官方教程 · 能量与力 || SchNetPack tutorial · Training on forces and energies
+@link https://github.com/atomistic-machine-learning/schnetpack/blob/master/LICENSE SchNetPack 仓库许可 || SchNetPack repository licence
+@link https://arxiv.org/abs/2210.07237 Fu 等 · Forces are not Enough || Fu et al. · Forces are not Enough
+@link #/prep?chapter=08c&cell=ea828fad MolSSI 08c · 真实数据上的能量与力损失 || MolSSI 08c · Energy–force loss on a real dataset
+@link #/h2 打开 H₂ 实验比较仅能量与联合训练 || Open the H₂ lab to compare energy-only and joint training

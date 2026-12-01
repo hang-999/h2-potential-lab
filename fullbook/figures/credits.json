@@ -1,0 +1,342 @@
+[
+  {
+    "id": "dscribe-fig4",
+    "group": "fixed",
+    "authors": "Lauri Himanen et al.",
+    "title": "DScribe: Library of descriptors for machine learning in materials science",
+    "year": 2020,
+    "figure": "Fig. 4",
+    "paper": "https://doi.org/10.1016/j.cpc.2019.106949",
+    "source": "https://mediatum.ub.tum.de/doc/1553866/1553866.pdf#page=5",
+    "rights": "https://mediatum.ub.tum.de/doc/1553866/1553866.pdf#page=1",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "e5cb68cb33b0fc6ca82227472657f026d67c5de591adf7f94b0af2215fb8b329",
+    "page": 5,
+    "cropPointsTopLeft": [
+      309,
+      50,
+      565,
+      184
+    ],
+    "rasterScale": 4,
+    "file": "dscribe-fig4.png",
+    "width": 1024,
+    "height": 536,
+    "sha256": "cf45a50342a50eb1d4b7d32b64ee4e4ce85dde02a532a5f3cc3daaca7e010eb9",
+    "zh": {
+      "heading": "ACSF 的一个槽位由哪些索引决定？",
+      "alt": "两排格子分别按邻居元素和邻居元素对排列，格内还按对称函数及参数组细分。",
+      "question": "若中心原子周围含 H、O 两种邻居，角向块如何区分 H–H、H–O、O–O？",
+      "formula": "上排 G² 的一个分量可写成 Σⱼ exp[−η(rᵢⱼ−Rₛ)²] f꜀(rᵢⱼ)，求和只取指定邻居元素。下排 G⁴ 再按无序元素对和参数组分槽。",
+      "check": "固定中心到两邻居的距离并改变夹角，径向项保持原值。对非退化的参数和构型，角向项可以改变。交换两邻居的编号，再核对同一槽位。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "How is a slot in the ACSF vector addressed?",
+      "alt": "The upper row groups radial functions by species. The lower row groups angular functions by species pairs. Each block contains parameter-specific entries.",
+      "question": "For H and O neighbours, locate the H–H, H–O and O–O angular blocks.",
+      "formula": "One upper-row G² component is Σⱼ exp[−η(rᵢⱼ−Rₛ)²] f꜀(rᵢⱼ), summing over neighbours of one species. G⁴ also selects an unordered species pair and a parameter set.",
+      "check": "Bend two bonds while fixing their central distances. Radial entries stay fixed and angular entries may change. Exchange the neighbour indices and check the same slot again.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2019 The Authors"
+  },
+  {
+    "id": "deepmd-kit-v2-fig1",
+    "group": "local",
+    "authors": "Jinzhe Zeng et al.",
+    "title": "DeePMD-kit v2: A software package for deep potential models",
+    "year": 2023,
+    "figure": "Fig. 1",
+    "paper": "https://doi.org/10.1063/5.0155600",
+    "source": "https://theory.rutgers.edu/resources/pdfs/054801_1_5.0155600.pdf#page=4",
+    "rights": "https://pubmed.ncbi.nlm.nih.gov/37526163/",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "6b28a5d7ac3e7e3a77d8dca5aacbc92ecc49c42982558e8533e9b5e07b7342cc",
+    "page": 4,
+    "cropPointsTopLeft": [
+      124,
+      80,
+      469,
+      275
+    ],
+    "rasterScale": 4,
+    "file": "deepmd-kit-v2-fig1.png",
+    "width": 1380,
+    "height": 780,
+    "sha256": "299821973b71694fb923523218e05a86bf7f7eee88794c4abbe62ca1dcb6725d",
+    "zh": {
+      "heading": "DeePMD-kit 把环境表示和性质拟合放在哪里？",
+      "alt": "软件组件依赖图。模型框含描述符与拟合网络。训练器包含优化器、损失和参考数据；蓝框标记可选模块。",
+      "question": "从坐标和元素开始，找出生成局域表示、拟合性质和比较参考标签的三个组件。",
+      "formula": "对原子能模型，Descriptor 计算 Dᵢ，Fitting network 计算 εᵢ=f(Dᵢ)，E=Σᵢ εᵢ。图中箭头表明软件组件间的依赖。",
+      "check": "沿 Inference 区指出预测所需组件，再找出 Trainer 中引入标签的路径。在课程实验中遮住能量标签，核对同一已训练模型仍可预测。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "Where does DeePMD-kit separate representation from fitting?",
+      "alt": "Software dependency diagram showing descriptor and fitting network inside the model, and loss, optimizer and reference properties inside the trainer. Blue marks optional components.",
+      "question": "Starting from coordinates and species, locate the modules that represent an environment, fit a property and compare labels.",
+      "formula": "For an atomic-energy model the descriptor gives Dᵢ, the fitting network gives εᵢ=f(Dᵢ), and E=Σᵢ εᵢ. The arrows in this figure denote component dependencies.",
+      "check": "Trace a prediction inside Inference, then find the label input inside Trainer. Hide the labels and check that a trained model can still predict.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2023 Jinzhe Zeng et al."
+  },
+  {
+    "id": "m3gnet-fig1",
+    "group": "graph",
+    "authors": "Chi Chen & Shyue Ping Ong",
+    "title": "A Universal Graph Deep Learning Interatomic Potential for the Periodic Table",
+    "year": 2022,
+    "figure": "Fig. 1 (arXiv v2)",
+    "paper": "https://doi.org/10.1038/s43588-022-00349-3",
+    "source": "https://arxiv.org/pdf/2202.02450v2#page=7",
+    "rights": "https://arxiv.org/abs/2202.02450v2",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "82956a518414e2c396c6c959a2e485a04f4cabe45f2943c12daece0500ee5659",
+    "page": 7,
+    "cropPointsTopLeft": [
+      69,
+      151,
+      543,
+      399
+    ],
+    "rasterScale": 4,
+    "file": "m3gnet-fig1.png",
+    "width": 1896,
+    "height": 992,
+    "sha256": "971f748e90901f6487ec4d1b3ddc5531702462f296a1bc36a170e299ccdae4a5",
+    "related": "https://proceedings.neurips.cc/paper_files/paper/2017/file/303ed4c69846ab36c2904d3ba8573050-Paper.pdf#page=4",
+    "relatedLabel": {
+      "zh": "SchNet（2017）图 2 · 连续滤波卷积",
+      "en": "SchNet (2017), Fig. 2 · continuous-filter convolution"
+    },
+    "zh": {
+      "heading": "M3GNet 的角度信息从哪里进入？",
+      "alt": "左侧为图处理及能量求导流程，右侧展开图特征化、三体到边更新和图卷积。",
+      "question": "保持两键长度不变，哪一个模块仍能读到夹角的变化？",
+      "formula": "按 Many-Body to Bond 一框，将一条边 ik 与同一中心的另一边 ij 配对。cos θⱼᵢₖ=r̂ᵢⱼ·r̂ᵢₖ 是进入边更新的角度信息。之后再把边信息聚合到节点。",
+      "check": "取单位方向 (1,0,0) 和 (cos θ,sin θ,0)。θ 从 60° 增至 120°，点积从 +0.5 变为 −0.5。对读右侧链接的 SchNet 图 2，定位其距离滤波器。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "Where does angular information enter M3GNet?",
+      "alt": "The main graph-processing and derivative readout flow appears on the left. The graph featurizer, many-body-to-bond operation and graph convolution appear on the right.",
+      "question": "Hold two bond lengths fixed. Which module still receives a changed input when the angle varies?",
+      "formula": "In Many-Body to Bond, pair an edge ik with ij at the same centre. The cosine r̂ᵢⱼ·r̂ᵢₖ supplies angular information to the bond update. Node aggregation follows.",
+      "check": "Use unit directions (1,0,0) and (cos θ,sin θ,0). Moving from 60° to 120° changes the dot product from +0.5 to −0.5. Locate the distance filter in the linked SchNet Fig. 2.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2022 Chi Chen & Shyue Ping Ong"
+  },
+  {
+    "id": "painn-fig2",
+    "group": "typed",
+    "authors": "Kristof Schütt, Oliver Unke & Michael Gastegger",
+    "title": "Equivariant message passing for the prediction of tensorial properties and molecular spectra",
+    "year": 2021,
+    "figure": "Fig. 2a–c · ICML 2021, PMLR 139, 9377–9388",
+    "paper": "https://proceedings.mlr.press/v139/schutt21a.html",
+    "source": "https://proceedings.mlr.press/v139/schutt21a/schutt21a.pdf#page=5",
+    "rights": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "dde25433fd28ff0cc34664c57b070cfcdec662d90f03bb164f4c455b0b638e13",
+    "page": 5,
+    "cropPointsTopLeft": [
+      109,
+      64,
+      485,
+      264
+    ],
+    "rasterScale": 4,
+    "file": "painn-fig2.png",
+    "width": 1504,
+    "height": 800,
+    "sha256": "f77ab5acbea873735e114e97d1f46da2cca4e4e2c6670acd3ea8201da4f11fa8",
+    "zh": {
+      "heading": "PaiNN 怎样用同一个标量调节向量？",
+      "alt": "a 为整网，b 为消息，c 为更新。节点有标量 sᵢ 和向量 vᵢ；消息中距离经滤波后与方向或向量相乘。",
+      "question": "在 b 中找到边方向与标量相乘的位置。在 c 中，找出向量通过什么运算产生新的标量信息。",
+      "formula": "一种方向消息项可写为 Δvᵢ←ⱼ=gᵢⱼ r̂ᵢⱼ，gᵢⱼ 为标量。c 中通道混合后的向量内积保持旋转不变，可进入标量通道。",
+      "check": "令 g=2，r̂=(1,0,0)，将构型绕 z 轴正转 90°。消息从 (2,0,0) 变为 (0,2,0)，长度均为 2。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "How does a scalar modulate a PaiNN vector?",
+      "alt": "Panels a, b and c give the full network, message and update. Nodes carry scalars sᵢ and vectors vᵢ. Distance-conditioned scalars multiply a unit direction or vector.",
+      "question": "Find the direction-dependent product in b. Which operation in c turns two mixed vectors into a scalar?",
+      "formula": "One directional term is Δvᵢ←ⱼ=gᵢⱼ r̂ᵢⱼ, with scalar gᵢⱼ. A dot product of channel-mixed vectors in c is rotation invariant and can feed the scalar channel.",
+      "check": "Set g=2 and r̂=(1,0,0). A positive 90° rotation about z takes the message from (2,0,0) to (0,2,0), with norm 2 in both cases.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2021 Kristof Schütt, Oliver Unke & Michael Gastegger"
+  },
+  {
+    "id": "nequip-fig1",
+    "group": "typed",
+    "authors": "Simon Batzner et al.",
+    "title": "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials",
+    "year": 2022,
+    "figure": "Fig. 1a–d",
+    "paper": "https://www.nature.com/articles/s41467-022-29939-5",
+    "source": "https://www.nature.com/articles/s41467-022-29939-5/figures/1",
+    "rights": "https://www.nature.com/articles/s41467-022-29939-5#rightslink",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "fb4ead34da6ceead6fedc933679c6454348c7b33fd039324b050d01455ed79c8",
+    "file": "nequip-fig1.png",
+    "width": 2000,
+    "height": 507,
+    "sha256": "fb4ead34da6ceead6fedc933679c6454348c7b33fd039324b050d01455ed79c8",
+    "originalAsset": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-022-29939-5/MediaObjects/41467_2022_29939_Fig1_HTML.png",
+    "zh": {
+      "heading": "NequIP 卷积怎样分别处理方向和距离？",
+      "alt": "a 显示邻域和角阶，b 显示总体读出，c 展开相互作用块，d 将球谐方向分量和径向网络接入张量积。",
+      "question": "从 d 的右上角追踪同一条边，距离和方向分别经过哪条支路？",
+      "formula": "在 d 中，径向权重 w(rᵢⱼ) 与 Yℓm(r̂ᵢⱼ) 进入卷积。张量积把邻居特征与球谐耦合到允许的输出角阶。",
+      "check": "只缩放一条非零键，方向与 Yℓm 保持不变，径向支路的输入改变。再刚性转动整个构型，核对不变的距离与同一角阶内混合的分量。",
+      "adaptation": "使用出版方原始 PNG 文件。"
+    },
+    "en": {
+      "heading": "How does NequIP separate direction from distance?",
+      "alt": "Panels a to d show a neighbourhood, the full readout, the interaction block and the convolution. In d a spherical harmonic branch and a radial network meet the tensor product.",
+      "question": "Start at one edge in panel d. Which path receives its norm and which receives its direction?",
+      "formula": "The convolution uses radial weights w(rᵢⱼ) and Yℓm(r̂ᵢⱼ). The tensor product couples a neighbour feature and a harmonic to an allowed output order.",
+      "check": "Scale a nonzero bond: its direction and Yℓm stay fixed while the radial-network input changes. Rigidly rotate the structure to check fixed distances and mixing within each angular order.",
+      "adaptation": "The publisher’s original PNG is reproduced unchanged."
+    },
+    "copyright": "© 2022 Simon Batzner et al."
+  },
+  {
+    "id": "allegro-fig1",
+    "group": "typed",
+    "authors": "Albert Musaelian et al.",
+    "title": "Learning local equivariant representations for large-scale atomistic dynamics",
+    "year": 2023,
+    "figure": "Fig. 1a,b",
+    "paper": "https://www.nature.com/articles/s41467-023-36329-y",
+    "source": "https://www.nature.com/articles/s41467-023-36329-y/figures/1",
+    "rights": "https://www.nature.com/articles/s41467-023-36329-y#rightslink",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "5ed1b1e5471abbd1f0b4f867569001918dbe7d00bb62222529bb38d4258e49b4",
+    "file": "allegro-fig1.png",
+    "width": 1500,
+    "height": 1153,
+    "sha256": "5ed1b1e5471abbd1f0b4f867569001918dbe7d00bb62222529bb38d4258e49b4",
+    "originalAsset": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-36329-y/MediaObjects/41467_2023_36329_Fig1_HTML.png",
+    "zh": {
+      "heading": "Allegro 在哪一个中心的邻域内反复耦合？",
+      "alt": "a 显示有向原子对的能量读出 Eᵢⱼ，b 展开其中一层。蓝色显示标量分支，红色显示带角阶的张量分支。",
+      "question": "追踪同一条有向边 ij，在 b 中圈出所有参与邻域求和的原子 k。多堆一层会使求和中心移动吗？",
+      "formula": "右图以 Σₖ∈N(i) wⁱᵏYⁱᵏ 构造中心 i 的环境，再与同一条边的 Vⁱʲ 耦合。边表示经历多次局域更新。",
+      "check": "固定 i→j，将只处于 j 邻域而在 i 截断外的原子移远，并保持邻居集合不变。检查该有向边的表示；另行检查反向边和总能量。",
+      "adaptation": "使用出版方原始 PNG 文件。"
+    },
+    "en": {
+      "heading": "Which neighbourhood does Allegro reuse across layers?",
+      "alt": "Panel a reads an energy Eᵢⱼ from a directed pair. Panel b shows one layer. Blue carries scalars and red carries tensor features.",
+      "question": "For a fixed directed edge ij, identify every k in the sum in panel b. Does adding a layer change the centre of that sum?",
+      "formula": "Construct the environment Σₖ∈N(i) wⁱᵏYⁱᵏ around i, then couple it to Vⁱʲ on the same edge. Layers repeatedly update a local pair representation.",
+      "check": "Fix i→j. Move an atom inside j’s neighbourhood but outside i’s cutoff while preserving the neighbour lists. Check the directed pair feature. Inspect the reverse edge and total energy separately.",
+      "adaptation": "The publisher’s original PNG is reproduced unchanged."
+    },
+    "copyright": "© 2023 Albert Musaelian et al."
+  },
+  {
+    "id": "multi-ace-fig1",
+    "group": "product",
+    "authors": "Ilyes Batatia et al.",
+    "title": "The design space of E(3)-equivariant atom-centred interatomic potentials",
+    "year": 2025,
+    "figure": "Fig. 1",
+    "paper": "https://www.nature.com/articles/s42256-024-00956-x",
+    "source": "https://api.repository.cam.ac.uk/server/api/core/bitstreams/992852e8-46e0-4387-846b-28711fddd25a/content#page=2",
+    "rights": "https://www.nature.com/articles/s42256-024-00956-x#rightslink",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "8495e7f0aa63fd8924a4c168e53deba47f0c185b8e0c6a06d735e912700f2dd7",
+    "page": 2,
+    "cropPointsTopLeft": [
+      345,
+      44,
+      527,
+      402
+    ],
+    "rasterScale": 4,
+    "file": "multi-ace-fig1.png",
+    "width": 728,
+    "height": 1432,
+    "sha256": "c6b99729b9e06aef128ab87350cc915bb557240ecd2d81a7f35cd86514f18e0f",
+    "related": "https://proceedings.neurips.cc/paper_files/paper/2022/file/4a36c3c51af11ed9f34615b81edb5bbc-Paper-Conference.pdf#page=6",
+    "relatedLabel": {
+      "zh": "MACE（2022）图 1 · 3BPA 误差与层数",
+      "en": "MACE (2022), Fig. 1 · 3BPA errors and depth"
+    },
+    "zh": {
+      "heading": "从逐边基到高阶 ACE 基，中间先求和还是先乘？",
+      "alt": "从节点状态、粒子基、原子基到乘积基及对称化基，箭头标出邻居池化、乘积和对称化操作。",
+      "question": "图中哪一步对邻居求和，哪一步使两条不同邻居边同时进入同一项？",
+      "formula": "先汇总 Aᵢₖ=Σⱼ φₖ(i,j)，乘积 AᵢₖAᵢₗ 再展开为 Σⱼₜ φₖ(i,j)φₗ(i,t)。下标 j 和 t 可以相等，随后按目标对称性投影。",
+      "check": "取一个通道、两个邻居，φ 值为 2 和 3。平方给出 25，其中自项为 4+9，交叉项为 6+6。对读 MACE 2022 图 1，它报告 3BPA 上不同层数对应的能量和力误差。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "From per-edge bases to ACE products, where is the sum taken?",
+      "alt": "The diagram descends from node states to particle, atomic, product and symmetrized bases, marking neighbour pooling, products and symmetry projection.",
+      "question": "Which step pools neighbours? At which step can features from two different edges enter the same term?",
+      "formula": "First collect Aᵢₖ=Σⱼ φₖ(i,j). The product AᵢₖAᵢₗ expands to Σⱼₜ φₖ(i,j)φₗ(i,t), including j=t. The result is then projected to the target symmetry.",
+      "check": "For one channel and two neighbours with values 2 and 3, the square is 25: self terms 4+9 and cross terms 6+6. The linked MACE 2022 Fig. 1 reports energy and force errors versus depth on 3BPA.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2025 Ilyes Batatia et al."
+  },
+  {
+    "id": "esen-fig2",
+    "group": "universal",
+    "authors": "Xiang Fu, Brandon M. Wood, Luis Barroso-Luque, Daniel S. Levine, Meng Gao, Misko Dzamba & C. Lawrence Zitnick",
+    "title": "Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction",
+    "year": 2025,
+    "figure": "Fig. 2a,b · ICML 2025, PMLR 267, 17875–17893",
+    "paper": "https://proceedings.mlr.press/v267/fu25h.html",
+    "source": "https://proceedings.mlr.press/v267/fu25h/fu25h.pdf#page=3",
+    "rights": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "4a1cbd7f05f68846f221ac2e07acb41c04123f4db8c6f030f83d56a750afa2c7",
+    "page": 3,
+    "cropPointsTopLeft": [
+      303,
+      64,
+      543,
+      279
+    ],
+    "rasterScale": 4,
+    "file": "esen-fig2.png",
+    "width": 960,
+    "height": 860,
+    "sha256": "2e3343ab1c095aa7a98b947eef650d383b50cd4f2d19a06b031d7a4f7685160d",
+    "zh": {
+      "heading": "eSEN 怎样从等变特征得到保守力？",
+      "alt": "a 追踪从输入嵌入、边和节点更新到能量、力和应力。b 展开边卷积，包括对齐、SO(2) 卷积、包络及散射求和。",
+      "question": "在 a 中追踪最后的 L=0 分量，在哪里得到总能量？在 b 中，边距从哪里调制截断附近的消息？",
+      "formula": "图 a 的 Sum 对原子标量能量求和，E=Σᵢ εᵢ，再由 Fᵢ=−∂E/∂Rᵢ 求力。图 b 的 Envelope 随边距衰减。",
+      "check": "固定模型和其余坐标，沿某原子 x 方向做 ±h 位移，用 −[E(x+h)−E(x−h)]/(2h) 对照力分量。再将一个邻居连续移过截断点，查看能量和导数。",
+      "adaptation": "从所引 PDF 裁取整幅原图并转成 PNG，保留图内标记、箭头与配色。"
+    },
+    "en": {
+      "heading": "How does eSEN obtain conservative forces?",
+      "alt": "Panel a follows embedding, edge and node updates to energy, forces and stress. Panel b expands edgewise convolution into alignment, SO(2) operations, envelope and scatter sum.",
+      "question": "Follow the last L=0 channels in a to the total energy. In b, where does edge length attenuate messages near the cutoff?",
+      "formula": "The Sum in a gives E=Σᵢ εᵢ from scalar site energies. Forces follow as Fᵢ=−∂E/∂Rᵢ. The Envelope in b depends on edge length.",
+      "check": "Displace one Cartesian coordinate by ±h, fixing the model and all other coordinates. Compare −[E(x+h)−E(x−h)]/(2h) with that force component. Move a neighbour through the cutoff and inspect the energy and its derivatives.",
+      "adaptation": "The complete figure is cropped from the cited PDF and rasterized. The original panel labels, arrows and artwork are retained."
+    },
+    "copyright": "© 2025 Xiang Fu, Brandon M. Wood, Luis Barroso-Luque, Daniel S. Levine, Meng Gao, Misko Dzamba & C. Lawrence Zitnick"
+  }
+]
