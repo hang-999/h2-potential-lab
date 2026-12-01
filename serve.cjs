@@ -5,7 +5,8 @@ const path = require('node:path');
 const readingRoot = path.join(__dirname, 'reading');
 const courseFiles = new Set([
   'TEACHING-ML10.html', 'TEACHING-ML10.md', 'COURSE-ACCEPTANCE.md',
-  'fullbook/COVERAGE.md', 'fullbook/resources/molssi-original-c7b8e1be.zip',
+  'fullbook/COVERAGE.md', 'fullbook/coverage.json', 'fullbook/README.md',
+  'fullbook/resources/molssi-original-c7b8e1be.zip',
   'fullbook/resources/molssi-zh-cpu.zip',
 ]);
 const inference = process.argv.includes('--inference');
