@@ -105,6 +105,21 @@ const findPage=()=>'<h1>公式与术语检索</h1><label class="fc-search">输�
 function resources(){
  return '<h1>推导与编程练习</h1><h2>进阶选读</h2>'+advanced.map(t=>detail(t.title,'<p>'+safe(t.question)+'</p><p>先修 '+t.prior.map(p=>ln(p)).join(' · ')+'</p>'+list(t.steps)+'<p>'+formatMathText(t.example)+'</p><strong>'+formatMathText(t.task)+'</strong>'+detail('核对思路',formatMathText(t.answer)))).join('')+'<h2>本地 Notebook</h2><p>下载后在 e3nn 课程环境打开。先补全练习，再运行参考解与数值检查。</p><div class="fc-links">'+notebookFiles.map((f,i)=>'<a data-notebook="'+i+'" href="prep/notebooks/'+encodeURIComponent(f)+'.ipynb" download>'+(i+1)+'　'+notebooks[i]+' ↓</a>').join('')+'</div><h2>配套实验与参考资料</h2><p><a href="#/moments">矩与多体基</a> · <a href="#/vectors">向量消息</a></p><ul>'+readings.map(([s,url])=>'<li><a href="'+url+'" target="_blank" rel="noopener">'+safe(s)+'</a></li>').join('')+'</ul>'+detail('课程署名及许可','<p>数理课程取材自 Mohammad Mostafanejad，MolSSI，2026。DOI 10.34974/BDKQ-0J86。</p><pre>'+safe(assets().license)+'</pre>');
 }
+function downloadOfflineNotebook(event) {
+ const link=event.target.closest('a[data-notebook][download]');
+ if(!link || location.protocol!=='file:')return;
+ event.preventDefault();
+ const filename=notebookFiles[Number(link.dataset.notebook)]+'.ipynb';
+ const source=assets().notebooks[filename];
+ const url=URL.createObjectURL(new Blob([source],{type:'application/octet-stream'}));
+ const target=document.createElement('a');
+ target.href=url;
+ target.download=filename;
+ document.body.append(target);
+ target.click();
+ target.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 export function disposeFoundations(root){disposeFullBook();if(root){root.onclick=null;root.onchange=null;root.oninput=null;delete root.dataset.readerId;}}
 export function renderFoundations(root,params){
  if(!params.has('lesson')&&!params.has('lab')&&!params.has('view')){renderReader(root,params);return;}
@@ -114,7 +129,7 @@ export function renderFoundations(root,params){
  if(l){progress.last=l.id;save();body.innerHTML=lessonPage(l);activity(body.querySelector('[data-activity]'),l.activity);wireQuiz(body,l);}
  else if(lab){const m=modules[Number(lab.module)-1];body.innerHTML='<h1>'+safe(lab.title)+'</h1><p>'+safe(lab.task)+'</p><div data-activity></div><h2>实验记录与核对</h2>'+list(lab.checks)+'<div class="fc-links">'+ln(m.id+'.1','复习本模块')+'<a href="#/'+m.route+'">进入对应 MLIP 实验 →</a></div>';activity(body.querySelector('[data-activity]'),lab.activity);}
  else if(view==='lookup'){body.innerHTML=findPage();const input=body.querySelector('[data-search]');input.value=params.get('q')||'';const update=()=>body.querySelector('[data-results]').innerHTML=lookup(input.value);input.oninput=update;update();}
- else if(view==='resources'){body.innerHTML=resources();}
+ else if(view==='resources'){body.innerHTML=resources();body.onclick=downloadOfflineNotebook;}
  else if(view==='diagnostic'){
  body.innerHTML='<h1>基础诊断</h1><p>每个模块有三个台阶，各对应一节课。三题全部答对后推荐综合实验，答错后可直接复习对应知识点。</p><label class="fc-search">诊断主题<select data-diag>'+modules.map(m=>'<option value="'+m.id+'">'+safe(m.title)+'</option>').join('')+'</select></label><div data-question></div><h2>待复习</h2><div data-wrong></div>';
  const wrong=()=>{body.querySelector('[data-wrong]').innerHTML=progress.wrong.length?progress.wrong.map(id=>ln(id)).join(' · '):'<p>当前没有待复习题。</p>';};

@@ -85,3 +85,31 @@ for(const l of lessons){
  assert.equal(new Set(l.quiz.feedback).size,3,l.id);
  for(const feedback of l.quiz.feedback)assert(feedback.length>=7,l.id);
 }
+
+// file:// cannot rely on the same-origin download attribute as HTTPS.
+// Exercise the shipped click handler with browser primitives and the real notebooks.
+const {runInNewContext}=await import('node:vm');
+const ui=fs.readFileSync(new URL('./interface.mjs',import.meta.url),'utf8');
+assert.match(ui,/href="prep\/notebooks\/[^"]+\.ipynb" download/);
+assert.match(ui,/body\.onclick=downloadOfflineNotebook/);
+const handler=ui.match(/function downloadOfflineNotebook\(event\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(handler);
+const filenames=Object.keys(notebookAssets.notebooks).sort();
+for(const protocol of ['https:','file:']){
+ for(const [index,name] of filenames.entries()){
+  const calls=[];
+  let savedBlob;
+  const anchor={href:'',download:'',click(){calls.push('save');},remove(){}};
+  const context={location:{protocol},notebookFiles:filenames.map(n=>n.slice(0,-6)),
+   assets:()=>notebookAssets,Blob,URL:{createObjectURL(b){calls.push('blob');savedBlob=b;return 'blob:test';},revokeObjectURL(){}},
+   document:{createElement(){return anchor;},body:{append(){}}},setTimeout(){}};
+  const click=runInNewContext('('+handler+')',context);
+  click({target:{closest:()=>({dataset:{notebook:index}})},preventDefault(){calls.push('prevent');}});
+  if(protocol==='https:'){assert.deepEqual(calls,[]);continue;}
+  assert.deepEqual(calls,['prevent','blob','save']);
+  assert.equal(anchor.download,name);assert.equal(anchor.href,'blob:test');
+  assert.equal(savedBlob.type,'application/octet-stream');
+  assert.equal(await savedBlob.text(),fs.readFileSync(new URL('./notebooks/'+name,import.meta.url),'utf8'));
+ }
+}
+console.log('Six native HTTPS links and six file:// Blob downloads preserve the local page and exact notebook bytes.');

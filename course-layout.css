@@ -68,3 +68,9 @@
 .fc-quiz .fc-choices>button{min-width:0;text-align:start;overflow-wrap:anywhere}
 .fc-body [data-stair]>h2{font-variant-numeric:tabular-nums}
 #stage-formula,.tr-formula,.ti-formula{text-align:center}
+@media(max-width:299px){
+  #lab-view .toolbar-group{min-width:0;max-width:100%}
+  #lab-view .toolbar-group label{min-width:0;max-width:100%;flex-wrap:wrap}
+  #lab-view .toolbar-group select,#lab-view .rotation-control input{min-width:0;max-width:100%}
+  #lab-view .rotation-control{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-inline:0;box-sizing:border-box;justify-items:start}
+}
