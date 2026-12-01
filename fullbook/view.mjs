@@ -3,7 +3,8 @@ import {formatMathText, cleanSourceTitle, leadMathML} from '../prep/math-format.
 import {mountExample} from '../reader/examples.mjs';
 import legacyEquations from '../reader/legacy-anchors.json';
 import paths from './supplement-paths.json';
-import {renderPaperGroup} from './figure-cards.mjs';
+import {renderPaperFigure} from './figure-cards.mjs';
+import {canonicalBookParams, modelById, modelByChapter, modelChapters, retiredBooks} from './model-navigation.mjs';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url = (id, cell) => '#/prep' + (id ? '?chapter=' + encodeURIComponent(id) + (cell ? '&cell=' + encodeURIComponent(cell) : '') : '');
@@ -12,12 +13,11 @@ const parts = [
   [{zh:'阅读指南', en:'Course Guide'}, ['intro','setup','how-to-use','curriculum']],
   [{zh:'I　对称性与等变算子', en:'I · Symmetry & Equivariant Operators'}, ['01a','01b','02a','02b','03a','03b','04']],
   [{zh:'II　从算子到原子图网络', en:'II · From Operators to Networks'}, ['05a','05b','06a','06b']],
-  [{zh:'III　不变基线与几何极限', en:'III · Invariant Baselines'}, ['07a','07b','07c']],
-  [{zh:'IV　现代等变原子间势', en:'IV · Equivariant Potentials'}, ['08a','08b','08c','09a','09b','10a','10b']],
+  [{zh:'III　不变基线与几何极限', en:'III · Invariant Baselines and Geometric Limits'}, modelChapters('III')],
+  [{zh:'IV　现代等变原子间势', en:'IV · Modern Equivariant Interatomic Potentials'}, modelChapters('IV')],
   [{zh:'VI　高性能算子专题', en:'VI · GPU Acceleration'}, ['12a']],
   [{zh:'参考与综合实践', en:'Reference & Capstone'}, ['capstone','further-reading','bibliography','style-guide']],
-  [{zh:'机器学习基础五讲', en:'Machine Learning Foundations'}, paths.foundations],
-  [{zh:'原子间势模型专题', en:'Interatomic Potential Models'}, paths.models]
+  [{zh:'机器学习基础五讲', en:'Machine Learning Foundations'}, paths.foundations]
 ];
 const ids = parts.flatMap(([, chapters]) => chapters);
 
@@ -29,13 +29,9 @@ const labByLesson = {
   '08c':'h2','09a':'messages','09b':'messages','10a':'moments','10b':'mace'
 };
 const modelSections = {
-  '01a':['invariant-models','invariants-start'],'05a':['invariant-models','cgcnn'],
-  '05b':['invariant-models','schnet'],'06a':['equivariant-models','nequip'],
-  '07a':['invariant-models','schnet'],'07b':['invariant-models','dimenet'],
-  '07c':['invariant-models','dimenet'],'08a':['equivariant-models','nequip'],
-  '08b':['equivariant-models','nequip'],'08c':['equivariant-models','nequip'],
-  '09a':['equivariant-models','allegro'],'09b':['equivariant-models','allegro'],
-  '10a':['invariant-models','linear-ace'],'10b':['equivariant-models','mace']
+  '01a':'acsf-bpnn','05a':'cgcnn','05b':'schnet','06a':'nequip',
+  '07a':'schnet','07b':'dimenet','07c':'dimenet','08a':'nequip',
+  '08b':'nequip','08c':'nequip','09a':'allegro','09b':'allegro','10a':'linear-ace','10b':'mace'
 };
 
 const shortTitle = {
@@ -73,6 +69,8 @@ function title(id, langKey = lang) {
 }
 function navTitle(s, id) {
   if (shortTitle[id]) return shortTitle[id][lang];
+  const model=modelByChapter.get(id);
+  if(model && !model.after) return model.id==='linear-ace' ? tr('线性 ACE', model.title) : model.title;
   if(meta(id)?.kind==='supplement')return title(id);
   return lang === 'en' ? title(id, 'en') : (s.ctx.chapterName(id) || title(id, 'zh'));
 }
@@ -117,7 +115,7 @@ function readChapter(id) {
 }
 
 export function isOriginalRoute(params) {
-  const id = params.get('chapter');
+  const id = canonicalBookParams(params).get('chapter');
   return Boolean(document.getElementById('fb-catalog')) && (!id || ids.includes(id));
 }
 
@@ -173,7 +171,8 @@ function codeCell(s, c) {
 function cellHtml(s, c) {
   const a = '<a class="fb-cell-link" href="' + url(s.id, c.id) + '" aria-label="' + tr('单元 ', 'Cell ') + escape(c.id) + '">§ ' + escape(c.id) + '</a>';
   const note = lang === 'zh' ? s.ctx.guides[s.id]?.notesByCell?.[c.id] : null;
-  return '<section class="fb-cell" data-cell="' + escape(c.id) + '" tabindex="-1">' +
+  return '<section class="fb-cell'+(c.modelAddition?' fb-model-addition':'')+'" data-cell="' + escape(c.id) + '"'+(c.modelAddition?' data-model-addition="'+escape(c.modelAddition)+'"':'')+' tabindex="-1">' +
+    (c.startsAddition ? '<p class="fb-model-byline">'+tr('本站补充','Course supplement')+' · '+escape(modelById.get(c.modelAddition).title)+'</p>' : '') +
     (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + c.html[lang] + '</div>') +
     (note ? '<details class="br-editor-note"><summary>中文编者校注</summary><p>' + formatMathText(note) + '</p></details>' : '') +
     a + '</section>';
@@ -289,8 +288,19 @@ function toc(s) {
 
 function menu(s) {
   return '<div class="br-tools"><a class="br-book-home" href="#/prep">' + tr('e3nn 双语课程', 'MolSSI e3nn Course') + '</a><button type="button" data-full-search>' + tr('全文搜索', 'Search') + ' <kbd>Ctrl K</kbd></button></div>' +
-    parts.map(([part, chapters]) => '<section><h2>' + escape(part[lang]) + '</h2>' + chapters.map(id => '<a class="br-chapter" ' + (s.id === id ? 'aria-current="page"' : '') + ' href="' + url(id) + '">' +
-      (/^\d/.test(id) ? '<span>' + id + '</span>' : '') + '<b>' + escape(navTitle(s, id)) + '</b>' + (s.ctx.progress.done.includes(id) ? '<i aria-label="' + tr('已读', 'Read') + '">✓</i>' : '') + '</a>').join('') + '</section>').join('') +
+    parts.map(([part, chapters]) => {
+      const heading='<h2>'+escape(part[lang])+'</h2>';
+      const items=chapters.map(id => {
+        const model=modelByChapter.get(id);
+        return '<a class="br-chapter" '+(model?'data-model-id="'+model.id+'" ':'')+(s.id===id?'aria-current="page" ':'')+'href="'+url(id)+'">'+
+          (/^\d/.test(id)?'<span>'+id+'</span>':'')+'<b>'+escape(navTitle(s,id))+'</b>'+
+          (s.ctx.progress.done.includes(id)?'<i aria-label="'+tr('已读','Read')+'">✓</i>':'')+'</a>';
+      }).join('');
+      if(chapters.some(id=>modelByChapter.has(id))) {
+        return '<section><details class="fb-model-part"'+(!s.id||chapters.includes(s.id)?' open':'')+'><summary>'+heading+'</summary>'+items+'</details></section>';
+      }
+      return '<section>'+heading+items+'</section>';
+    }).join('') +
     '<section class="br-more">' +
       '<a href="#/prep?view=handbook">' + tr('先修手册 · 36 课', 'Foundations · 36 Lessons') + '</a>' +
       '<a href="#/prep?view=diagnostic">' + tr('课前基础诊断', 'Prerequisite Diagnostic') + '</a>' +
@@ -315,16 +325,21 @@ function resources() {
 
 function home(s) {
   const resume = s.ctx.progress.last;
+  const resumedPart=retiredBooks.indexOf(resume);
+  const resumeHref=resumedPart<0 ? url(resume) : '#/prep?section=part-'+(resumedPart+3);
   return '<header class="br-title"><p>MolSSI　/　e3nn 双语精校教材</p><h1>' + tr('等变图神经网络与机器学习原子间势', 'Equivariant Graph Neural Networks & ML Interatomic Potentials') + '</h1><p class="br-intro">' +
     tr('完整中英文对照课程（22 课正文 + 7 篇指南 + 章节精读导览与交互算例）。从三维欧氏对称性、球谐函数与 Clebsch–Gordan 张量积出发，逐步完成 SchNet、DimeNet++、NequIP、Allegro 与 MACE 的数学推导、代码实现与误差核验。',
        'Complete bilingual edition (22 notebook lessons + 7 companion guides). Follow Euclidean symmetry, spherical harmonics, and Clebsch–Gordan tensor products step by step into working implementations of SchNet, DimeNet++, NequIP, Allegro, and MACE.') +
     '</p></header>' +
     '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
-    (resume ? '<a href="' + url(resume) + '">' + tr('继续阅读 ', 'Resume ') + escape(resume) + '</a>' : '<a href="' + url('01a') + '">' + tr('从 01a 开始学习', 'Start at Lesson 01a') + '</a>') +
+    (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?navTitle(s,resume):parts[resumedPart+3][0][lang]) + '</a>' : '<a href="' + url('01a') + '">' + tr('从 01a 开始学习', 'Start at Lesson 01a') + '</a>') +
     '<a href="#/prep?view=handbook">' + tr('36 课数理先修手册', '36-Lesson Foundations') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
-    '<div class="br-outline">' + parts.map(([part, list], i) => '<section id="fb-part-' + i + '" data-sect="part-' + i + '"><h2>' + escape(part[lang]) + '</h2><table><tbody>' + list.map(id => {
+    '<div class="br-outline">' + parts.map(([part, list], i) => '<section id="fb-part-' + i + '" data-sect="part-' + i + '"><h2>' + escape(part[lang]) + '</h2>' +
+      (s.ctx.progress.historyDone?.includes(retiredBooks[i-3])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
+      '<table><tbody>' + list.map(id => {
       const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
-      return '<tr><td>' + (/^\d/.test(id) ? id : '·') + '</td><td><a href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
+      const model=modelByChapter.get(id);
+      return '<tr><td>' + (/^\d/.test(id) ? id : '·') + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>' +
     '<p class="fb-note-muted">' + tr('课程总览中的 10c、11、12b 为上游规划。H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', '10c, 11 and 12b are planned upstream. The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
     resources();
@@ -341,7 +356,8 @@ function supplement(s) {
   if (!g) return '';
   const links = g.prior.map(p => '<a href="#/prep?lesson=' + p + '">' + tr('先修 ', 'Prep ') + p + '</a>');
   if (labByLesson[s.id]) links.push('<a href="#/' + labByLesson[s.id] + '">' + tr('对应的 MLIP 方法实验 →', 'Open Matching MLIP Lab →') + '</a>');
-  if(modelSections[s.id])links.push('<a href="'+url(...modelSections[s.id])+'">'+tr('读模型推导与论文原图 →','Model derivation and paper figures →')+'</a>');
+  const model=modelById.get(modelSections[s.id]);
+  if(model)links.push('<a href="'+url(model.chapter,model.id)+'">'+escape(model.title)+' · '+tr('模型推导与算例 →','Derivation and worked example →')+'</a>');
   return '<p class="fb-related">' + links.join(' · ') + '</p>';
 }
 
@@ -372,18 +388,18 @@ function showChapter(s) {
       (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
       s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
     article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
-    for(const slot of article.querySelectorAll('[data-paper-group]'))slot.innerHTML=renderPaperGroup(slot.dataset.paperGroup,lang);
+    for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
     mountWidgets(s);
-    let equationNumber=0;
+    let equationNumber=0, supplementNumber=0;
     for (const cell of article.querySelectorAll('[data-cell]')) {
       cell.querySelectorAll('.book-equation').forEach((el, i) => {
-        equationNumber++;
+        const number=cell.dataset.modelAddition?'S'+(++supplementNumber):++equationNumber;
         const key = cell.dataset.cell + '.eq-' + (i + 1);
         el.dataset.fragment = key;
         const a = document.createElement('a');
         a.className = 'br-eq-number';
         a.href = url(s.id, key);
-        a.textContent = '(' + (el.dataset.equation||equationNumber) + ')';
+        a.textContent = '(' + (cell.dataset.modelAddition?number:el.dataset.equation||number) + ')';
         a.setAttribute('aria-label', tr('公式 ', 'Equation ') + cell.dataset.cell + '.' + (i + 1));
         el.append(a);
       });
@@ -664,8 +680,9 @@ export function openOriginalSearch() {
       if (change !== rev || active !== s || !dlg.open) return;
       const matches = rows.map(r => {
         const cell=normalize(r.cell);
-        const model=paths.models.includes(r.id)&&cell.split('-').includes(q);
-        return [r,cell===q?10:model?9:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
+        const model=modelByChapter.get(r.id);
+        const match=model && r.cell===model.id && (normalize(model.title)===q||cell.split('-').includes(q));
+        return [r,match?11:cell===q?10:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
       }).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
       results.innerHTML = '<p>' + matches.length + tr(' 个单元匹配', ' matching cells') + (matches.length > 24 ? tr('，显示前 24 个', ', showing top 24') : '') + '</p>' +
         matches.slice(0, 24).map(([r]) => {
@@ -741,6 +758,11 @@ export function disposeFullBook(evict=true) {
 }
 
 export async function renderFullBook(root, params, ctx) {
+  const canonical=canonicalBookParams(params);
+  if(canonical!==params){
+    params=canonical;
+    history.replaceState(history.state,'','#/prep?'+params.toString());
+  }
   const rawId = params.get('chapter') || '';
   const id = ids.includes(rawId) ? rawId : '';
   const legacy=params.get('section');

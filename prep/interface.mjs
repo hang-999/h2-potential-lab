@@ -37,8 +37,8 @@ function moduleCard(m){
 }
 function curriculumLinks(){
  const cat=JSON.parse(document.getElementById('fb-catalog').textContent);
- const list=group=>cat.chapters.filter(c=>c.kind==='supplement'&&(group==='foundations'?c.id.startsWith('ml-'):!c.id.startsWith('ml-'))).map(c=>'<li><a href="#/prep?chapter='+c.id+'">'+safe(c.title.zh)+'</a></li>').join('');
- return '<section class="fc-paths"><h2>机器学习基础</h2><ol>'+list('foundations')+'</ol><h2>原子间势模型专题</h2><ul>'+list('models')+'</ul></section>';
+ const foundations=cat.chapters.filter(c=>c.kind==='supplement'&&c.id.startsWith('ml-')).map(c=>'<li><a href="#/prep?chapter='+c.id+'">'+safe(c.title.zh)+'</a></li>').join('');
+ return '<section class="fc-paths"><h2>机器学习基础</h2><ol>'+foundations+'</ol><h2>按模型学习</h2><ul><li><a href="#/prep?section=part-3">III　不变基线与几何极限 · 11 个模型与方法</a></li><li><a href="#/prep?section=part-4">IV　现代等变原子间势 · 8 个模型</a></li></ul></section>';
 }
 function home(){
  return '<header class="fc-hero"><h1>机器学习势先修手册</h1><p>从读懂一个原子坐标，学到亲手验证一层等变网络。</p><div class="fc-links">'+ln(progress.last??'1.1',progress.last?'继续上次学习 →':'开始完整自学 →')+'<a href="#/prep?view=lookup">我想读懂某个公式</a><a href="#/prep?view=diagnostic">先测我的基础</a></div>'+status()+'</header>'+

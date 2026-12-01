@@ -45,4 +45,6 @@ prepare.py 默认将本仓库的中文校订稿写入课程归档，再从英文
 
 ## 机器学习势补充讲义 · MLIP supplements
 
-五节基础讲义与两章模型对照保存在 supplements/，使用独立单元标识。P38、P43 决定模型范围。每个模型单元列出原论文和相应实践入口；等权、单位门和单通道的数值示例为本站原创手算。每张作者原图在读图题中标明作者、版本、图号和许可。正文和代码引文与图片许可分别记录。模型讲义可直接编辑相应 JSON 的中英文 HTML 和 MathML。五节基础讲义的编辑源为 ml-primer.txt。
+五节基础讲义的编辑源为 ml-primer.txt，编译后的课文在 supplements/。model-catalog.json 定义 III、IV 篇的 19 个模型入口、论文图号及原课插入位置；model-lessons/ 按模型保存双语课文和 MathML。III 篇的可编辑推导另存于 model-manuscripts/invariant.txt，安装 fullbook/tools 的依赖后，以 node fullbook/model-manuscripts/compile-invariant.cjs 重新排出数学式。IV 篇直接编辑相应的 JSON 课文。14 篇独立成课，另 5 篇补充到 07a、07b、08a、09a、10b 的相应单元。data/ 和原始 Notebook 归档保留 MolSSI 的单元与输出。旧版模型书签可定位到新版对应内容。
+
+模型讲义的原论文、作者代码和相关课程或实验入口列在各课正文中。8 张原图的版本、图号和许可保存在 figures/credits.json。示例权重和单位在每一项计算中说明。

@@ -1,0 +1,21 @@
+[
+  {"id":"acsf-bpnn","chapter":"model-acsf-bpnn","title":"ACSF / BPNN","part":"III","figure":"dscribe-fig4"},
+  {"id":"soap-gap","chapter":"model-soap-gap","title":"SOAP–GAP","part":"III"},
+  {"id":"linear-ace","chapter":"model-linear-ace","title":"Linear ACE","part":"III"},
+  {"id":"deeppot","chapter":"model-deeppot","title":"DeepPot-SE","part":"III","figure":"deepmd-kit-v2-fig1"},
+  {"id":"eann","chapter":"model-eann","title":"EANN","part":"III"},
+  {"id":"gmnn","chapter":"model-gmnn","title":"GM-NN","part":"III"},
+  {"id":"nep3","chapter":"model-nep3","title":"NEP3","part":"III"},
+  {"id":"cgcnn","chapter":"model-cgcnn","title":"CGCNN","part":"III"},
+  {"id":"schnet","chapter":"07a","title":"SchNet","part":"III","after":"4b1528ca"},
+  {"id":"dimenet","chapter":"07b","title":"DimeNet","part":"III","after":"aecf431d"},
+  {"id":"m3gnet","chapter":"model-m3gnet","title":"M3GNet","part":"III","figure":"m3gnet-fig1"},
+  {"id":"painn","chapter":"model-painn","title":"PaiNN","part":"IV","figure":"painn-fig2"},
+  {"id":"nequip","chapter":"08a","title":"NequIP","part":"IV","after":"f01cb5d5","figure":"nequip-fig1"},
+  {"id":"allegro","chapter":"09a","title":"Allegro","part":"IV","after":"d6c2020d","figure":"allegro-fig1"},
+  {"id":"mace","chapter":"10b","title":"MACE","part":"IV","after":"5b1f0c2e","figure":"multi-ace-fig1"},
+  {"id":"escn","chapter":"model-escn","title":"eSCN","part":"IV"},
+  {"id":"equiformerv2","chapter":"model-equiformerv2","title":"EquiformerV2","part":"IV"},
+  {"id":"esen","chapter":"model-esen","title":"eSEN","part":"IV","figure":"esen-fig2"},
+  {"id":"uma","chapter":"model-uma","title":"UMA","part":"IV"}
+]

@@ -1,10 +1,10 @@
-# MLIP 方法交互实验室 · MolSSI e3nn 完整双语课程 v5.7
+# MLIP 方法交互实验室 · MolSSI e3nn 完整双语课程 v5.7.1
 
 [在线演示](https://hang-999.github.io/h2-potential-lab/) · [源码](https://github.com/hang-999/h2-potential-lab) · [保留的 v4](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)
 
 **[进入完整双语课程](https://hang-999.github.io/h2-potential-lab/#/prep)**，逐课阅读全部代码、图形、输出和附解答练习。中文译文与英文原课使用同一单元定位。网页区分 MolSSI 上游保存结果、本地复算结果和实验室的互动算例。[逐章覆盖清单](fullbook/COVERAGE.md) · [机器学习势基础](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=ml-1) · [36 节先修手册](https://hang-999.github.io/h2-potential-lab/#/prep?view=handbook)
 
-教师可以发给学生 [离线教学包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip)。解压后双击 `index.html`，整书的公式、代码、原始图形和练习可断网阅读。五节基础讲义可连续读到 19 项模型对照，原论文插图附出处与许可。[完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip) · [复现与来源](READER.md) · [本版验收](VALIDATION-V5.7.md)
+教师可以发给学生 [离线教学包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip)。解压后双击 `index.html`，整书的公式、代码、原始图形和练习可断网阅读。III 篇逐项讲解 11 个不变模型与方法，IV 篇逐项讲解 8 个等变模型。14 个模型有独立新课，另外 5 个直接在对应原课的公式或代码旁补充算例与练习。[完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip) · [复现与来源](READER.md) · [本版验收](VALIDATION-V5.7.1.md)
 
 面向研究生方法课的交互网站：从手工描述符到等变图神经网络。每章可切换“原理观察”和“真实训练实验”，同时查看原子构型、公式、预测与一次参数更新。原 H₂ 训练实验室独立保留。
 
@@ -14,7 +14,7 @@ v5.2 将 01–08 章训练组织为“拟合与诊断／模型与计算／样本
 
 H₂ 的解析力、能量与力联合训练、外推对照和配置分享继续保留。计算约定见[能量与力说明](ENERGY_FORCE.md)，此前结果见[V5.1 验收报告](VALIDATION-V5.1.md)。阅读馆及原有模型资源沿用既有版本。
 
-**English overview.** This offline course folder contains all 22 MolSSI notebooks in English and Chinese, seven book pages, 36 prerequisite lessons, six practice notebooks, five bilingual ML primers and nineteen architecture profiles with original paper figures. Download and extract the whole offline ZIP. Open index.html to read the course or run the H₂ energy–force and multi-atom energy training experiments on your CPU. The two notebook archives preserve the provenance of their saved outputs.
+**English overview.** This offline course folder contains all 22 MolSSI notebooks in English and Chinese, seven book pages, 36 prerequisite lessons, six practice notebooks, five bilingual ML primers and nineteen individually addressable models in Parts III and IV, with worked examples and original research figures. Download and extract the whole offline ZIP. Open index.html to read the course or run the H₂ energy–force and multi-atom energy training experiments on your CPU. The two notebook archives preserve the provenance of their saved outputs.
 
 ## 离线使用与分发
 
@@ -28,7 +28,7 @@ GitHub Pages 托管静态网页，GitHub Actions 构建与测试。**训练和�
 | --- | --- |
 | `#/prep` | 完整双语教材、公式定位、原始代码与两套保存输出 |
 | `#/prep?view=handbook` | 先修实验与诊断练习 |
-| `#/prep?chapter=invariant-models`、`#/prep?chapter=equivariant-models` | P38、P43 的 19 项模型及论文原图 |
+| [III 篇 · ACSF / BPNN](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=model-acsf-bpnn)、[IV 篇 · PaiNN](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=model-painn) | 从每篇的第一个模型开始；在目录也可直达其余模型 |
 | `#/map` | 方法分支地图；表示与回归器分开理解 |
 | `#/h2` | H₂ Morse 经验势拟合，保留网络设置、四阶段讲解与导出 |
 | `#/reading` | Distill 中英文图神经网络文章与图示 |

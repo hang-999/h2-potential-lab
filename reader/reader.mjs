@@ -1,8 +1,9 @@
 import {guides, formulaIndex} from './guide.mjs';
 import {renderFullBook, disposeFullBook, openOriginalSearch} from '../fullbook/view.mjs';
 import paths from '../fullbook/supplement-paths.json';
+import {modelByChapter, retiredBooks} from '../fullbook/model-navigation.mjs';
 
-const order = [...Object.keys(guides),...Object.values(paths).flat()];
+const order = new Set([...Object.keys(guides),...paths.foundations,...modelByChapter.keys(),'capstone']);
 const titles = {
   '01a':'01a · 对称性与等变性',
   '01b':'01b · 群表示论基础',
@@ -38,12 +39,14 @@ function getRecord() {
   try {
     const p = JSON.parse(localStorage.getItem(progressKey) || '{}');
     return {
-      last: order.includes(p.last) || p.last === 'capstone' ? p.last : '',
-      done: Array.isArray(p.done) ? p.done.filter(id => order.includes(id) || id === 'capstone') : [],
+      last: order.has(p.last) || retiredBooks.includes(p.last) ? p.last : '',
+      done: Array.isArray(p.done) ? p.done.filter(id => order.has(id)) : [],
+      historyDone: retiredBooks.filter(id => (Array.isArray(p.historyDone) && p.historyDone.includes(id)) ||
+        (Array.isArray(p.done) && p.done.includes(id))),
       collapsed: p.collapsed === true
     };
   } catch {
-    return {last: '', done: [], collapsed: false};
+    return {last: '', done: [], historyDone: [], collapsed: false};
   }
 }
 const progress = getRecord();

@@ -55,11 +55,11 @@ function renderFigure(figure, lang) {
   </figure>`;
 }
 
-/** Returns a bilingual paper-figure section for a supplement. Image assets are always local. */
-export function renderPaperGroup(group, language = 'zh') {
+/** Place one credited author figure beside the calculation that uses it. */
+export function renderPaperFigure(id, language = 'zh') {
   const lang = language === 'en' ? 'en' : 'zh';
-  const selected = figures.filter(item => item.group === group);
-  if (!selected.length) return '';
+  const figure = figures.find(item => item.id === id);
+  if (!figure) return '';
   const heading = labels[lang].heading;
-  return `<section class="fb-paper-group" aria-label="${heading}"><style>${css}</style><h3>${heading}</h3>${selected.map(f => renderFigure(f, lang)).join('')}</section>`;
+  return `<section class="fb-paper-group" aria-label="${heading}"><style>${css}</style><h3>${heading}</h3>${renderFigure(figure, lang)}</section>`;
 }

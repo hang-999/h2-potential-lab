@@ -5,7 +5,7 @@
 ## 阅读与练习入口
 
 - **学生**可从 02b 查看球谐截断怎样改变邻居密度，从 06b 跟踪手性分类的训练和消融，从 08c 追踪能量—力训练、模型保存和加载。离线分发包请完整解压，再双击 `index.html`。练习代码可在配套 Python 环境中执行。
-- [不变模型](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=invariant-models)与[等变模型](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=equivariant-models)逐项对照课件 P38、P43。
+- III 篇从 [ACSF / BPNN](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=model-acsf-bpnn) 讲到 M3GNet；IV 篇从 [PaiNN](https://hang-999.github.io/h2-potential-lab/#/prep?chapter=model-painn) 讲到 UMA。07c 是独立的数据比较实验，10a 给出通往 MACE 的 ACE 数学基础。原课补充块有独立双语标签。
 - **课程维护者**可用[逐章清单](fullbook/COVERAGE.md)核对单元数、代码、图形和练习，按[验收说明](COURSE-ACCEPTANCE.md)复查发布内容。
 
 ## 版本与结果归属

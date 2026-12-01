@@ -74,3 +74,7 @@
   #lab-view .toolbar-group select,#lab-view .rotation-control input{min-width:0;max-width:100%}
   #lab-view .rotation-control{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-inline:0;box-sizing:border-box;justify-items:start}
 }
+.fb-model-part>summary{cursor:pointer}
+.fb-model-part>summary h2{display:inline}
+.fb-cell.fb-model-addition{box-shadow:inset 2px 0 var(--line,#b5c5ce);padding-inline:clamp(.5rem,1.3vw,1rem)}
+.fb-model-byline{font-size:.85em;font-weight:650;margin:.55rem 0;color:var(--muted,#52616d)}

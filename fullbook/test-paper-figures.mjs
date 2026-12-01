@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
-import {renderPaperGroup} from './figure-cards.mjs';
+import {renderPaperFigure} from './figure-cards.mjs';
 import figures from './figures/credits.json' with {type: 'json'};
 
 const groups = ['fixed', 'local', 'graph', 'typed', 'product', 'universal'];
@@ -34,21 +34,20 @@ for (const f of figures) {
     for (const key of ['heading','alt','question','formula','check','adaptation']) assert.ok(f[lang][key].length > 6);
   }
 }
-for (const group of groups) {
+for (const f of figures) {
   for (const lang of ['zh','en']) {
-    const html = renderPaperGroup(group,lang);
-    const expected = figures.filter(f => f.group === group);
-    assert.equal(html.match(/<figure data-paper-id=/g).length, expected.length);
-    assert.equal(html.match(/<details class="fb-paper-zoom">/g).length, expected.length);
-    assert.equal(html.match(/tabindex="0"/g).length, expected.length);
-    assert.equal(html.match(/<img /g).length, expected.length*2);
+    const html = renderPaperFigure(f.id,lang);
+    assert.equal(html.match(/<figure data-paper-id=/g).length, 1);
+    assert.equal(html.match(/<details class="fb-paper-zoom">/g).length, 1);
+    assert.equal(html.match(/tabindex="0"/g).length, 1);
+    assert.equal(html.match(/<img /g).length, 2);
     assert.ok(!/<img[^>]+src="(?:https?:|\/\/)/i.test(html));
-    expected.forEach(f => assert.ok(html.includes('src="fullbook/figures/'+f.file+'"')));
+    assert.ok(html.includes('src="fullbook/figures/'+f.file+'"'));
     assert.ok(html.includes(lang==='zh'?'动手核对':'Check the claim'));
   }
 }
-assert.equal(renderPaperGroup('unrecognized'), '');
-assert.match(renderPaperGroup('product'),/3BPA/);
-assert.match(renderPaperGroup('graph'),/SchNet/);
-console.log('Passed: eight licensed original figures, six groups, PNG hashes and dimensions, bilingual readings, keyboard zoom and offline paths.');
+assert.equal(renderPaperFigure('unrecognized'), '');
+assert.match(renderPaperFigure('multi-ace-fig1'),/3BPA/);
+assert.match(renderPaperFigure('m3gnet-fig1'),/SchNet/);
+console.log('Eight individually selected licensed figures, PNG hashes, bilingual readings, keyboard zoom and offline paths passed.');
 

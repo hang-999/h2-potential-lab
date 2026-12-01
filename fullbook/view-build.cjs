@@ -4,6 +4,7 @@ const {createHash} = require('node:crypto');
 const {isDeepStrictEqual} = require('node:util');
 const {gzipSync} = require('fflate');
 const supplementPaths = require('./supplement-paths.json');
+const models = require('./model-catalog.json');
 
 const strip = html => String(html).replace(/<annotation\b[^>]*>([\s\S]*?)<\/annotation>/gi, ' $1 ')
   .replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
@@ -17,6 +18,31 @@ function compact(doc) {
     const result={...o,reuseUpstream:i}; delete result[key];return result;
   })})};
 }
+
+function headings(cells) {
+  return cells.flatMap(cell => {
+    const heading = lang => cell.html?.[lang]?.match(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/i);
+    const zh=heading('zh'), en=heading('en');
+    return zh && en ? [{id:cell.id,title:{zh:strip(zh[2]),en:strip(en[2])},level:Number(zh[1])}] : [];
+  });
+}
+
+function standalone(doc) {
+  if(!doc.title?.zh || !doc.title?.en || !doc.cells?.length) throw Error('Invalid chapter '+doc.id);
+  return {meta:{id:doc.id,title:doc.title,kind:'supplement',outline:headings(doc.cells)},doc};
+}
+
+function insertModelLesson(original, addition, model) {
+  const {doc,meta}=original;
+  const index=doc.cells.findIndex(c=>c.id===model.after);
+  if(index===-1) throw Error(model.id+' has an unknown source anchor '+model.after);
+  const following=new Set(doc.cells.slice(index+1).map(c=>c.id));
+  const nextHeading=meta.outline.findIndex(h=>following.has(h.id));
+  const extra=addition.cells.map((c,i)=>({...c,modelAddition:model.id,startsAddition:i===0}));
+  doc.cells.splice(index+1,0,...extra);
+  meta.outline.splice(nextHeading<0?meta.outline.length:nextHeading,0,...headings(extra));
+}
+
 function createAssets(root) {
   const json=name=>JSON.parse(fs.readFileSync(path.join(root,name),'utf8'));
   const catalog=json('fullbook/catalog.json'), rows=[],files=new Map(),versions={};
@@ -30,17 +56,17 @@ function createAssets(root) {
     asset(id,'document.currentScript.dataset.packed="'+encoded+'";\n');
   }
   const originals=catalog.chapters.map(meta=>({meta,doc:json('fullbook/data/'+meta.id+'.json')}));
-  const supplements=Object.values(supplementPaths).flat().map(id=>{
+  const supplements=supplementPaths.foundations.map(id=>{
     const doc=json('fullbook/supplements/'+id+'.json');
-    if(doc.id!==id || !doc.title?.zh || !doc.title?.en || !doc.cells?.length)throw Error('Invalid chapter '+id);
-    const outline=doc.cells.flatMap(cell=>{
-      const heading=html=>html?.match(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/i);
-      const zh=heading(cell.html?.zh),en=heading(cell.html?.en);
-      if(!zh||!en)return [];
-      return [{id:cell.id,title:{zh:strip(zh[2]),en:strip(en[2])},level:Number(zh[1])}];
-    });
-    return {meta:{id,title:doc.title,kind:'supplement',outline},doc};
+    if(doc.id!==id)throw Error('Invalid chapter '+id);
+    return standalone(doc);
   });
+  for(const model of models) {
+    const lesson=json('fullbook/model-lessons/'+model.id+'.json');
+    if(lesson.id!==model.chapter || lesson.cells[0]?.id!==model.id) throw Error('Invalid model lesson '+model.id);
+    if(model.after)insertModelLesson(originals.find(item=>item.meta.id===model.chapter),lesson,model);
+    else supplements.push(standalone(lesson));
+  }
   catalog.chapters.push(...supplements.map(item=>item.meta));
   for(const {meta:chapter,doc} of [...originals,...supplements]){
     payload('chapter-'+chapter.id,compact(doc));
@@ -51,9 +77,9 @@ function createAssets(root) {
       const english=c.html?.en.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i);
       if(english)titleEn=strip(english[1]);
       let body=c.kind==='code'?c.source:strip(c.html.zh)+'\n'+strip(c.html.en);
-      if(chapter.kind==='supplement'){
-        const groups=[...c.html.zh.matchAll(/data-paper-group="([^"]+)"/g)].map(match=>match[1]);
-        for(const figure of figures.filter(item=>groups.includes(item.group))){
+      if(c.kind==='markdown'){
+        const ids=[...c.html.zh.matchAll(/data-paper-figure="([^"]+)"/g)].map(match=>match[1]);
+        for(const figure of figures.filter(item=>ids.includes(item.id))){
           body+='\n'+[figure.authors,figure.title,figure.figure,...Object.values(figure.zh),...Object.values(figure.en)].join(' ');
         }
       }
@@ -76,6 +102,8 @@ module.exports = function writeCourse(root){
   const {files,catalog}=createAssets(root),dir=path.join(root,'fullbook','assets');
   fs.mkdirSync(dir,{recursive:true});
   for(const [filename,body] of files)fs.writeFileSync(path.join(dir,filename),body);
+  for(const file of ['chapter-invariant-models.js','chapter-equivariant-models.js'])
+    fs.rmSync(path.join(dir,file),{force:true});
   return JSON.stringify(catalog).replace(/</g,'\\u003c');
 };
 module.exports.createAssets=createAssets;

@@ -1,0 +1,175 @@
+@lesson acsf-bpnn ACSF / BPNN · 从分元素描述符到原子能 || ACSF / BPNN · From species-resolved descriptors to atomic energy
+@cell main ACSF / BPNN · 原子网络能看到哪些邻居？ || ACSF / BPNN · Which neighbors can an atomic network see?
+@p 以 O 为中心，两 H 分别位于 (1,0,0) 和 (cos θ,sin θ,0) Å。元素与坐标先变成固定长度的描述符。径向槽固定邻居元素、窗口中心与宽度，角向槽固定邻居元素对及角参数。中心元素决定调用哪个共享网络。 || Put O at the origin and H atoms at (1,0,0) and (cos θ,sin θ,0) Å. Species and coordinates become a fixed-length descriptor. Each radial slot selects a neighbor species, window center and width. Each angular slot selects a species pair and angular parameters. The central species selects the shared network.
+@math E=\sum_i f_{Z_i}(\mathbf G_i),\quad G_i^2=\sum_j e^{-\eta(r_{ij}-R_s)^2}f_c(r_{ij})
+@p 改变一个角，距离窗口会漏掉什么？下面从一个只含 H 邻居的局域环境，逐项填入 G₂(H) 与 G₄(H,H)。取余弦截断，r ≥ R_c 时 f_c=0。G₄ 中对每个无序邻居对计算一次，此处的数值均按此约定。 || Bend the angle. What does the distance window miss? We fill G₂(H) and G₄(H,H) for a center with H neighbors only. Use a cosine cutoff that vanishes for r ≥ R_c. Each unordered neighbor pair enters G₄ once throughout this calculation.
+@math f_c(r)=\tfrac12[1+\cos(\pi r/R_c)],\qquad G_i^4=2^{1-\zeta}\!\!\sum_{j<k}(1+\lambda\cos\theta_{jik})^\zeta e^{-\eta_4(r_{ij}^2+r_{ik}^2+r_{jk}^2)} f_c(r_{ij})f_c(r_{ik})f_c(r_{jk})
+@figure dscribe-fig4
+@cell worked 两个氢填入哪些槽？ || Which slots do two hydrogens fill?
+@p 设 R_c=2 Å，R_s=1 Å，η=1 Å⁻²。两条 1 Å 的键各贡献 1×0.5，故 G₂(H)=1，G₂(O)=0。取 ζ=1、λ=+1、η₄=ln(2) Å⁻²。90° 时两 H 相距 √2 Å，距离平方和为 4 Å²；60° 时两 H 相距 1 Å，距离平方和为 3 Å²。 || Set R_c=2 Å, R_s=1 Å and η=1 Å⁻². Each 1 Å bond contributes 1×0.5, so G₂(H)=1 and G₂(O)=0. Use ζ=1, λ=+1 and η₄=ln(2) Å⁻². At 90° the H–H separation is √2 Å and the three squared distances sum to 4 Å². At 60° the separation is 1 Å and the sum is 3 Å².
+@math G^4_{\rm HH}(90^\circ)=\frac{1}{16}\frac{1}{4}f_c(\sqrt{2})\simeq0.00308,\qquad G^4_{\rm HH}(60^\circ)=1.5\frac18\left(\frac12\right)^3=0.0234375
+@p 为核对读出，指定 O 分支的教学线性末层 ε_O=(0.2G₂(H)+2G₄(H,H)) eV；其他特征系数取零。O 的贡献约从 0.20616 变为 0.246875 eV。完整 BPNN 还要分别以两个 H 为中心计算其描述符，调用同一 H 网络，再把三个贡献相加。 || For a transparent readout choose ε_O=(0.2G₂(H)+2G₄(H,H)) eV, setting the other coefficients to zero. The O contribution changes from about 0.20616 to 0.246875 eV. A full BPNN also constructs descriptors at both H centers, evaluates their shared H network and sums all three contributions.
+@cell check 换一个邻居元素 || Change a neighbor species
+@p 保持 60° 的坐标，把末端一个 H 替换成 O。在 H、O 两种邻居元素的表中，旧的两个非零槽如何变化？ || Keep the 60° coordinates and replace one terminal H by O. How do the two formerly nonzero slots change in a descriptor with H and O channels?
+@answer G₂(H)=0.5，G₂(O)=0.5；唯一的邻居对转入 G₄(H,O)=0.0234375，G₄(H,H)=0。中心依然是 O，因此读出仍使用 O 分支，但输入不同。 || G₂(H)=0.5 and G₂(O)=0.5. The only pair now populates G₄(H,O)=0.0234375, leaving G₄(H,H)=0. The center remains O, so the O readout receives a different input.
+@link https://doi.org/10.1063/1.3553717 Behler · 原子中心对称函数 || Behler · Atom-centered symmetry functions
+@link https://doi.org/10.1103/PhysRevLett.98.146401 Behler 与 Parrinello · 原子能网络 || Behler and Parrinello · Atomic network readout
+@link https://singroup.github.io/dscribe/latest/tutorials/descriptors/acsf.html DScribe · 元素槽位和参数顺序 || DScribe · Species channels and parameter ordering
+@link #/acsf?mode=train 运行 ACSF 教学训练，检查描述符与原子贡献 || Run the teaching ACSF trainer and inspect atomic contributions
+@lesson soap-gap SOAP–GAP · 从环境密度到核预测 || SOAP–GAP · From environment density to a kernel prediction
+@cell main SOAP–GAP · 相似环境怎样决定局域能？ || SOAP–GAP · How do similar environments determine a local energy?
+@p SOAP 将不同元素的邻居建成分开的平滑密度场；在径向基与球谐基上投影，得到每个 n、ℓ、m、元素 a 的系数 c。固定 ℓ，对 m 做内积，构成旋转不变的功率谱 p。GAP 可用 SOAP 核衡量环境相似度，并拟合稀疏参考环境的带符号系数 α。 || SOAP builds a smooth neighbor-density field for each species and projects it onto radial and spherical-harmonic bases. The coefficients carry radial index n, degree ℓ, component m and species a. Inner products over m at fixed ℓ produce invariant power-spectrum components p. GAP can use a SOAP kernel for similarities and fit signed coefficients α for sparse reference environments.
+@math p_{nn'\ell}^{ab}=\sum_m(c_{n\ell m}^{a})^*c_{n'\ell m}^{b},\qquad \varepsilon(X)=\sum_s \alpha_s k(X,X_s)
+@p 两环境共用标准化约定和基截断。令 k 为归一化功率谱点积的 ζ 次幂。完整构型能量对所有中心求和。训练时可把构型能量与力作为观测量，通过能量和核的导数建立方程。 || Use the same normalization and basis truncation for both environments. Let k be the normalized power-spectrum dot product to the power ζ. Sum local predictions over all centers for structure energy. Energy and force observations can enter training through energies and kernel derivatives.
+@cell worked 从键角算到一个带符号的核贡献 || From an angle to a signed kernel contribution
+@p O 为中心，只放入两条 1 Å 的 H 邻居，不计中心密度。为手算，截取单一径向通道和 ℓ=0,1；将每阶共同的高斯径向投影和球谐归一化因子固定缩放为 1。因此 p₀ 为邻居数平方，p₁ 为两个单位方向之和的范数平方。这是一种明确加权的截断 SOAP 示例。 || Center on O with two H neighbors at 1 Å and omit center density. Retain one radial channel and ℓ=0,1. For hand calculation rescale each degree’s common Gaussian radial projection and harmonic normalization to one. Then p₀ is the squared neighbor count and p₁ the squared norm of the two summed directions. These choices specify a weighted, truncated SOAP example.
+@math p(\theta)=(4,2+2\cos\theta),\quad p_{90}=(4,2),\quad p_{60}=(4,3)
+@math k(X_{60},X_{90})=\left(\frac{4\cdot4+3\cdot2}{\sqrt{25}\sqrt{20}}\right)^2=0.968,\qquad k(X_{60},X_{60})=1
+@p 参考环境依次取 90° 和 60°，系数取 +0.5、−0.2 eV，ζ=2，无常数偏置。预测 60° 的局域能时，两项贡献为 +0.484 和 −0.200 eV，合计 +0.284 eV。最相似的参考环境产生负贡献；该符号来自系数。 || Use references at 90° and 60°, coefficients +0.5 and −0.2 eV, ζ=2 and no constant offset. Predicting the 60° local energy gives +0.484 and −0.200 eV, totaling +0.284 eV. The most similar reference makes a negative contribution because its coefficient is negative.
+@cell check 删除角分辨率会发生什么？ || What if angular resolution is removed?
+@p 仅保留 ℓ=0，两参考环境仍取原系数。预测结果和角区分能力怎样变化？ || Keep only ℓ=0 and retain the same coefficients. What happens to the prediction and sensitivity to bending?
+@answer 两个归一化描述符都是 (1)，核均为 1，局域能变为 0.300 eV，对这两个等半径构型取值相同。如果密度为零，归一化分母也为零；实现应明确处理空环境。 || Both normalized descriptors are (1), so both kernels equal 1. The local energy becomes 0.300 eV for either of these same-radius geometries. A vanishing density would also give a zero normalization denominator and requires explicit handling.
+@link https://doi.org/10.1103/PhysRevB.87.184115 SOAP · 邻域表示与重叠核原论文 || SOAP · Original representation and overlap kernel
+@link https://doi.org/10.1103/PhysRevLett.104.136403 GAP · 高斯近似势原论文 || GAP · Original Gaussian approximation potential
+@link #/soap?mode=train 查看功率谱与核岭回归教学实验 || Inspect the power spectrum and the teaching kernel-ridge solver
+@lesson linear-ace 线性 ACE · 密度乘积与能量读出 || Linear ACE · Density products and energy readout
+@cell main 线性 ACE · 哪些项随角度改变？ || Linear ACE · Which terms change on bending?
+@p 中心 i 的邻居先投影到分元素的径向—角向基。先对邻居求和得到密度通道 A，再把多个 A 的乘积耦合成总角阶为零、偶宇称的标量基 B，最后拟合线性系数。下面只保留一个径向壳层和一对一阶方向通道。 || Project neighbors of center i onto species-resolved radial and angular bases. Sum over neighbors to obtain density channels A, couple products of A into scalar basis functions B with total angular degree zero and even parity, and fit linear coefficients. Retain a single radial shell and two first-degree directional channels here.
+@math \varepsilon_i=\sum_\nu c_\nu B_{i\nu},\qquad B=\left(\sum_j\hat{\mathbf r}_{ij}\right)\cdot\left(\sum_k\hat{\mathbf r}_{ik}\right)
+@cell worked 从四个有序项重建一个基值 || Rebuild one basis value from four ordered terms
+@p O 的两 H 邻居距中心均为 1 Å，径向权重取 1。B 展开为 (1,1)、(1,2)、(2,1)、(2,2) 四项。每个自项为 1，其余两项均为 cos θ。这个二次密度乘积同时含重复邻居和不同邻居。 || Both H neighbors are 1 Å from O. Set the radial weights to one. B expands into the ordered pairs (1,1), (1,2), (2,1), (2,2). Each diagonal term equals 1, and both off-diagonal terms equal cos θ. The quadratic density product includes both repeated and distinct neighbors.
+@math B=1+\cos\theta+\cos\theta+1,\qquad \varepsilon_O=(0.2\ \mathrm{eV})B
+@p θ=90° 时，B=2，O 贡献 0.4 eV；θ=60° 时，B=3，贡献 0.6 eV。给定固定基后，总能量样本可写成设计矩阵：每一行先汇总一整个构型的原子基值，再用能量标签拟合 c。这里 B 的输入是方向的内积，对坐标的依赖具有非线性。 || At 90° B=2 and O contributes 0.4 eV. At 60° B=3 and the contribution is 0.6 eV. With a fixed basis, form one design-matrix row per structure by summing its atomic basis values, then fit c to energy labels. The dependence on coordinates is nonlinear because the inputs to B are dot products of normalized directions.
+@cell check 让一个邻居的径向权重减半 || Halve one radial weight
+@p 仍取 60°，两个方向通道都对第二个邻居给权重 0.5。B 与局域能是多少？ || Keep the 60° angle, assigning the second neighbor a radial weight of 0.5 in both direction channels. Find B and the local energy.
+@answer B=1²+0.5²+2×1×0.5×cos(60°)=1.75，ε_O=0.35 eV。置换邻居的顺序和对应权重后，基值与读出保持不变。 || B=1²+0.5²+2×1×0.5×cos(60°)=1.75 and ε_O=0.35 eV. Permuting neighbors together with their weights leaves the basis value and readout unchanged.
+@link https://doi.org/10.1103/PhysRevB.99.014104 Drautz · ACE 原论文 || Drautz · Original atomic cluster expansion
+@link #/prep?chapter=10a 原课 10a · 展开基与完整耦合推导 || Course 10a · Basis construction and full coupling derivation
+@link #/moments?mode=train 运行低阶矩与线性读出实验 || Run the low-order moment and linear-readout experiment
+@lesson deeppot DeepPot-SE · 距离嵌入与几何矩阵 || DeepPot-SE · Distance embedding and the environment matrix
+@cell main DeepPot-SE · 距离嵌入怎样保留角信息？ || DeepPot-SE · How can a distance embedding retain angular information?
+@p 在 ~se_e2_a~ 中，中心和邻居的相对坐标生成一行四分量环境特征。相同元素类型的距离输入共享嵌入网络，得到 G 的一行。若 N_c 是邻居槽数，G 为 N_c×M，R̃ 为 N_c×4，G_axis 选择 G 的前 M′ 列，输出 D 为 M×M′。 || In ~se_e2_a~, each displacement from the center generates a four-component environment row. Distances for the same type combination pass through a shared embedding network to form rows of G. With N_c neighbor slots, G has shape N_c×M, R̃ has shape N_c×4, and G_axis selects the first M′ columns of G. D has shape M×M′.
+@math D=\frac{1}{N_c^2}G^\mathsf{T}\widetilde R\,\widetilde R^\mathsf{T}G_{\rm axis}
+@p 行为 s(r)(1,ûₓ,ûᵧ,û𝓏)。开关函数 s 在近区为 1/r，在外层平滑降为零。本节以 Å 为长度单位，距离以数值代入，省略数据标准化。图中从局域描述符进入拟合网络的线，对应上式输出 D 的展平。 || Each row is s(r)(1,ûₓ,ûᵧ,û𝓏). The switching function equals 1/r in the inner region and decays smoothly to zero in the outer shell. In this numerical example lengths are measured in Å and data normalization is omitted. The diagram’s connection from local descriptor to fitting network corresponds to flattening D.
+@figure deepmd-kit-v2-fig1
+@cell worked 手写两行矩阵再读出能量 || Write two rows and evaluate the readout
+@p 两个 H 在 O 周围，键长均为 1 Å。只留一个嵌入和一个轴通道，嵌入值都取 1，N_c=2。直接写出环境矩阵和求和后的行。 || Place two H neighbors at 1 Å from O. Retain one embedding and one axis channel, set both embedding values to one and use N_c=2. Write the matrix and its pooled row explicitly.
+@math \widetilde R=\begin{pmatrix}1&1&0&0\\1&\cos\theta&\sin\theta&0\end{pmatrix},\quad G^\mathsf T\widetilde R=(2,1+\cos\theta,\sin\theta,0)
+@math D=\tfrac14[4+(1+\cos\theta)^2+\sin^2\theta]=1.5+0.5\cos\theta
+@p 90° 给 D=1.50，60° 给 D=1.75。取教学拟合读出 ε_O=(2D−1) eV，O 贡献从 2.0 变为 2.5 eV。在完整势中还要在两个 H 中心上计算贡献；训练过程调整距离嵌入和拟合网络的参数。 || The descriptor is 1.50 at 90° and 1.75 at 60°. A teaching readout ε_O=(2D−1) eV changes the O contribution from 2.0 to 2.5 eV. A complete potential also evaluates both H centers. Training adjusts the distance embeddings and fitting network.
+@cell check 检查矩阵中的对称性 || Check the symmetries in the matrix
+@p 将 90° 构型绕 z 轴再转 90°，或者把两个 H 行对调。写出旋转后的聚合行并计算 D。 || Rotate the right-angle structure through another 90° about z, or exchange the two H rows. What are the rotated pooled row and D?
+@answer 方向 (1,0,0)、(0,1,0) 变为 (0,1,0)、(−1,0,0)，聚合行为 (2,−1,1,0)，D=(4+1+1)/4=1.50。置换时环境行和嵌入行同步置换，所以乘积保持。 || The directions become (0,1,0) and (−1,0,0), giving the pooled row (2,−1,1,0) and D=(4+1+1)/4=1.50. Relabeling permutes the paired environment and embedding rows together, preserving the product.
+@link https://arxiv.org/abs/1805.09003 Zhang 等 · Deep Potential Smooth Edition 原论文 || Zhang et al. · Deep Potential Smooth Edition
+@link https://docs.deepmodeling.com/projects/deepmd/en/stable/model/train-se-e2-a.html DeePMD-kit · 配置 se_e2_a 描述符 || DeePMD-kit · Configure the se_e2_a descriptor
+@link #/symmetry 实验 · 对构型执行旋转和邻居置换 || Experiment · Rotate and relabel a configuration
+@lesson eann EANN · 轨道振幅与角相关 || EANN · Orbital amplitudes and angular correlations
+@cell main EANN · 先叠加哪一个量？ || EANN · What gets summed before squaring?
+@p 以中心为原点，轨道分量由 xᵃyᵇzᶜ 和径向高斯窗口 g(r)（含平滑截断）相乘得到。按元素调节邻居振幅后再平方，按多项式系数把同一次数 L=a+b+c 的笛卡尔分量合并得到嵌入密度。不同窗口和角阶给出多个标量，作为原子网络输入。 || Evaluate Cartesian orbital components xᵃyᵇzᶜ about the center and multiply by a radial Gaussian window g(r) including a smooth cutoff. Weight neighbor amplitudes by species, add them within each component, square, then combine components of degree L=a+b+c using multinomial weights. Multiple windows and degrees provide scalar inputs to an atomic network.
+@math \rho_L=\sum_{a+b+c=L}\frac{L!}{a!b!c!}\left[\sum_j c_j x_j^a y_j^b z_j^c\,g(r_j)\right]^2
+@cell worked 沿三个轨道逐项积累 || Accumulate three orbital amplitudes
+@p 取两个 H 与 O 的距离为 1 Å；以 1 Å 为坐标单位，把该壳层的有效系数 c_H g(1) 取为 1。L=1 的三个笛卡尔轨道对应 x、y、z。90° 下第一支振幅 (1,0,0)，第二支 (0,1,0)，逐分量相加为 (1,1,0)，密度为 2。 || Put both H atoms at 1 Å from O, express coordinates in units of 1 Å and choose the effective shell amplitude c_H g(1)=1. The three L=1 orbitals are x, y and z. At 90° the two amplitude vectors (1,0,0) and (0,1,0) sum to (1,1,0), giving density 2.
+@math \rho_1(60^\circ)=(1+\tfrac12)^2+(\tfrac{\sqrt3}{2})^2=3,\qquad \rho_1=\sum_j |u_j|^2+2u_1\cdot u_2
+@p 此式 uⱼ 为带有效权重的轨道向量；交叉项读取键角。取教学原子读出 ε_O=0.1ρ₁ eV，得到 0.2、0.3 eV。EANN 的势能模型会合并更多分量、使用可训练的非线性读出并对所有中心求和。 || Here uⱼ is a weighted orbital vector. Its cross term carries the angle. For the teaching atomic readout ε_O=0.1ρ₁ eV the values are 0.2 and 0.3 eV. An EANN potential combines more density channels, uses a trainable nonlinear readout and sums over centers.
+@cell check 元素权重改变了哪一个交叉项？ || Which cross term changes with a species weight?
+@p 取 60°，把第二个邻居换成有效振幅 2 的元素，保持几何和径向窗口。求新的 ρ₁，并比较先各自平方再求和的结果。 || At 60° replace the second neighbor by a species with effective amplitude 2, keeping geometry and radial window fixed. Evaluate ρ₁ and compare with the sum of separately squared amplitudes.
+@answer ρ₁=1+4+2×1×2×0.5=7；分别平方只得 5，差值 2 就是带元素权重的交叉项。 || ρ₁=1+4+2×1×2×0.5=7. Squaring separately gives 5. The missing 2 is the species-weighted cross term.
+@link https://doi.org/10.1021/acs.jpclett.9b02037 Zhang 等 · EANN 轨道密度原论文 || Zhang et al. · Original EANN orbital density
+@link https://github.com/zhangylch/REANN 作者后续递归扩展 REANN 的实现 || Authors’ implementation of the later REANN extension
+@link #/moments 教学算子 · 比较累加前后的方向收缩 || Teaching operator · Compare direction contractions after pooling
+@lesson gmnn GM-NN · 高斯径向通道与矩收缩 || GM-NN · Gaussian radial channels and moment contractions
+@cell main GM-NN · 径向函数怎样给张量矩加权？ || GM-NN · How does a radial function weight a tensor moment?
+@p 对每个中心—邻居元素对，将多个高斯径向基线性组合为 R_n，含截断和可学习系数。把方向的 L 次张量幂与 R_n 相乘并累加，得到 0 阶标量、1 阶向量、2 阶张量等。将矩完全收缩，生成可送入标量原子网络的旋转不变量。 || For each center–neighbor species pair, combine Gaussian radial basis functions in R_n with a cutoff and learned coefficients. Sum directional tensor powers of degree L weighted by R_n to obtain scalar, vector, rank-two and higher moments. Full contractions provide rotationally invariant inputs to a scalar atomic network.
+@math M_{i,n}^{(L)}=\sum_j R_{n,Z_i Z_j}(r_{ij})\,\hat{\mathbf r}_{ij}^{\otimes L},\qquad b_{nn'}=M_{i,n}^{(1)}\cdot M_{i,n'}^{(1)}
+@cell worked 用一次旋转核对矩和收缩 || Rotate a moment and its contraction
+@p 对两条 1 Å 的 O—H 键，取一个径向通道在该壳层的数值为 2。90° 的一阶矩为 (2,2,0)，与自身收缩为 8。将整个构型绕 z 轴逆时针转 90°，矩变为 (−2,2,0)，收缩仍为 8。 || Choose a radial channel with value 2 on the two O–H bonds of length 1 Å. At 90° the first moment is (2,2,0) and its self-contraction is 8. Rotate the whole geometry counterclockwise about z by 90°. The moment becomes (−2,2,0) while the contraction stays at 8.
+@math M^{(1)}(60^\circ)=2(1,0,0)+2(\tfrac12,\tfrac{\sqrt3}{2},0)=(3,\sqrt3,0),\qquad b=9+3=12
+@p 给同一个收缩分量一项 0.05b eV 的局域读出，则其贡献由 0.4 变为 0.6 eV。同构型有多种矩收缩；具体预测取决于受训练的径向权重和能量网络。完整原子能求和可用于不同分子或材料的能量与力建模。 || A local readout term of 0.05b eV changes its contribution from 0.4 to 0.6 eV. The same geometry has many moment contractions. Its actual prediction depends on the trained radial weights and energy network. Summed atomic energies provide a potential for molecular or materials energy and force modeling.
+@cell check 两个径向通道可以交叉收缩吗？ || Can different radial channels be contracted?
+@p 在 60° 构型保留权重为 2 的通道 n，再取权重为 0.5 的通道 n′。计算 M_n · M_n′。 || Keep channel n of weight 2 and introduce channel n′ of weight 0.5 on the same 60° shell. Evaluate M_n · M_n′.
+@answer M_n′ 是 M_n 的四分之一，所以交叉收缩为 12/4=3。对两个矩施加同一个正交变换后，该点积仍为 3。 || M_n′ is one quarter of M_n, so their contraction is 12/4=3. Applying the same orthogonal transformation to both moments preserves this value.
+@link https://doi.org/10.1021/acs.jctc.0c00347 Zaverkin 与 Kästner · Gaussian Moments 原论文 || Zaverkin and Kästner · Original Gaussian moments
+@link https://zaverkin_v.gitlab.io/gmnn/ GM-NN 作者软件与教程 || Authors’ GM-NN software and tutorials
+@link #/moments?mode=train 在低阶矩实验中观察方向与标量收缩 || Observe directions and invariant contractions in the low-order moment lab
+@lesson nep3 NEP3 · 元素对系数怎样进入描述符 || NEP3 · Species-pair coefficients in descriptors
+@cell main NEP3 · 一组系数怎样改变径向与角向输入？ || NEP3 · How do expansion coefficients enter radial and angular inputs?
+@p 在 NEP3 中，径向和角向描述符各有自己的展开系数与截断。学习到的元素对系数 c 把固定的带截断 Chebyshev 基 f_k 混合为 g_n。对邻居求和给径向通道；对加权方向密度的球谐分量做收缩可得三体角通道。 || NEP3 has separate expansion coefficients and cutoffs for radial and angular descriptors. Learned species-pair coefficients c mix fixed cutoff-modulated Chebyshev functions f_k into g_n. A neighbor sum gives radial inputs. Contracting harmonic components of the weighted direction density gives three-body angular inputs.
+@math g_n^{ij}(r)=\sum_k c_{nk}^{Z_i Z_j}f_k(r),\qquad q_{n\ell}\propto\sum_{jk} g_n^{ij}g_n^{ik}P_\ell(\hat r_{ij}\cdot\hat r_{ik})
+@p 固定多项式为 T₀(x)=1、T₁(x)=x。GPUMD 使用的距离变量和基如下。局域能由浅层神经网络读出后求和，几何导数给出力。本节采用课件中的第三代模型。 || Use T₀(x)=1 and T₁(x)=x. The distance transform and basis below follow the GPUMD convention. A shallow network reads the descriptors to obtain atomic energies. Coordinate derivatives of their sum give forces. This lesson follows the third-generation model on the slides.
+@math x=2(r/R_c-1)^2-1,\qquad f_k(r)=\tfrac12[T_k(x)+1]f_c(r),\qquad f_c(r)=\tfrac12[1+\cos(\pi r/R_c)]
+@cell worked 将一个元素对系数带入两条键 || Apply a pair coefficient to two bonds
+@p 取 R_c=2 Å，r=1 Å，x=−0.5，f_c=0.5，故 f₀=0.5、f₁=0.125。选一个 O–H 径向通道，系数取 (1,4)，每个邻居的 g=1×0.5+4×0.125=1。两 H 给径向值 2，弯曲不改变它。 || With R_c=2 Å and r=1 Å, x=−0.5 and f_c=0.5, giving f₀=0.5 and f₁=0.125. For one O–H radial channel choose coefficients (1,4). Each neighbor gives g=1×0.5+4×0.125=1. The two H atoms give radial value 2, unchanged by bending.
+@math \widetilde q_{n1}=\sum_{j,k}g_jg_k\cos\theta_{jik}=2+2\cos\theta,\quad \widetilde q_{n1}(90^\circ)=2,\quad \widetilde q_{n1}(60^\circ)=3
+@p 为比较设角通道在此壳层也给 g=1，上式除去了球谐加法定理的常归一化。模型能读到弯曲导致的角输入变化。若只把径向系数 c₁ 从 4 减为 2，每条键的径向 g 变为 0.75，总和为 1.50；独立设置的角通道仍取原值。 || For comparison set the angular channel’s g to 1 on this shell as well. The displayed angular component removes the constant harmonic addition-theorem normalization. The network can read its change on bending. Reducing only radial c₁ from 4 to 2 gives g=0.75 per bond and radial sum 1.50. The independent angular channel retains its value.
+@cell check 改变中心—邻居元素对 || Change the central–neighbor species pair
+@p 在 60° 构型中把一个 H 替换为在这一径向与角向通道均给 g=0.5 的元素。两个读数是多少？ || At 60° replace one H by an element giving g=0.5 for both selected channels. What do the two inputs become?
+@answer 径向和为 1.5；去除共同常数的角通道为 1+0.25+2×0.5×0.5=1.75。这个检查用的是同一套固定教学系数，重新拟合的权重会产生其他数值。 || The radial sum is 1.5. The angular channel without its common constant is 1+0.25+2×0.5×0.5=1.75. These values use the stated teaching coefficients; refitting the model could change them.
+@link https://arxiv.org/abs/2205.10046 Fan 等 · GPUMD 与 NEP3 模型 || Fan et al. · GPUMD and the NEP3 model
+@link https://gpumd.org/potentials/nep.html GPUMD · 基函数与各 NEP 版本文献 || GPUMD · Basis functions and references by NEP generation
+@link #/prep?chapter=05b 原课 05b · 查看径向展开与截断 || Course 05b · Study radial expansions and cutoffs
+@lesson cgcnn CGCNN · 周期多重边上的门控卷积 || CGCNN · Gated convolution on a periodic multigraph
+@cell main CGCNN · 同一原子编号为何有两条邻边？ || CGCNN · Why can two neighbors have the same atom index?
+@p 晶体图的一个节点代表原胞中的一个原子。邻居记录包含发送原子编号 j 和晶格镜像 k；从该镜像的实际位置求位移与键长，编码为边向量 u_ijk。把接收节点 h_i、发送节点 h_j 与边特征拼接为 z_ijk。一条支路产生 sigmoid 门，另一条产生候选消息。 || A crystal-graph node represents an atom in the unit cell. Each neighbor record includes sender index j and lattice image k. Compute displacement and distance using the actual image position, then encode the edge in u_ijk. Concatenate receiver h_i, sender h_j and edge features into z_ijk. Two branches produce a sigmoid gate and a candidate message.
+@math h'_i=h_i+\sum_{j,k}\sigma(z_{ijk}W_f+b_f)\odot g(z_{ijk}W_s+b_s)
+@p 原 CGCNN 对晶体表征进行池化，用有标签的晶体性质训练预测器。下例取论文的门控更新以及按原胞原子平均的池化，以每原子形成能作为示例目标。 || Original CGCNN pools the crystal representation and learns from labeled crystal properties. This example uses its gated update and mean pooling over unit-cell atoms, with formation energy per atom as a sample target.
+@cell worked 一对原子，两条周期边 || One atom pair, two periodic edges
+@p 沿 x 的晶格矢量为 (2,0,0) Å；其余方向的晶格矢量足够长。原胞在 x=0 和 1 Å 处各有一个原子 A、B。截断 1.1 Å，取 A 为接收者。B 的镜像 k=(0,0,0)、(−1,0,0) 分别位于 +1、−1 Å。两边均标 j=B、距离均为 1 Å，但有不同的 k。 || Let the x lattice vector be (2,0,0) Å and the other lattice vectors be long. The cell has atoms A and B at x=0 and 1 Å. Use a 1.1 Å cutoff and let A receive. Images k=(0,0,0) and (−1,0,0) of B lie at +1 and −1 Å. Both edges have j=B and distance 1 Å; their image shifts differ.
+@p 取一个特征通道且 h_A=h_B=1。为手算指定线性投影使两条边的门预激活均为 0，候选预激活均为 ln(exp(2)−1)。取 g 为 softplus，则每条边的候选值为 2。B 接收 A 的两条反向边时用同一组参数。 || Take one feature channel with h_A=h_B=1. Choose projections that give gate logit zero and candidate preactivation ln(exp(2)−1) on each edge. With softplus as g, the candidate value is 2. Use the same parameters on the reverse image edges received by B.
+@math m_{A\leftarrow B,k}=\sigma(0)\cdot2=1,\quad h'_A=h'_B=1+1+1=3,\quad h_{\rm crystal}=\frac{h'_A+h'_B}{2}=3
+@p 取教学读出 (0.2h_crystal−0.1) eV/atom，得到 0.5 eV/atom。若按 j 去重丢掉一半邻边，读出将错为 0.3 eV/atom。输出单位和使用求和或平均池化的选择应与训练标签一致。 || A teaching readout (0.2h_crystal−0.1) eV/atom gives 0.5 eV/atom. Deduplicating by j would remove half the incoming edges and give 0.3 eV/atom. Choose output units and sum or mean pooling to match the training target.
+@cell check 将原胞沿 x 复制一次 || Double the unit cell along x
+@p 构造 4 Å 超胞，包含四个原子。局域几何、投影和截断保持。每原子形成能预测与四原子的总形成能各是多少？ || Build a 4 Å supercell with four atoms, keeping local geometry, projections and cutoff. What are the predicted per-atom and total formation energies?
+@answer 每个原子仍有两个距离为 1 Å 的邻居，更新特征均为 3。平均池化仍得 3，对应 0.5 eV/atom。乘以四个原子得超胞总形成能 2 eV。 || Each atom still has two neighbors at 1 Å, and every updated feature equals 3. The mean remains 3, giving 0.5 eV/atom. Multiplying by four atoms gives a total formation energy of 2 eV.
+@link https://doi.org/10.1103/PhysRevLett.120.145301 Xie 与 Grossman · 晶体图卷积原论文 || Xie and Grossman · Original crystal graph convolution
+@link https://github.com/txie-93/cgcnn CGCNN 作者实现与性质数据格式 || Authors’ CGCNN implementation and property-data format
+@link #/prep?chapter=05a 原课 05a · 从晶胞、坐标和镜像构造原子图 || Course 05a · Build graphs from cells, coordinates and images
+@lesson schnet SchNet · 连续滤波的一次消息 || SchNet · One continuous-filter message
+@cell main SchNet 手算 · 跟踪 H→O 的一条滤波消息 || SchNet calculation · Trace a filtered H→O message
+@p 原课的 ~CFConv.forward~ 读取接收索引 i 和发送索引 j。~FilterNet~ 把 r 展开为高斯基，经过两层网络并乘余弦截断，给出每个特征通道上的滤波值。用发送端经逐原子变换后的特征乘以滤波器，再按接收端求和。 || The course’s ~CFConv.forward~ reads receiver indices i and sender indices j. ~FilterNet~ expands distance r in Gaussians, applies two dense layers and a cosine cutoff, and returns a filter value per feature channel. Multiply the transformed sender features by these filters and sum by receiver.
+@math m_{i\leftarrow j}=(Wh_j)\odot \phi(r_{ij}),\qquad h'_i=h_i+U\!\left(\sum_j m_{i\leftarrow j}\right)
+@p 代码中的 ~aw1~ 完成发送端变换。~x[j] * self.filter_net(d)~ 是逐通道乘积；~index_add_(0, i, messages)~ 把所有指向 i 的边加在一起。后续 ~aw2~、非线性和 ~aw3~ 形成接收端更新。 || In the code ~aw1~ transforms the sender. The expression ~x[j] * self.filter_net(d)~ is a channelwise product, and ~index_add_(0, i, messages)~ groups incoming edges by receiver. The following ~aw2~, nonlinearity and ~aw3~ supply the receiving update.
+@cell worked 把同一组边算完，再汇总能量 || Finish the edge list and pool the energy
+@p 明确固定 O—H 星形边表，只保留两条 1 Å 键的四个方向。取 h_O=1、h_H=2，W 与 U 为恒等。设两个方向在这段距离上的滤波值均为 0.25（已经乘过截断）。H→O 两条边各给 0.5，O→H 各给 0.25。 || Fix a star graph with the four directed versions of the two 1 Å O–H bonds. Take h_O=1, h_H=2 and identity W and U. Suppose the filter value in either direction is 0.25 at this distance, including the cutoff. Each H→O edge contributes 0.5 and each O→H edge contributes 0.25.
+@math h'_O=1+0.5+0.5=2,\qquad h'_{H_1}=h'_{H_2}=2.25,\qquad E=(0.1\ \mathrm{eV})(2+2.25+2.25)=0.65\ \mathrm{eV}
+@p 能量读出与原课的逐原子读出后按构型求和对应。上述权重专供手算。在固定星图上弯曲两条中心键得到相同的第一轮更新。若按半径重建图，H–H 距离会随 θ 从 √2 Å 变为 1 Å；新边的加入或距离特征的变化都会影响后面的判断。 || This energy reduction follows the course’s atomwise readout and sum per structure. The weights here are illustrative. On the fixed star, bending the two central bonds gives the same first update. Rebuilding a radius graph changes the H–H distance from √2 Å to 1 Å, so new edges or altered distance features can change the comparison.
+@cell check 细看接收索引 || Check the receiver index
+@p 仅把滤波值改为 0.5，保持相同的边与读出。重算 h′_O 和 E。一个只观察 O 的一轮聚合的程序会不会察觉这两条固定长度的键发生弯曲？ || Change only the filter value to 0.5, keeping edges and readout. Recompute h′_O and E. Can a program observing just the one-step O aggregate detect bending of the two fixed-length bonds?
+@answer h′_O=3；两个 h′_H 均为 2.5，所以 E=0.8 eV。同一星形边表内，本轮 O 的入边消息只取决于给定的发送特征和两条相等的距离；弯曲不改变这些输入。 || h′_O=3 and both H features equal 2.5, giving E=0.8 eV. On this particular star the incoming messages depend only on the given sender features and equal O–H distances. Bending leaves those inputs unchanged.
+@link https://proceedings.neurips.cc/paper/2017/hash/303ed4c69846ab36c2904d3ba8573050-Abstract.html Schütt 等 · SchNet 的连续滤波网络 || Schütt et al. · Continuous-filter networks in SchNet
+@link #/prep?chapter=07a&cell=f7ac2bc4 原课代码 · FilterNet 的距离滤波 || Course code · Distance filtering in FilterNet
+@link #/prep?chapter=07a&cell=4b1528ca 原课代码 · CFConv 与 InteractionBlock || Course code · CFConv and InteractionBlock
+@link #/prep?chapter=07a&cell=732c4634 原课代码 · 原子能求和 || Course code · Sum atomic energy readouts
+@link #/messages?mode=train 教学实验 · 查看标量消息的真实训练记录 || Teaching experiment · Inspect scalar messages during training
+@lesson dimenet DimeNet · 键角如何调制边消息 || DimeNet · How angles modulate directed messages
+@cell main DimeNet 手算 · 跟踪 H₁→O→H₂ || DimeNet calculation · Trace H₁→O→H₂
+@p DimeNet 在有向边上保存消息。更新 j→i 时从 k→j 收集消息，要求 k≠i。原论文使用径向与球面基调制交互；原课的 ~SimpleDimeNet~ 用 DimeNet++ 风格的轻量逐通道乘积实现方向更新。以下沿原课可执行代码读取三元组。 || DimeNet stores messages on directed edges. Updating j→i gathers k→j inputs with k≠i. The original architecture modulates interactions with radial and spherical bases. The course’s ~SimpleDimeNet~ uses a lightweight DimeNet++-style directional update with channelwise products. Follow its executable triplet indices below.
+@math m'_{ji}=U\!\left(m_{ji},\sum_{k\in N(j)\setminus\{i\}}\Phi(m_{kj},e_{\rm RBF},a_{\rm SBF})\right)
+@p 取 j=O、k=H₁、i=H₂。~find_triplets~ 返回 ~trip_a~ 指向 H₁→O，~trip_b~ 指向 O→H₂。原课从 O 指向两个 H 的向量算夹角。若用沿消息行进的 H₁→O 位移代替 O→H₁，将错误地得到补角。 || Let j=O, k=H₁ and i=H₂. In ~find_triplets~, ~trip_a~ addresses H₁→O and ~trip_b~ addresses O→H₂. The course measures the angle between the two vectors from O to H. Substituting the incoming H₁→O displacement for O→H₁ would give the supplementary angle.
+@cell worked 一个三元组如何改变目标边？ || How does one triplet change its receiving edge?
+@p 选一个通道，固定两条键长为 1 Å。使 ~W_e(e)[trip_b]~ 取 2、~silu(W_m(m[trip_a]))~ 取 0.5，并令 ~W_a(a)~ 选出与 cos θ 相等的角向分量（共同径向与归一化系数吸收到线性权重）。原课计算 t 后按 ~trip_b~ 累加。 || Select one channel and fix both bonds at 1 Å. Choose ~W_e(e)[trip_b]~ equal to 2, the evaluated ~silu(W_m(m[trip_a]))~ equal to 0.5, and select a component of ~W_a(a)~ equal to cos θ, absorbing the common radial and normalization factors into its linear weight. The course computes t and sums by ~trip_b~.
+@math t_{H_1OH_2}=2(\cos\theta)(0.5)=\cos\theta,\qquad s_{O\to H_2}(90^\circ)=0,\quad s_{O\to H_2}(60^\circ)=0.5
+@p 对于本例目标边，只有 H₁ 可作第三原子。为单独读出这一项，设教学边更新 m′=0.2+s，得到 0.2 与 0.7。若该接收 H 的示例能量读出为 0.1m′ eV，这条路径产生 0.02 与 0.07 eV 的读数。原课实际使用带残差的非线性更新，并把出自相同接收原子的边特征聚合后预测原子能。 || H₁ is the only admissible third atom for this target edge. To isolate the term choose a teaching update m′=0.2+s, yielding 0.2 and 0.7. A sample readout of 0.1m′ eV at the receiving H gives 0.02 and 0.07 eV for this path. The course uses a nonlinear residual update and pools edges by their receiving atom before estimating atomic energies.
+@cell check 消息方向与几何方向 || Message direction and geometric direction
+@p 在 60° 构型，将求角时的第一条向量反向，其他量不变。t 变成多少？两个 H 对调编号并同步更新索引，还会有同样的错误吗？ || At 60° reverse only the first displacement in the angle calculation. What happens to t? Does relabeling the two H atoms with all indices updated produce that error?
+@answer 只反向一根向量，点积变号，角成为 120°，t=−0.5。同步置换两个 H 后，互换的是对应的三元组和接收边，中心角仍为 60°。构型能量在同元素置换下保持。 || Reversing one vector changes the dot-product sign and gives 120°, so t=−0.5. Relabeling exchanges the corresponding triplets and receiving edges while preserving the central angle of 60°. The structure energy is invariant under such a same-species permutation.
+@link https://openreview.net/forum?id=B1eWbxStPH Gasteiger 等 · DimeNet 原论文 || Gasteiger et al. · Original DimeNet paper
+@link https://github.com/gasteigerjo/dimenet DimeNet 与 DimeNet++ 作者实现 || Authors’ implementations of DimeNet and DimeNet++
+@link #/prep?chapter=07b&cell=10a70bc5 原课代码 · 枚举有向三元组 || Course code · Enumerating directed triplets
+@link #/prep?chapter=07b&cell=aecf431d 原课代码 · 检查 DirectionalInteraction 的乘积与聚合 || Course code · Inspect the triplet products and aggregation in DirectionalInteraction
+@link #/prep?chapter=07a&cell=schnet-worked 回到 SchNet 的同键长手算例 || Revisit the same-distance SchNet calculation
+@lesson m3gnet M3GNet · 从三体更新到材料能量 || M3GNet · From a three-body update to a material energy
+@cell main M3GNet · 角度先改变哪条键？ || M3GNet · Which bond receives the angle information?
+@p 从晶体的元素、坐标和周期邻居生成材料图。对目标键 i–j，枚举同一中心 i 的另一条键 i–k，以两键夹角与邻键长度组成三体基。先将三体项合并入目标键，然后图卷积继续更新键、原子及可选的全局状态。下面的简式标出这条依赖路径。 || Build a material graph from crystal species, coordinates and periodic neighbors. For target bond i–j enumerate another bond i–k about the same center. Use the angle and the neighbor-bond length to form triplet basis components. The triplet enters the target bond before graph convolutions update bonds, atoms and optional global state. The following dependency sketch locates this operation.
+@math e'_{ij}=e_{ij}+U\!\left(\sum_{k\ne i,j}\Phi(r_{ij},r_{ik},\theta_{jik},h_k)\right)
+@p 对照作者图，从 three-body interaction 的三原子输入跟到目标键更新，再找该键进入节点更新的箭头。材料势分支以原子贡献求和得到能量，负坐标梯度给出力，对晶胞应变求导可得到与应力相关的量。 || In the authors’ diagram follow the three-atom input of the three-body interaction to the target bond, then locate the bond-to-node update. For material potentials, atomic contributions sum to energy; its negative coordinate gradient gives force, and its derivative with respect to strain relates to stress.
+@figure m3gnet-fig1
+@cell worked 沿一条 O—H 目标键算三体通道 || Evaluate a triplet channel on one target O–H bond
+@p 以 O 为 i，H₁ 为 j，H₂ 为 k，取 r_ij=r_ik=1 Å，R_c=2 Å。按论文式 (2) 选 ℓ=1 的首个球贝塞尔根 z≈4.493409，j₁(z/2)≈0.433009。归一化实球谐 Y₁⁰(θ)=√(3/4π)cos θ，邻居元素门取 sigmoid(0)=0.5。五次截断在 r/R_c=1/2 时两个因子均为 0.5。 || Take i=O, j=H₁, k=H₂, with r_ij=r_ik=1 Å and R_c=2 Å. Following equation (2) of the paper, take ℓ=1 and first spherical-Bessel root z≈4.493409, so j₁(z/2)≈0.433009. Use normalized real harmonic Y₁⁰(θ)=√(3/4π)cos θ and species gate sigmoid(0)=0.5. At r/R_c=1/2 both quintic cutoff factors equal 0.5.
+@math \widetilde e_{ij}=j_1(z/2)\sqrt{3/(4\pi)}\cos\theta\,(0.5)^3,\quad \widetilde e_{ij}(90^\circ)=0,\quad \widetilde e_{ij}(60^\circ)\simeq0.013223
+@p 按式 (3) 取门投影为零、候选投影为恒等、偏置取零，原键特征 e=0.2。g(x)=xσ(x)，故 e′=0.2+0.5g(ẽ)。90° 和 60° 分别得到 0.200000、0.203328。下一步的键到原子映射即可读取两个不同值；完整总能还依赖其他键、所有中心和读出参数。 || For equation (3), set the gate projection to zero, candidate projection to identity, biases to zero and initial bond feature e=0.2. With g(x)=xσ(x) this gives e′=0.2+0.5g(ẽ). The two angles give 0.200000 and 0.203328. The downstream bond-to-atom map can now read different inputs. Total energy also depends on other bonds, all centers and readout parameters.
+@cell check 将第三原子移到三体截断处 || Move the third atom to the three-body cutoff
+@p 保持目标键不动，令 r_ik→R_c，从截断内侧逼近。判断这一项对目标键的影响，以及其他三元组是否也必须消失。 || Hold the target bond fixed and take r_ik→R_c from below. What happens to this triplet’s influence? Must the other triplets vanish as well?
+@answer f_c(r_ik) 趋于零，所选通道的 ẽ 趋于零，在本例零偏置的读出中 e′ 回到 0.2。只移走了 k 对该目标边的贡献，仍处于截断内的其他邻居可以继续更新目标键。 || The factor f_c(r_ik) tends to zero. The selected ẽ vanishes and the zero-bias readout in this example returns e′ to 0.2. Other neighbors still inside the cutoff can continue to update the same target bond.
+@link https://doi.org/10.1038/s43588-022-00349-3 Chen 与 Ong · M3GNet 原论文与式 (2)–(5) || Chen and Ong · M3GNet and equations (2)–(5)
+@link https://github.com/materialsvirtuallab/m3gnet M3GNet 作者实现 || Authors’ M3GNet implementation
+@link #/prep?chapter=07b&cell=dimenet-worked 对照有向边更新 · DimeNet 算例 || Compare the DimeNet directed-edge calculation
