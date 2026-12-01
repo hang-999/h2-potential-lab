@@ -1,6 +1,6 @@
 {
   "name": "mlip-methods-lab",
-  "version": "5.5.0",
+  "version": "5.6.1",
   "private": true,
   "description": "Offline interactive ML interatomic-potential teaching laboratory",
   "scripts": {

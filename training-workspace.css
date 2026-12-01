@@ -43,3 +43,5 @@
 @media(min-width:1200px){.tr-compute-context{position:sticky;top:70px}}
 .training-lab .tr-state-row{margin:3px 0}.training-lab .tr-controls{padding:8px 12px;margin:7px 0}
 @media(max-width:899px){.training-lab [data-panel=computation]>.tr-stage-card{grid-template-columns:minmax(0,1fr)}.training-lab [data-panel=computation]>.tr-stage-card>.tr-lesson-selection{grid-row:auto;grid-column:1}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stages{grid-row:auto}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stages>*{font-size:13px;flex-wrap:wrap}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stage-actions label{margin-left:0}}
+
+@media(min-width:900px){.training-lab .tr-workspace-nav{position:sticky;top:var(--training-topbar,56px);z-index:3;background:var(--panel,#fff)}.training-lab .tr-compute-context{top:calc(var(--training-topbar,56px) + 68px)}.training-lab :is(button,select,input){scroll-margin-block-start:calc(var(--training-topbar,56px) + 76px)}}

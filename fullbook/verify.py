@@ -37,6 +37,21 @@ def join(x):
     return "".join(x) if isinstance(x, list) else x
 
 
+def display_equations(markdown):
+    return [re.sub(r"\s+", "", tex) for tex in re.findall(r"\$\$([\s\S]*?)\$\$", markdown)]
+
+
+def fenced_examples(markdown):
+    # Translated code comments are pedagogical text. Compare each executable line.
+    fences = re.findall(r"^`{3}([^\n]*)\n([\s\S]*?)^`{3}[ \t]*$", markdown, re.M)
+    examples = [body for language, body in fences if language.strip() in {"", "python"}]
+    return [[code for line in body.splitlines() if (code := line.split("#", 1)[0].strip())] for body in examples]
+
+
+def source_links(markdown):
+    return set(re.findall(r"\]\(([^)\n]+)\)", markdown))
+
+
 def compare_output(source, shown):
     mime = source.get("data", {})
     if "application/vnd.plotly.v1+json" in mime:
@@ -74,6 +89,9 @@ def verify(report=False):
         def members(z):
             return {p.split("/", 1)[1]: p for p in z.namelist() if "/" in p and not p.endswith("/")}
         orig_names, cn_names = members(original), members(local)
+        for page in [*(HERE / "edition" / "book").glob("*.md"), HERE / "edition" / "STYLE_GUIDE.md"]:
+            name = page.relative_to(HERE / "edition").as_posix()
+            assert page.read_text(encoding="utf-8") == local.read(cn_names[name]).decode("utf-8"), name
         required = ["LICENSE.md", "CITATION.cff", "uv.lock", "pyproject.toml", "book/references.bib"]
         files = lambda names, prefix: {f for f in names if f.startswith(prefix)}
         required += sorted(files(orig_names,"course_utils/")|files(orig_names,"notebooks/artifacts/"))
@@ -88,6 +106,8 @@ def verify(report=False):
                 filename = "notebooks/" + c["filename"]
                 en = json.loads(original.read(orig_names[filename]))["cells"]
                 zh = json.loads(local.read(cn_names[filename]))["cells"]
+                edited = load(f"edition/lessons/{key}.json")
+                assert set(edited) == {cell["id"] for cell in en if cell["cell_type"] == "markdown"}, key
                 row = Counter()
                 for first, second, rendered in zip(en, zh, cells, strict=True):
                     assert first["id"] == second["id"] == rendered["id"]
@@ -104,6 +124,15 @@ def verify(report=False):
                         assert ("local" in rendered) == (first["outputs"] != second["outputs"])
                         row["changed"] += int("local" in rendered)
                     else:
+                        source, translation = join(first["source"]), join(second["source"])
+                        assert translation == edited[first["id"]], (key, first["id"])
+                        assert display_equations(source) == display_equations(translation), (key, first["id"], "display equations")
+                        assert fenced_examples(source) == fenced_examples(translation), (key, first["id"], "fenced code examples")
+                        assert source_links(source) <= source_links(translation), (key, first["id"], "source links")
+                        for language in ("en", "zh"):
+                            fragment = Fragment()
+                            fragment.feed(rendered["html"][language])
+                            assert fragment.tags["solution"] == len(re.findall(r"<details>\s*<summary>", join(first["source"]), re.I)), (key, first["id"], language)
                         row["solutions"] += len(re.findall(r"<summary>\s*Solution\s*</summary>", join(first["source"]), re.I))
                 rows.append((key, row))
             for lang in ("zh", "en"):
@@ -144,7 +173,8 @@ def verify(report=False):
         assert "{fab}" not in usage and "{fas}" not in usage
         difficulty = next(c["id"] for c in chapters["how-to-use"] if "Exercise difficulty</h3>" in c["html"]["en"])
         assert f'chapter=how-to-use&amp;cell={difficulty}' in usage
-    assert "不可约表示可以分解为直和" not in next(c["html"]["zh"] for c in chapters["01b"] if c["id"]=="1a672311")
+    irrep_summary = next(c["html"]["zh"] for c in chapters["01b"] if c["id"]=="1a672311")
+    assert "不可约表示可以分解为直和" not in irrep_summary and "1x0e+1x1e+1x2e" in irrep_summary
     assert "1e" in next(c["html"]["en"] for c in chapters["01b"] if c["id"]=="1a672311")
     assert "loss.backward" in next(c["source"] for c in chapters["06b"] if c["id"]=="d870ab93")
     assert any("torch.save" in c.get("source","") for c in chapters["08c"])
@@ -158,7 +188,8 @@ def verify(report=False):
             "课程作者为 Mohammad Mostafanejad，发布机构为 The Molecular Sciences Software Institute。"
             "下表逐单元对照原始英文 Notebook、中文运行版和网站正文。"
             "代码逐字比对，图形按 PNG 数据或 Plotly 的数据、布局和帧对照，文本按来源比对。"
-            "每个单元可使用“课号＋原始 cell ID”定位。",
+            "每个单元可使用“课号＋原始 cell ID”定位。全部 460 个中文 Markdown 单元与 edition/lessons 的校订稿逐字核对；"
+            "7 个随书页面及其引用的写作指南同时与中文下载包核对。逐单元核验原文的行间公式、练习示例代码行、引用链接及双语展开答案。",
             "",
             "| 原课 | 正文单元 | 完整代码 | 上游输出 | PNG | Plotly | 附解答练习 | 本地输出有差异的代码单元 |",
             "|---|---:|---:|---:|---:|---:|---:|---:|",

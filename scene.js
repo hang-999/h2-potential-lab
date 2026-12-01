@@ -512,7 +512,17 @@ export function createScene(host,callbacks={}){
   }
   function inspect(value){inspection=value;schedule();}
   function resetCamera(){fitMode='structure';setPresetView('iso');}
-  function dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();controls?.dispose();if(scene)disposeGroup(scene);renderer?.dispose();host.replaceChildren();host.classList.remove('mlip-scene');}
+  function dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();controls?.dispose();if(scene)disposeGroup(scene);if(renderer){
+    const canvas=renderer.domElement;
+    canvas.removeEventListener('webglcontextlost',contextLost);
+    canvas.removeEventListener('pointerdown',pointerDown,true);
+    canvas.removeEventListener('pointermove',pointerMove);
+    canvas.removeEventListener('pointerup',pointerUp);
+    canvas.removeEventListener('pointercancel',pointerUp);
+    canvas.removeEventListener('keydown',keyDown);
+    renderer.dispose();renderer.forceContextLoss();renderer=null;
+  }
+  host.replaceChildren();host.classList.remove('mlip-scene');}
 
   setupWebGL();setEdit(false);const observer=new ResizeObserver(measure);observer.observe(host);measure();cameraCallbacksReady=true;
   return{update,setPhase,setVisible,resetCamera,fit,getCamera,setCamera,dispose,inspect,getLabelState:()=>[...atomLabels,...vectorLabels].map(a=>({index:a.index,text:a.el.textContent,hidden:a.el.hidden,rect:a.el.getBoundingClientRect().toJSON()})),get isWebGL(){return!!renderer;}};

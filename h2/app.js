@@ -1,5 +1,6 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
+ if(parent===window){const preference=matchMedia('(prefers-color-scheme:dark)');const apply=()=>{document.documentElement.dataset.theme=preference.matches?'dark':'light';};apply();preference.addEventListener('change',apply);}
  if(document.body.classList.contains('embedded'))new ResizeObserver(()=>parent.postMessage({type:'mlip-h2-size',height:Math.ceil(document.body.getBoundingClientRect().height)},'*')).observe(document.body);
  let worker=null,version=0,state=null,pending=null,scheduled=false,dirty=false,lastError='',quantity='energy',residual=false,probeTimer=null,nextProbe=null,view='overview',inspector='summary',comparison=null,guideDismissed=false,gridKey='';
  const workerURL=URL.createObjectURL(new Blob([$('worker-source').textContent],{type:'text/javascript'}));
@@ -133,6 +134,7 @@
  /** Only the embedding parent may exchange versioned settings. Import is a draft. */
  window.addEventListener('message',event=>{
   if(event.source!==parent)return;const m=event.data;
+  if(m?.type==='mlip-theme' && (m.theme==='dark'||m.theme==='light')){document.documentElement.dataset.theme=m.theme;document.documentElement.style.colorScheme=m.theme;return;}
   if(m?.type==='mlip-pause'){post('pause');return;}
   if(m?.channel!=='mlip-h2-bridge'||typeof m.requestId!=='string'||m.requestId.length>100)return;
   const reply=(type,extra={})=>parent.postMessage({channel:'mlip-h2-bridge',type,requestId:m.requestId,...extra},'*');

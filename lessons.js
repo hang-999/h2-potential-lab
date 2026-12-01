@@ -77,7 +77,7 @@ export const lessons = [
       {title: '收缩出不变量', text: '把指标配对求和。展开后出现 j、k 的双重求和，从而包含两个邻居之间的夹角信息。', formula: 'v·v = Σⱼₖ fⱼfₖ(r̂ⱼ·r̂ₖ)；Q:Q = tr(QᵀQ)'},
       {title: '线性组合', text: '四个读出系数分别作用于 s、v·v、tr(Q²)、tr(Q³)。改变系数会改变输出；旋转构型仍不改变每个不变量。', formula: 'E教学 = c₀s + c₁(v·v) + c₂tr(Q²) + c₃tr(Q³)'}
     ],
-    caution: '本页演示低阶矩与收缩，不是完整 MTP 或 ACE 基库。相关阶数、涉及不同原子的最高体阶和非线性模型的有效体阶必须区分。',
+    caution: '原理页以单个中心的四个不变量解释线性读出。训练页按中心元素、邻居元素与径向通道构造和标准化基，具体列表见“模型与计算”。相关阶数、涉及不同原子的最高体阶和非线性模型的有效体阶必须区分。',
     refs: [
       {label: 'MTP：Shapeev（2016）', url: 'https://doi.org/10.1137/15M1054183'},
       {label: 'ACE：Drautz（2019）', url: 'https://doi.org/10.1103/PhysRevB.99.014104'},
@@ -139,9 +139,9 @@ export const lessons = [
       {title: '整组一起变换', text: '旋转会混合同一 l 的 m 分量，而不会把 l=1 变为 l=2。单个分量一般不保持不变。', formula: 'Y⁽ˡ⁾(Rr̂) = D⁽ˡ⁾(R) Y⁽ˡ⁾(r̂)；dim = 2l + 1'},
       {title: '向量张量积', text: '两支极向量的乘积可分成标量、轴向量和对称无迹张量：分别对应内积、叉积和去迹对称积。', formula: '1ₒ ⊗ 1ₒ = 0ₑ ⊕ 1ₑ ⊕ 2ₑ'},
       {title: '检查奇偶性', text: '在反射下，极向量与轴向量的变换规律不同。叉积应额外乘 det(R)，不能把它当成普通位移向量。', formula: '(Ru) × (Rv) = det(R) R(u × v)'},
-      {title: '耦合为消息', text: '径向标量系数对允许的耦合路径加权，再聚合为节点特征。NequIP 使用此类等变构件构建完整网络。', formula: 'mᵢ = Σⱼ W(rᵢⱼ) [hⱼ ⊗ Y(r̂ᵢⱼ)]；最终能量读出为 0ₑ'}
+      {title: '由分解选择训练通道', text: '当前图对两支极向量做分解。转到训练实验并选消息轮次，可查 0e、1o、2e 中实际存在的路径、径向权重和边贡献。图中绿色叉积属于 1e，仅用于本页的宇称检验。', formula: '本页 u ⊗ v → 0e ⊕ 1e ⊕ 2e；训练特征类型由配置决定'}
     ],
-    caution: '本页只实现 l≤2 的核心算子，不加载完整 NequIP 模型。球谐基的符号和分量顺序依约定而定，测试与绘图使用同一套约定。',
+    caution: '上面的叉积展示完整的两极向量分解。训练实验只保留自然宇称 0e、1o、2e；其中没有 1e 轴向量通道。球谐基的符号和分量顺序依约定而定，测试与绘图使用同一套约定。',
     refs: [
       {label: 'e3nn：张量积与类型', url: 'https://docs.e3nn.org/en/latest/api/o3/o3_tp.html'},
       {label: 'MolSSI：球谐交互课程', url: 'https://molssi-ai.github.io/e3nn-course/notebooks/02b_spherical_harmonics.html'},
@@ -163,7 +163,7 @@ export const lessons = [
       {title: '耦合与读出', text: '选择符合表示类型的收缩或耦合，再进入消息和标量读出。实际 MACE 包含更完整的基、通道混合与层间结构。', formula: 'B⁽ν⁾ = Couple(A ⊗ … ⊗ A)；m = Σν wν B⁽ν⁾'},
       {title: '独立比较两个尺度', text: '分别调节关联阶数 ν 和消息轮数 T，观察组合数与图上可达范围。两者不会自动解决截断外的任意长程作用。', formula: 'ν：一次关联的因子数；T：消息更新轮数；l：旋转表示阶数'}
     ],
-    caution: '本页是低阶密度关联和张量收缩实验，不是完整 MACE 推理。MACE 的关联阶数可配置；原始密度自项、非线性和多层交互都会影响有效体阶。',
+    caution: '原理页跟踪 v·v 与 vᵀQv 两项。训练页按当前通道和关联阶列出参与读出的全部收缩。MACE 的关联阶数可配置；原始密度自项、非线性和多层交互都会影响有效体阶。',
     refs: [
       {label: 'MACE 官方文档', url: 'https://mace-docs.readthedocs.io/en/latest/'},
       {label: 'MACE 官方实现', url: 'https://github.com/ACEsuit/mace'},

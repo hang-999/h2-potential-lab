@@ -14,7 +14,7 @@ const styles = `
 .re-example * {box-sizing:border-box}.re-example h4 {font:inherit;font-size:1.17em;font-weight:730;margin:0 0 .28em}.re-example p {margin:.35em 0 .7em}.re-example fieldset {border:0;padding:0;margin:0}
 .re-example .re-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.65em .9em;margin:1em 0}
 .re-example label {display:grid;align-content:start;gap:.18em;font-size:.91em}.re-example select,.re-example input {width:100%;min-width:0;color:inherit;accent-color:#347caa}
-.re-example select {font:inherit;background:Canvas;color:CanvasText;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:5px;padding:4px}
+.re-example select {font:inherit;background:var(--panel,Canvas);color:var(--ink,CanvasText);color-scheme:inherit;border:1px solid color-mix(in srgb,currentColor 32%,transparent);border-radius:5px;padding:4px}
 .re-example output {font-variant-numeric:tabular-nums}.re-example .re-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:.7em}
 .re-example figure {border:1px solid color-mix(in srgb,currentColor 20%,transparent);padding:8px;margin:0;border-radius:6px;min-width:0}.re-example figcaption {font-size:.89em;text-align:center}
 .re-example svg {display:block;width:100%;height:auto;max-height:240px;color:inherit}.re-example svg text {font-family:system-ui,sans-serif;fill:currentColor}
@@ -40,12 +40,12 @@ function bars(before,after){
 }
 function heat(m,blocks){
   const cell=12, gap=1, x0=10, y0=9;
-  let out='<rect x="8" y="7" width="119" height="119" fill="#eaf0ee"/>';
+  let out='<rect x="8" y="7" width="119" height="119" rx="3" fill="currentColor" fill-opacity="0.07"/>';
   m.forEach((row,i)=>row.forEach((v,j)=>{
-    out+='<rect x="'+(x0+j*(cell+gap))+'" y="'+(y0+i*(cell+gap))+'" width="'+cell+'" height="'+cell+'" fill="'+(v<0?'#b74e28':'#1a6186')+'" fill-opacity="'+Math.min(1,Math.abs(v))+'"><title>行 '+(i+1)+'，列 '+(j+1)+'，值 '+f(v,6)+'</title></rect>';
+    out+='<rect x="'+(x0+j*(cell+gap))+'" y="'+(y0+i*(cell+gap))+'" width="'+cell+'" height="'+cell+'" fill="'+(v<0?'#d9683a':'#2b7fb3')+'" fill-opacity="'+Math.min(1,Math.abs(v))+'"><title>行 '+(i+1)+'，列 '+(j+1)+'，值 '+f(v,6)+'</title></rect>';
   }));
   if(blocks)for(const [start,n] of [[0,1],[1,3],[4,5]]){
-    out+='<rect x="'+(x0+start*13-.65)+'" y="'+(y0+start*13-.65)+'" width="'+(n*13-.1)+'" height="'+(n*13-.1)+'" fill="none" stroke="#253633" stroke-width="1.2"/>';
+    out+='<rect x="'+(x0+start*13-.65)+'" y="'+(y0+start*13-.65)+'" width="'+(n*13-.1)+'" height="'+(n*13-.1)+'" fill="none" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.2"/>';
   }
   return art('九行九列的矩阵热图',out,'0 0 135 135');
 }
@@ -105,7 +105,7 @@ const cgExample={
 };
 const convExample={
   title:'从发送原子到接收原子，逐项算一条边',question:'选择一条入边，先预测它在三个通道的符号，再收紧截断半径，核对实际进入求和的边。',
-  controls:[makeControl('r','原子 1 的 x / Å',.8,1.65,.05,1.25),makeControl('cut','截断 r꜀ / Å',.85,2.4,.05,1.65),
+  controls:[makeControl('r','原子 1 的 x / Å',.8,1.65,.05,1.25),makeControl('cut','截断半径 rc / Å',.85,2.4,.05,1.65),
     choice('edge','发送 j → 接收 i',['1 → 0','2 → 0','0 → 1','2 → 1','0 → 2','1 → 2'],'1 → 0'),choice('degree','输出通道',['0e','1o','2e'],'1o')],
   view(s){
     const p=referencePositions.map(x=>x.slice());p[1][0]=s.r;

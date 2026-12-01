@@ -5,7 +5,6 @@ const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const {isDeepStrictEqual} = require('node:util');
 const {makeMath, esc} = require('../reader/markdown.cjs');
-const {correctProse} = require('../reader/source-notes.cjs');
 const [orig, local, toolPath] = process.argv.slice(2);
 const tools = toolPath || path.join(__dirname, 'tools/node_modules');
 const {Marked} = require(path.join(tools, 'marked'));
@@ -42,15 +41,9 @@ function bibliography(root) {
 function manual(root, id) {
   let md = read(root,'book/'+id+'.md');
   if(id==='intro') {
-    const translations={
-      setup:['环境配置','用 uv 安装课程环境，注册 Jupyter 内核，并通过一行等变性测试检查安装。'],
-      'how-to-use':['如何使用本书','了解每节课的结构、建议学习路线，以及如何更新保存的 Notebook 输出。'],
-      curriculum:['课程总览','查看五个已发布部分的 22 课、每课学习目标与所用的 e3nn 接口。'],
-      '../notebooks/01a_symmetry_and_equivariance':['01a · 对称性与等变性','从第一课理解对称性何以成为模型的归纳偏置，以及数据增强的局限。']
-    };
     md=md.replace(/^\x60{5}\{grid\}[^\n]*\n([\s\S]*?)^\x60{5}\s*$/gm,(_,body)=>
       [...body.matchAll(/^\x60{4}\{grid-item-card\}\s+([^\n]+)\n:link:\s+([^\n]+)\n:link-type:\s+doc\s*\n([\s\S]*?)^\x60{4}\s*$/gm)].map(([,name,target,description])=>{
-        const [title,blurb]=root===local?translations[target]:[name,description.trim().replace(/\s+/g,' ')];
+        const [title,blurb]=[name,description.trim().replace(/\s+/g,' ')];
         return '- ['+title+']('+target+') — '+blurb;
       }).join('\n'));
   }
@@ -58,7 +51,6 @@ function manual(root, id) {
   md=md.replace(/\{fa[bs]\}\x60([a-z-]+)\x60/g,(_,name)=>icons[name]||name);
   if(id==='style-guide') md=md.replace(/^\x60\x60\x60\{include\}[\s\S]*?^\x60\x60\x60/gm, read(root,'STYLE_GUIDE.md').replace(/^[^\n]*\n/,''));
   if(id==='bibliography') md=md.replace(/^\x60\x60\x60\{bibliography\}[\s\S]*?^\x60\x60\x60/gm,bibliography(root));
-  if(root===local && id==='setup') md=md.replace('该项目由[紫外线](https://docs.astral.sh/uv/)负责管理。如果您没有该人员，请自行处理。','本项目使用 [uv](https://docs.astral.sh/uv/) 管理环境。尚未安装 uv 的读者可以执行下方命令。');
   return md.replace(/^\([\w.:-]+\)=[ \t]*$/gm,'');
 }
 
@@ -139,6 +131,9 @@ function markdown(source,chapter,lang) {
   s=s.replace(/\\\$/g,()=>stash('$'));
   s=s.replace(/\$\$([\s\S]*?)\$\$/g,(_,tex)=>stash(renderTex(tex,true),true))
      .replace(/\$([^$]+?)\$/g,(_,tex)=>stash(renderTex(tex,false)));
+  // Pre-normalize bold spans so CJK punctuation adjacent to ** never breaks CommonMark delimiter flanking.
+  s=s.replace(/\*\*\*(?=\S)((?:(?!\*\*\*)[^\n])*?\S)\*\*\*/g,'<strong><em>$1</em></strong>')
+     .replace(/\*\*(?=\S)((?:(?!\*\*)[^\n])*?\S)\*\*/g,'<strong>$1</strong>');
   const marked = new Marked({gfm:true});
   marked.use({renderer:{
     link(token) {
@@ -177,24 +172,13 @@ function output(o) {
   return {kind:'text',text:alt};
 }
 
-function correctChinese(cell, source) {
-  if(cell!=='1a672311')return source;
-  return source.split('\n').map(line=>{
-    if(line.startsWith('- 一种**表示**'))return '- **表示**把群元素映射为矩阵，并满足同态关系 $D(g_1g_2)=D(g_1)D(g_2)$。本节对向量、二阶张量以及最高角阶为 $l=3$ 的 Wigner 表示逐项检验了这一关系。';
-    if(line.startsWith('- 不可约表示可以分解'))return '- 有限维正交表示可分解为不可约表示的直和。两个极向量的外积在旋转下分为三个不变子空间，角阶分别为 $l=0,1,2$，维数分别为 $1,3,5$。在完整 $O(3)$ 下，它们的类型为 \x600e + 1e + 2e\x60。';
-    return line;
-  }).join('\n');
-}
-
-function editorial(chapter,c,t,lang) {
+function editorial(c,lang) {
   if(c.id==='1a672311') {
-    const note = lang==='zh'?'译注与原例勘误：此处的 1、3、5 是三个子空间的维数。英文例子写作 1o；若二阶张量是两个极向量的外积，反演时两次负号相消，反对称部分对应轴向量 1e。只检验正旋转时，1o 和 1e 的表示矩阵相同。':
+    const note = lang==='zh'?'译注与原例勘误：此处的 1、3、5 是三个不可约子空间的维数。上游英文原例写作 1o；若二阶张量由两个极向量的外积构造，空间反演下两次负号相消，三维反对称块对应轴向量 1e（仅在纯旋转 SO(3) 下 1o 与 1e 的表示矩阵相同）。':
       'Editorial note. The three irreducible blocks have dimensions 1, 3 and 5. For the outer product of two polar vectors, inversion leaves the antisymmetric block even, so its O(3) label is 1e. The 1o written in the upstream example agrees with 1e only on proper rotations.';
     return '<aside class="full-note">'+esc(note)+'</aside>';
   }
-  if(lang!=='zh')return '';
-  const corrected=correctProse(c.id,text(t));
-  return corrected!==text(t)?'<details class="full-editor"><summary>中文精读版校注</summary>'+markdown(corrected,chapter,lang)+'</details>':'';
+  return '';
 }
 
 const dataDir = path.join(__dirname,'data');
@@ -218,11 +202,10 @@ for(const {chapter,en,zh} of books.values()) {
     const html={};
     for(const [language,cell] of [['en',c],['zh',t]]) {
       try {
-        const source=language==='zh'?correctChinese(cell.id,text(cell)):text(cell);
-        html[language]=markdown(source,chapter,language).replace(/<div class="book-equation"/g,()=>{
+        html[language]=markdown(text(cell),chapter,language).replace(/<div class="book-equation"/g,()=>{
           const n=++eq[language];
           return '<div data-equation="'+n+'" id="eq-'+chapter.id+'-'+n+'" class="book-equation"';
-        })+editorial(chapter,c,t,language);
+        })+editorial(c,language);
       } catch(error) {throw new Error(chapter.id+'/'+c.id+'/'+language+' '+error.message,{cause:error});}
     }
     return {id:c.id,kind:'markdown',html};
@@ -234,8 +217,8 @@ const total=Object.fromEntries(Object.keys(coverage[0]).slice(1).map(k=>[k,cover
 assert.deepEqual(total,{markdown:460,code:260,outputs:258,png:46,plotly:9,solutions:66,changed:141});
 assert.equal(lessons.length,22);assert.equal(pages.length,7);
 const downloads=[
-  {path:'fullbook/resources/molssi-original-c7b8e1be.zip',label:'英文上游原包 · Notebook、原始输出、数据与权重'},
-  {path:'fullbook/resources/molssi-zh-cpu.zip',label:'中文本地版 · Notebook、复算输出、数据与权重'}
+  {path:'fullbook/resources/molssi-original-c7b8e1be.zip',label:{zh:'英文上游原包 · Notebook、原始输出、数据与权重',en:'Upstream English Archive · Notebooks, Stored Outputs, Data & Checkpoints'}},
+  {path:'fullbook/resources/molssi-zh-cpu.zip',label:{zh:'中文精校本地版 · Notebook、CPU 复算输出、数据与权重',en:'Polished Chinese CPU Archive · Notebooks, Re-executed Outputs, Data & Checkpoints'}}
 ];
 const catalog={commit,chapters:[...books.values()].map(b=>b.chapter),downloads};
 fs.writeFileSync(path.join(__dirname,'catalog.json'),JSON.stringify(catalog)+'\n');

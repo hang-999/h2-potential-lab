@@ -1,348 +1,688 @@
 import {gunzipSync} from 'fflate';
+import {formatMathText, cleanSourceTitle, leadMathML} from '../prep/math-format.mjs';
+import {mountExample} from '../reader/examples.mjs';
+import legacyEquations from '../reader/legacy-anchors.json';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const url = (id, cell) => '#/prep?chapter=' + encodeURIComponent(id) + (cell ? '&cell=' + encodeURIComponent(cell) : '');
+const url = (id, cell) => '#/prep' + (id ? '?chapter=' + encodeURIComponent(id) + (cell ? '&cell=' + encodeURIComponent(cell) : '') : '');
+
 const parts = [
-  ['阅读指南', ['intro','setup','how-to-use','curriculum']],
-  ['I　对称性与等变算子', ['01a','01b','02a','02b','03a','03b','04']],
-  ['II　从算子到网络', ['05a','05b','06a','06b']],
-  ['III　不变模型与基准', ['07a','07b','07c']],
-  ['IV　等变原子势', ['08a','08b','08c','09a','09b','10a','10b']],
-  ['VI　高级专题', ['12a']],
-  ['参考资料', ['further-reading','bibliography','style-guide']]
+  [{zh:'阅读指南', en:'Course Guide'}, ['intro','setup','how-to-use','curriculum']],
+  [{zh:'I　对称性与等变算子', en:'I · Symmetry & Equivariant Operators'}, ['01a','01b','02a','02b','03a','03b','04']],
+  [{zh:'II　从算子到原子图网络', en:'II · From Operators to Networks'}, ['05a','05b','06a','06b']],
+  [{zh:'III　不变基线与几何极限', en:'III · Invariant Baselines'}, ['07a','07b','07c']],
+  [{zh:'IV　现代等变原子间势', en:'IV · Equivariant Potentials'}, ['08a','08b','08c','09a','09b','10a','10b']],
+  [{zh:'VI　高性能算子专题', en:'VI · GPU Acceleration'}, ['12a']],
+  [{zh:'参考与综合实践', en:'Reference & Capstone'}, ['capstone','further-reading','bibliography','style-guide']]
 ];
-const ids = parts.flatMap(([, chapters])=>chapters);
-const labByLesson = {'01a':'symmetry','01b':'symmetry','02a':'harmonics','02b':'harmonics','03a':'harmonics','03b':'harmonics','04':'vectors','05a':'messages','05b':'messages','06a':'messages','06b':'symmetry','07a':'messages','07b':'messages','07c':'h2','08a':'harmonics','08b':'harmonics','08c':'h2','09a':'messages','09b':'messages','10a':'moments','10b':'mace'};
-const shortTitle = {intro:'课程导言',setup:'环境配置','how-to-use':'使用说明',curriculum:'课程总览','further-reading':'延伸阅读',bibliography:'参考文献','style-guide':'写作指南'};
-let active, catalog, chapterCache = new Map(), searchPromise, plotlyPromise;
-let lang = preference('language','zh'), origin = preference('origin','upstream');
+const ids = parts.flatMap(([, chapters]) => chapters);
+
+const labByLesson = {
+  '01a':'symmetry','01b':'symmetry','02a':'harmonics','02b':'harmonics',
+  '03a':'harmonics','03b':'harmonics','04':'vectors','05a':'messages',
+  '05b':'messages','06a':'messages','06b':'symmetry','07a':'messages',
+  '07b':'messages','07c':'h2','08a':'harmonics','08b':'harmonics',
+  '08c':'h2','09a':'messages','09b':'messages','10a':'moments','10b':'mace'
+};
+
+const shortTitle = {
+  intro: {zh:'课程导言', en:'Introduction'},
+  setup: {zh:'环境配置', en:'Environment Setup'},
+  'how-to-use': {zh:'如何使用本书', en:'How to Use This Book'},
+  curriculum: {zh:'课程总览', en:'Curriculum at a Glance'},
+  capstone: {zh:'毕业实验 · 能量与力核验', en:'Capstone Lab · Energy & Forces'},
+  'further-reading': {zh:'延伸阅读', en:'Further Reading'},
+  bibliography: {zh:'参考文献', en:'Bibliography'},
+  'style-guide': {zh:'写作规范', en:'Style Guide'}
+};
+
+let active, catalog, chapterCache = new Map(), searchPromise, plotlyPromise, themeObserver;
+let lang = preference('language', 'zh'), origin = preference('origin', 'upstream');
+
 function preference(key, initial) {
-  try {return localStorage.getItem('molssi-full-'+key) || initial;} catch {return initial;}
+  try { return localStorage.getItem('molssi-full-' + key) || initial; } catch { return initial; }
 }
-function store(key, value) {try {localStorage.setItem('molssi-full-'+key,value);} catch {}}
+function store(key, value) {
+  try { localStorage.setItem('molssi-full-' + key, value); } catch {}
+}
+const tr = (zhText, enText) => lang === 'en' ? enText : zhText;
+
 function getCatalog() {
   return catalog ??= JSON.parse(document.getElementById('fb-catalog').textContent);
 }
-function meta(id) {return getCatalog().chapters.find(c => c.id===id);}
-function title(id, langKey=lang) {const item=meta(id);return item?.title?.[langKey] || shortTitle[id] || id;}
+function meta(id) {
+  return getCatalog().chapters.find(c => c.id === id);
+}
+function title(id, langKey = lang) {
+  if (shortTitle[id]) return shortTitle[id][langKey] || shortTitle[id].zh;
+  const item = meta(id);
+  return item?.title?.[langKey] || id;
+}
+function navTitle(s, id) {
+  if (shortTitle[id]) return shortTitle[id][lang];
+  return lang === 'en' ? title(id, 'en') : (s.ctx.chapterName(id) || title(id, 'zh'));
+}
+
 function bytes(encoded) {
-  const raw=atob(encoded), out=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  const raw = atob(encoded), out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
 }
 async function inflate(id) {
-  const asset=document.getElementById('fb-'+id);
-  if(!asset)throw Error('缺少课程资源 '+id);
-  const packed=bytes(asset.textContent);
-  if(typeof DecompressionStream==='function'){
+  const encoded = await loadAsset(id);
+  if (!encoded) throw Error(tr('课程资源没有数据：', 'Empty course asset: ') + id);
+  const packed = bytes(encoded);
+  if (typeof DecompressionStream === 'function') {
     return new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
   return new TextDecoder().decode(gunzipSync(packed));
 }
+// Local classic scripts work from file://, unlike fetch() or ES module
+// imports of local JSON. The loader discards the encoded text after use.
+function loadAsset(id){
+  const rev=getCatalog().assets[id];
+  if(!rev)return Promise.reject(Error('Unknown course asset '+id));
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='fullbook/assets/'+encodeURIComponent(id)+'.js?v='+rev;
+    script.onload=()=>{const data=script.dataset.packed;script.remove();resolve(data);};
+    script.onerror=()=>{script.remove();reject(Error(tr('无法打开文件，请保留完整解压目录：','Missing file in the extracted course: ')+'fullbook/assets/'+id+'.js'));};
+    document.head.append(script);
+  });
+}
 function readChapter(id) {
-  if(!chapterCache.has(id)){
-    if(chapterCache.size>=3)chapterCache.delete(chapterCache.keys().next().value);
-    chapterCache.set(id,inflate('chapter-'+id).then(JSON.parse).catch(error=>{chapterCache.delete(id);throw error;}));
-  }
+  if (!chapterCache.has(id)) {
+    if (chapterCache.size >= 3) chapterCache.delete(chapterCache.keys().next().value);
+      const pending=inflate('chapter-' + id).then(JSON.parse).catch(error => {
+        if(chapterCache.get(id)===pending)chapterCache.delete(id);
+      throw error;
+      });
+      chapterCache.set(id,pending);
+  }else{const cached=chapterCache.get(id);chapterCache.delete(id);chapterCache.set(id,cached);}
   return chapterCache.get(id);
 }
+
 export function isOriginalRoute(params) {
-  const id=params.get('chapter');
-  return document.getElementById('fb-catalog') && params.get('edition')!=='guide' && !params.has('section') && (!id || ids.includes(id));
+  const id = params.get('chapter');
+  return Boolean(document.getElementById('fb-catalog')) && (!id || ids.includes(id));
 }
+
 function loadPlotly() {
-  if (!plotlyPromise) plotlyPromise = inflate('plotly').then(js=>new Promise((resolve,reject)=>{
-    const blobURL=URL.createObjectURL(new Blob([js],{type:'text/javascript'})), script=document.createElement('script');
-    const done=()=>{script.remove();URL.revokeObjectURL(blobURL);};
-    script.onload=()=>{done();window.Plotly?resolve(window.Plotly):reject(Error('图形模块未启动'));};
-    script.onerror=()=>{done();reject(Error('图形模块加载失败'));};
-    script.src=blobURL;document.head.append(script);
-  })).catch(error=>{plotlyPromise=null;throw error;});
+  if (!plotlyPromise) plotlyPromise = loadAsset('plotly').then(()=>{
+    if(!window.Plotly)throw Error(tr('三维绘图模块未就绪','Plotly failed to initialize'));
+    return window.Plotly;
+  }).catch(error=>{plotlyPromise=null;throw error;});
   return plotlyPromise;
 }
-function sourceName(id,cell) {
-  if(id==='12a')return '上游保存的 CUDA 输出';
-  if(origin==='local')return cell.local===undefined?'本地复算结果 · 与上游一致':'本地复算结果';
-  return '上游保存结果';
+
+function sourceName(id, cell) {
+  if (id === '12a') return tr('上游保存的 CUDA 输出', 'Upstream stored CUDA output');
+  if (origin === 'local') {
+    return cell.local === undefined
+      ? tr('本地 CPU 复算结果 · 与上游一致', 'Local CPU output · identical to upstream')
+      : tr('本地 CPU 复算结果', 'Local CPU re-executed output');
+  }
+  return tr('上游保存结果', 'Upstream stored output');
 }
 function pngSize(encoded) {
-  const head=bytes(encoded.slice(0,32)), v=new DataView(head.buffer);
-  if(head.length<24)return '';
-  return ' width="'+v.getUint32(16)+'" height="'+v.getUint32(20)+'"';
+  const head = bytes(encoded.slice(0, 32)), v = new DataView(head.buffer);
+  if (head.length < 24) return '';
+  return ' width="' + v.getUint32(16) + '" height="' + v.getUint32(20) + '"';
 }
+
 function outputs(s, cell) {
-  const values=origin==='local' && s.id!=='12a' && cell.local!==undefined ? cell.local : cell.upstream;
-  if(!values?.length)return '';
-  return '<div class="fb-output" data-origin="'+escape(origin)+'"><p>'+escape(sourceName(s.id,cell))+'</p>'+values.map(o=>{
-    if(o.kind==='png')return '<figure><img decoding="async" loading="lazy" '+pngSize(o.data)+' src="data:image/png;base64,'+o.data+'" alt="'+escape(o.text||title(s.id)+' · 单元 '+cell.id+' 的保存图')+'"></figure>';
-    if(o.kind==='plotly'){
-      const i=s.figures.push(o.figure)-1, height=Math.min(820,Math.max(300,Number(o.figure.layout?.height)||400));
-      const scenes=Object.keys(o.figure.layout||{}).filter(k=>/^scene\d*$/.test(k));
-      const select=scenes.length>1?'<label>查看 <select data-scene-select="'+i+'"><option value="all">全部子图</option>'+scenes.map((key,j)=>'<option value="'+key+'">'+escape(o.figure.layout.annotations?.[j]?.text||'子图 '+(j+1))+'</option>').join('')+'</select></label>':'';
-      return '<figure>'+select+'<div class="fb-plot" data-figure="'+i+'" style="height:'+height+'px" aria-label="'+escape(o.text||title(s.id)+' · 单元 '+cell.id+' 的三维视图')+'"><span>正在载入三维图…</span></div><figcaption>拖动旋转，工具栏可缩放。<button type="button" data-reset-plot="'+i+'">重置视角</button></figcaption></figure>';
+  const rawValues = origin === 'local' && s.id !== '12a' && cell.local !== undefined ? cell.local : cell.upstream;
+  const values = rawValues?.map(o => o.reuseUpstream !== undefined ? {...cell.upstream[o.reuseUpstream],...o} : o);
+  if (!values?.length) return '';
+  return '<div class="fb-output" data-origin="' + escape(origin) + '"><p>' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
+    if (o.kind === 'png') {
+      const alt = o.text || (title(s.id) + tr(' · 单元 ', ' · cell ') + cell.id);
+      return '<figure class="fb-png-fig"><img decoding="async" loading="lazy" ' + pngSize(o.data) + ' src="data:image/png;base64,' + o.data + '" alt="' + escape(alt) + '"></figure>';
     }
-    return '<pre tabindex="0"><code>'+escape(o.text)+'</code></pre>';
-  }).join('')+'</div>';
+    if (o.kind === 'plotly') {
+      const i = s.figures.push(o.figure) - 1, height = Math.min(820, Math.max(300, Number(o.figure.layout?.height) || 400));
+      const scenes = Object.keys(o.figure.layout || {}).filter(k => /^scene\d*$/.test(k));
+      const select = scenes.length > 1 ? '<label>' + tr('查看 ', 'View ') + '<select data-scene-select="' + i + '"><option value="all">' + tr('全部子图', 'All subplots') + '</option>' + scenes.map((key, j) => '<option value="' + key + '">' + escape(cleanSourceTitle(o.figure.layout.annotations?.[j]?.text || tr('子图 ', 'Subplot ') + (j + 1))) + '</option>').join('') + '</select></label>' : '';
+      return '<figure>' + select + '<div class="fb-plot" data-figure="' + i + '" style="height:' + height + 'px" aria-label="' + escape(o.text || title(s.id) + ' 3D') + '"><span>' + tr('正在载入三维交互图…', 'Loading interactive 3D figure…') + '</span></div><figcaption>' + tr('按住拖动旋转，工具栏可缩放。', 'Drag to rotate; use toolbar to zoom. ') + '<button type="button" data-reset-plot="' + i + '">' + tr('重置视角', 'Reset camera') + '</button></figcaption></figure>';
+    }
+    return '<pre tabindex="0"><code>' + escape(o.text) + '</code></pre>';
+  }).join('') + '</div>';
 }
-function codeCell(s,c) {
-  const lines=c.source.split('\n').length;
-  const code='<div class="br-codeblock"><div class="br-codelabel"><span>Python · '+lines+' 行</span><button data-full-copy type="button">复制代码</button></div><pre tabindex="0"><code>'+escape(c.source)+'</code></pre></div>';
-  return (lines>24?'<details class="br-fold"><summary>完整代码 · '+lines+' 行</summary>'+code+'</details>':code)+outputs(s,c);
+
+function codeCell(s, c) {
+  const lines = c.source.split('\n').length;
+  const lineLabel = tr('Python · ' + lines + ' 行', 'Python · ' + lines + ' lines');
+  const code = '<div class="br-codeblock"><div class="br-codelabel"><span>' + lineLabel + '</span><button data-full-copy type="button">' + tr('复制代码', 'Copy') + '</button></div><pre tabindex="0"><code>' + escape(c.source) + '</code></pre></div>';
+  return (lines > 24 ? '<details class="br-fold"><summary>' + tr('展开完整代码 · ' + lines + ' 行', 'Expand code · ' + lines + ' lines') + '</summary>' + code + '</details>' : code) + outputs(s, c);
 }
-function cellHtml(s,c) {
-  const a='<a class="fb-cell-link" href="'+url(s.id,c.id)+'" aria-label="单元 '+escape(c.id)+' 的链接">§ '+escape(c.id)+'</a>';
-  const note=s.ctx.guides[s.id]?.notesByCell?.[c.id];
-  return '<section class="fb-cell" data-cell="'+escape(c.id)+'" tabindex="-1">'+
-    (c.kind==='code'?codeCell(s,c):'<div class="br-prose">'+c.html[lang]+'</div>')+
-    (note?'<details class="br-editor-note"><summary>中文编者校注</summary><p>'+escape(note)+'</p></details>':'')+
-    a+'</section>';
+
+function cellHtml(s, c) {
+  const a = '<a class="fb-cell-link" href="' + url(s.id, c.id) + '" aria-label="' + tr('单元 ', 'Cell ') + escape(c.id) + '">§ ' + escape(c.id) + '</a>';
+  const note = lang === 'zh' ? s.ctx.guides[s.id]?.notesByCell?.[c.id] : null;
+  return '<section class="fb-cell" data-cell="' + escape(c.id) + '" tabindex="-1">' +
+    (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + c.html[lang] + '</div>') +
+    (note ? '<details class="br-editor-note"><summary>中文编者校注</summary><p>' + formatMathText(note) + '</p></details>' : '') +
+    a + '</section>';
 }
+
+function guideFocusCard(s) {
+  const g = s.ctx.guides[s.id];
+  if (!g) return '';
+  const math = leadMathML[s.id];
+  const hasWidget = ['02b', '03a', '06a'].includes(s.id);
+  const openAttr = s.openGuide || (hasWidget && lang === 'zh') ? ' open' : '';
+  const priorLinks = g.prior.map(p => '<a href="#/prep?lesson=' + escape(p) + '">先修 ' + escape(p) + '</a>').join(' · ');
+  const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">进入对应方法实验室 →</a>' : '';
+  return '<details class="fb-guide-card" data-sect="focus"' + openAttr + '>' +
+      '<summary><span>' + tr('本章导读与算例 · ', 'Study notes in Chinese · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
+      '<div class="fb-guide-body" lang="zh-CN">' +
+      '<p class="br-question">' + formatMathText(g.question) + '</p>' +
+      (math ? '<div class="br-equation" tabindex="0"><math display="block" aria-label="' + escape(g.formula) + '">' + math + '</math></div>' : '<div class="br-equation" tabindex="0">' + formatMathText(g.formula) + '</div>') +
+      '<p>' + formatMathText(g.thesis) + '</p>' +
+      (hasWidget ? '<div data-experiment="' + escape(s.id) + '"></div>' : '') +
+      (g.steps?.length ? '<ol class="br-steps">' + g.steps.map(t => '<li>' + formatMathText(t) + '</li>').join('') + '</ol>' : '') +
+      '<p class="fb-hand-example"><strong>手算对照：</strong>' + formatMathText(g.example) + '</p>' +
+      '<p class="fb-guide-links">' + priorLinks + labLink + '</p>' +
+    '</div></details>';
+}
+
+function guideTransferCard(s) {
+  const g = s.ctx.guides[s.id];
+  if (!g) return '';
+  const english=lang==='en';
+  return (english ? '<details class="fb-transfer-card" data-sect="exercise"><summary>Additional application exercise (Chinese)</summary><div lang="zh-CN">' : '<section class="fb-transfer-card" data-sect="exercise">') +
+    '<h2>迁移推演与毕业衔接</h2>' +
+    '<p>' + formatMathText(g.exercise) + '</p>' +
+    '<details class="br-fold"><summary>核对参考解法</summary><p>' + formatMathText(g.answer) + '</p></details>' +
+    '<p class="fb-capstone-bridge"><strong>毕业实现检查点：</strong>' + formatMathText(g.capstone) + ' <a href="' + url('capstone') + '">前往毕业实验 →</a></p>' +
+  (english ? '</div></details>' : '</section>');
+}
+
+function capstoneHtml(s) {
+  const done = s.ctx.progress.done.includes('capstone');
+  if (lang === 'en') {
+    return '<header class="br-title"><p>Capstone Synthesis</p><h1>From Atomic Coordinates to Energy and Conservative Forces</h1></header>' +
+      '<p class="br-question">How do you verify numerically that a learned scalar energy is invariant to rigid motions while its negative coordinate gradient rotates covariantly as atomic forces?</p>' +
+      '<div class="br-equation" tabindex="0"><math display="block">' + leadMathML.capstone + '</math></div>' +
+      '<section data-sect="experiment"><h2>Interactive Equivariance & Finite-Difference Check</h2><div data-experiment="capstone"></div></section>' +
+      '<section data-sect="implement"><h2>Independent Implementation Checklist</h2><ol>' +
+        '<li>Assign scalar species embeddings and build directed edges from relative displacements, separating bond lengths and unit directions.</li>' +
+        '<li>Construct equivariant messages from radial weights and spherical harmonics, then aggregate onto receiver nodes and verify each block shape and parity.</li>' +
+        '<li>Contract to even scalars (0e) for total energy; compute analytical forces via negative coordinate gradients and verify all 9 components against central finite differences.</li>' +
+        '<li>Apply translation, rotation, inversion, and identical-species permutation to confirm machine-precision energy invariance and force equivariance.</li>' +
+      '</ol><a href="#/prep?view=resources">Download Notebook 06 (Equivariant Message Layer) →</a></section>' +
+      '<div class="br-actionrow"><button data-full-read aria-pressed="' + done + '">' + (done ? '✓ Completed' : 'Mark as completed') + '</button><a href="#/prep">Back to Course Home</a></div>';
+  }
+  return '<header class="br-title"><p>综合毕业实践</p><h1>从原子坐标到不变能量与协变保守力</h1></header>' +
+    '<p class="br-question">如何独立验证一层等变原子网络学到的标量能量与空间取向无关，而负梯度力严格随构型同步旋转？</p>' +
+    '<div class="br-equation" tabindex="0"><math display="block">' + leadMathML.capstone + '</math></div>' +
+    '<section data-sect="experiment"><h2>逐项交互核验</h2><div data-experiment="capstone"></div></section>' +
+    '<section data-sect="implement"><h2>独立编程实现清单</h2><ol>' +
+      '<li>为原子分配标量元素嵌入，由相对位移构造有向边并分离键长与单位方向向量。</li>' +
+      '<li>用径向权重与方向球谐函数构造等变消息并聚合到接收端，逐块核对形状与 O(3) 宇称。</li>' +
+      '<li>收缩到偶标量（0e）求和得到总能量；对核坐标求负梯度获得解析力，并用多步长中心有限差分逐分量核验。</li>' +
+      '<li>对同一构型施加平移、旋转、空间反演与同种元素置换，检验能量不变残差与力协变残差是否达机器精度。</li>' +
+    '</ol><a href="#/prep?view=resources">前往下载第 6 本编程练习《等变消息层》 →</a></section>' +
+    '<div class="br-actionrow"><button data-full-read aria-pressed="' + done + '">' + (done ? '✓ 已完成' : '标为已完成') + '</button><a href="#/prep">返回课程总目录</a></div>';
+}
+
 function toc(s) {
-  return (meta(s.id)?.outline||[]).map(row=>{
-    const cell=s.data?.cells.find(c=>c.id===row.id);
-    const heading=cell?.html?.[lang].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1];
-    // Avoid nested anchors in copied headings. The content renderer allows a
-    // portable subset of Markdown and MathML in the source heading itself.
-    return '<a class="fb-l'+Number(row.level)+'" href="'+url(s.id,row.id)+'">'+(heading?heading.replace(/<\/?a(?:\s[^>]*)?>/gi,''):escape(row.title[lang]))+'</a>';
+  if (s.id === 'capstone') {
+    return '<a class="fb-l2" href="' + url('capstone') + '&amp;section=experiment">' + tr('逐项交互核验', 'Interactive Check') + '</a>' +
+           '<a class="fb-l2" href="' + url('capstone') + '&amp;section=implement">' + tr('独立编程清单', 'Implementation Checklist') + '</a>';
+  }
+  const guideLinks = (s.ctx.guides[s.id] && lang === 'zh')
+    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">★ 本章导读与算例</a>'
+    : '';
+  const items = (meta(s.id)?.outline || []).map(row => {
+    const cell = s.data?.cells.find(c => c.id === row.id);
+    const heading = cell?.html?.[lang].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1];
+    return '<a class="fb-l' + Number(row.level) + '" href="' + url(s.id, row.id) + '">' + (heading ? heading.replace(/<\/?a(?:\s[^>]*)?>/gi, '') : escape(row.title[lang])) + '</a>';
   }).join('');
+  const tailLink = (s.ctx.guides[s.id] && lang === 'zh')
+    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=exercise">★ 迁移推演练习</a>'
+    : '';
+  return guideLinks + items + tailLink;
 }
+
 function menu(s) {
-  return '<div class="br-tools"><a class="br-book-home" href="#/prep">MolSSI 完整课程</a><button type="button" data-full-search>搜索课程 <kbd>Ctrl K</kbd></button></div>'+
-    parts.map(([part,chapters])=>'<section><h2>'+escape(part)+'</h2>'+chapters.map(id=>'<a class="br-chapter" '+(s.id===id?'aria-current="page"':'')+' href="'+url(id)+'">'+
-    (/^\d/.test(id)?'<span>'+id+'</span>':'')+'<b>'+escape(lang==='en'?title(id):shortTitle[id]||s.ctx.chapterName(id))+'</b>'+(s.ctx.progress.done.includes(id)?'<i aria-label="已读">✓</i>':'')+'</a>').join('')+'</section>').join('')+
-    '<section class="br-more"><a href="#/prep?view=handbook">先修手册 · 36 课</a><a href="#/prep?chapter=capstone">毕业实验</a><a href="#/prep?view=lookup">术语与 PPT 反查</a><a href="TEACHING-ML10.html">《ML-10》逐页建议</a></section>';
+  return '<div class="br-tools"><a class="br-book-home" href="#/prep">' + tr('e3nn 双语课程', 'MolSSI e3nn Course') + '</a><button type="button" data-full-search>' + tr('全文搜索', 'Search') + ' <kbd>Ctrl K</kbd></button></div>' +
+    parts.map(([part, chapters]) => '<section><h2>' + escape(part[lang]) + '</h2>' + chapters.map(id => '<a class="br-chapter" ' + (s.id === id ? 'aria-current="page"' : '') + ' href="' + url(id) + '">' +
+      (/^\d/.test(id) ? '<span>' + id + '</span>' : '') + '<b>' + escape(navTitle(s, id)) + '</b>' + (s.ctx.progress.done.includes(id) ? '<i aria-label="' + tr('已读', 'Read') + '">✓</i>' : '') + '</a>').join('') + '</section>').join('') +
+    '<section class="br-more">' +
+      '<a href="#/prep?view=handbook">' + tr('先修手册 · 36 课', 'Foundations · 36 Lessons') + '</a>' +
+      '<a href="#/prep?view=diagnostic">' + tr('课前基础诊断', 'Prerequisite Diagnostic') + '</a>' +
+      '<a href="#/prep?view=lookup">' + tr('公式与 PPT 反查', 'Glossary & Slide Index') + '</a>' +
+      '<a href="#/prep?view=teacher">' + tr('《ML-10》教师逐页指南', 'ML-10 Teacher Guide') + '</a>' +
+    '</section>';
 }
+
 function resources() {
-  return '<section class="fb-resources"><h2>课程下载与复现</h2><ul>'+getCatalog().downloads.map((d,i)=>
-    '<li><button class="fb-text-button" data-full-download="'+i+'">'+escape(typeof d.label==='object'?d.label[lang]:d.label)+'</button></li>').join('')+
-    '<li><a href="TEACHING-ML10.html">教师用 ·《ML-10》50 页逐页建议</a></li><li><a href="fullbook/COVERAGE.md">逐章覆盖核对报告</a></li>'+
-    (location.protocol==='https:'?'<li><a download href="downloads/mlip-course-offline.zip">全站离线分发包</a> · <a download href="downloads/mlip-course-source.zip">完整网站源码包</a></li>':'')+
-    '</ul><details><summary>作者、版本与绘图库许可</summary><p>Mohammad Mostafanejad · MolSSI AI。上游固定提交 <a href="https://github.com/molssi-ai/e3nn-course/tree/'+escape(getCatalog().commit)+'" target="_blank" rel="noopener">'+escape(getCatalog().commit.slice(0,8))+'</a>。原课 MIT 许可随原包分发。</p><pre>'+escape(getCatalog().plotlyLicense)+'</pre></details></section>';
+  const items = getCatalog().downloads.map(d => {
+    const label = typeof d.label === 'object' ? d.label[lang] : d.label;
+    const sizeMB = d.bytes ? ' (' + (d.bytes / 1048576).toFixed(1) + ' MB)' : '';
+    return '<li><a class="fb-download-link" download href="' + escape(d.path) + '">↓ ' + escape(label + sizeMB) + '</a></li>';
+  }).join('');
+  return '<section class="fb-resources"><h2>' + tr('课程归档包与教学资料', 'Course Archives & Teaching Materials') + '</h2><ul>' +
+    items +
+    '<li><a href="fullbook/COVERAGE.md">' + tr('逐课来源与覆盖核对','Per-chapter coverage and provenance') + '</a></li>' +
+    (location.protocol === 'https:' ? '<li><a download href="downloads/mlip-course-offline.zip">' + tr('整站离线包','Complete offline website') + '</a> · <a download href="downloads/mlip-course-source.zip">' + tr('可编辑源码包','Editable website source') + '</a></li>' : '') +
+    '<li><a href="#/prep?view=resources">' + tr('下载 6 本先修编程练习 Notebook（01–06）', 'Download 6 Foundation Exercise Notebooks (01–06)') + '</a></li>' +
+    '<li><a href="#/prep?view=teacher">' + tr('教师用 ·《ML-10》50 页逐页授课建议', 'Instructor Guide · 50-Slide ML-10 Notes') + '</a> · <a href="TEACHING-ML10.html" target="_blank" rel="noopener">' + tr('独立打印版 ↗', 'Printable View ↗') + '</a></li>' +
+    '</ul><details><summary>' + tr('课程原作者、固定提交版本与开源许可', 'Course Authorship, Pinned Commit & Licenses') + '</summary><p>Mohammad Mostafanejad · The Molecular Sciences Software Institute (MolSSI)。' + tr('上游固定提交 ', 'Pinned upstream commit ') + '<a href="https://github.com/molssi-ai/e3nn-course/tree/' + escape(getCatalog().commit) + '" target="_blank" rel="noopener">' + escape(getCatalog().commit.slice(0, 8)) + '</a>（MIT License）。</p><pre>' + escape(getCatalog().plotlyLicense) + '</pre></details></section>';
 }
+
 function home(s) {
-  const resume=s.ctx.progress.last;
-  return '<header class="br-title"><p>MolSSI　/　e3nn</p><h1>等变图神经网络与机器学习势</h1><p class="br-intro">完整中英文课程 · 22 课。沿着对称性、张量积和等变卷积走到 SchNet、NequIP、Allegro 与 MACE 的实现。代码、运行输出、原图和练习与 Notebook 逐单元对应。</p></header>'+
-   '<div class="br-actionrow"><a class="br-primary" href="'+url('intro')+'">阅读课程导言 →</a>'+(resume?'<a href="'+url(resume)+'">继续阅读 '+escape(resume)+'</a>':'<a href="'+url('01a')+'">从 01a 开始</a>')+'<a href="#/prep?view=handbook">查先修知识</a><button data-full-search>搜索</button></div>'+
-   '<div class="br-outline">'+parts.map(([part,list],i)=>'<section id="fb-part-'+i+'"><h2>'+part+'</h2><table><tbody>'+list.map(id=>'<tr><td>'+(/^\d/.test(id)?id:'')+'</td><td><a href="'+url(id)+'">'+escape(title(id))+'</a></td></tr>').join('')+'</tbody></table></section>').join('')+'</div>'+
-   '<p>上游课程总览中列出的 ASE 分子动力学课属于规划章节。</p>'+resources();
+  const resume = s.ctx.progress.last;
+  return '<header class="br-title"><p>MolSSI　/　e3nn 双语精校教材</p><h1>' + tr('等变图神经网络与机器学习原子间势', 'Equivariant Graph Neural Networks & ML Interatomic Potentials') + '</h1><p class="br-intro">' +
+    tr('完整中英文对照课程（22 课正文 + 7 篇指南 + 章节精读导览与交互算例）。从三维欧氏对称性、球谐函数与 Clebsch–Gordan 张量积出发，逐步完成 SchNet、DimeNet++、NequIP、Allegro 与 MACE 的数学推导、代码实现与误差核验。',
+       'Complete bilingual edition (22 notebook lessons + 7 companion guides). Follow Euclidean symmetry, spherical harmonics, and Clebsch–Gordan tensor products step by step into working implementations of SchNet, DimeNet++, NequIP, Allegro, and MACE.') +
+    '</p></header>' +
+    '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
+    (resume ? '<a href="' + url(resume) + '">' + tr('继续阅读 ', 'Resume ') + escape(resume) + '</a>' : '<a href="' + url('01a') + '">' + tr('从 01a 开始学习', 'Start at Lesson 01a') + '</a>') +
+    '<a href="#/prep?view=handbook">' + tr('36 课数理先修手册', '36-Lesson Foundations') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
+    '<div class="br-outline">' + parts.map(([part, list], i) => '<section id="fb-part-' + i + '" data-sect="part-' + i + '"><h2>' + escape(part[lang]) + '</h2><table><tbody>' + list.map(id => {
+      const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
+      return '<tr><td>' + (/^\d/.test(id) ? id : '·') + '</td><td><a href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
+    }).join('') + '</tbody></table></section>').join('') + '</div>' +
+    '<p class="fb-note-muted">' + tr('注：课程总览中标有“上游规划”的章节（10c、11、12b）对应上游仓库后续计划条目；你可在本站毕业实验与方法实验室中直接体验多原子能量与保守力联合训练。', 'Note: Upstream planned chapters (10c, 11, 12b) are marked in the curriculum; hands-on force-matching training is available directly in the Capstone & Methods Lab.') + '</p>' +
+    resources();
 }
+
 function tools(s) {
-  const b=(attr,on,text)=>'<button type="button" '+attr+' aria-pressed="'+on+'">'+text+'</button>';
-  return '<div class="fb-controls"><span class="fb-switch" aria-label="正文语言">'+b('data-lang="zh"',lang==='zh','中文')+b('data-lang="en"',lang==='en','English')+'</span>'+
-    (meta(s.id)?.kind==='lesson'?'<label>输出 <select aria-label="运行结果来源" data-full-origin><option value="upstream"'+(origin==='upstream'||s.id==='12a'?' selected':'')+'>上游保存结果</option><option value="local"'+(origin==='local'&&s.id!=='12a'?' selected':'')+(s.id==='12a'?' disabled':'')+'>本地复算结果</option></select></label>':'')+'</div>';
+  const b = (attr, on, text) => '<button type="button" ' + attr + ' aria-pressed="' + on + '">' + text + '</button>';
+  return '<div class="fb-controls"><span class="fb-switch" role="group" aria-label="' + tr('正文语言', 'Language') + '">' + b('data-lang="zh"', lang === 'zh', '中文') + b('data-lang="en"', lang === 'en', 'English') + '</span>' +
+    (meta(s.id)?.kind === 'lesson' ? '<label>' + tr('输出 ', 'Output ') + '<select aria-label="' + tr('运行结果来源', 'Output source') + '" data-full-origin><option value="upstream"' + (origin === 'upstream' || s.id === '12a' ? ' selected' : '') + '>' + tr('上游保存结果', 'Upstream stored') + '</option><option value="local"' + (origin === 'local' && s.id !== '12a' ? ' selected' : '') + (s.id === '12a' ? ' disabled' : '') + '>' + tr('本地复算结果', 'Local CPU re-run') + '</option></select></label>' : '') + '</div>';
 }
+
 function supplement(s) {
-  const g=s.ctx.guides[s.id];
-  if(!g)return '';
-  const links=['<a href="'+url(s.id)+'&amp;edition=guide">中文精读与补充练习</a>',...g.prior.map(p=>'<a href="#/prep?lesson='+p+'">先修 '+p+'</a>')];
-  if(labByLesson[s.id])links.push('<a href="#/'+labByLesson[s.id]+'">对应的 MLIP 实验 →</a>');
-  return '<p class="fb-related">'+links.join(' · ')+'</p>';
+  const g = s.ctx.guides[s.id];
+  if (!g) return '';
+  const links = g.prior.map(p => '<a href="#/prep?lesson=' + p + '">' + tr('先修 ', 'Prep ') + p + '</a>');
+  if (labByLesson[s.id]) links.push('<a href="#/' + labByLesson[s.id] + '">' + tr('对应的 MLIP 方法实验 →', 'Open Matching MLIP Lab →') + '</a>');
+  return '<p class="fb-related">' + links.join(' · ') + '</p>';
 }
+
 function footer(s) {
-  const next=ids[ids.indexOf(s.id)+1];
-  return '<div class="br-actionrow">'+(/^\d/.test(s.id)?'<button data-full-read aria-pressed="'+s.ctx.progress.done.includes(s.id)+'">'+(s.ctx.progress.done.includes(s.id)?'✓ 已读':'标为已读')+'</button>':'')+
-    (next?'<a href="'+url(next)+'">下一篇 · '+escape(title(next))+' →</a>':'<a href="#/prep">返回全书目录</a>')+'</div>'+supplement(s);
+  const next = ids[ids.indexOf(s.id) + 1];
+  const isDone = s.ctx.progress.done.includes(s.id);
+  return guideTransferCard(s) +
+    '<div class="br-actionrow">' + (/^\d/.test(s.id) ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
+    (next ? '<a href="' + url(next) + '">' + tr('下一篇 · ', 'Next · ') + escape(navTitle(s, next)) + ' →</a>' : '<a href="#/prep">' + tr('返回全书目录', 'Back to Course Home') + '</a>') + '</div>' + supplement(s);
 }
+
+function mountWidgets(s) {
+  for (const exp of s.root.querySelectorAll('[data-experiment]')) {
+    mountExample(exp, exp.dataset.experiment);
+  }
+}
+
 function showChapter(s) {
   clearPlots(s);
-  const article=s.root.querySelector('.br-article');
-  article.innerHTML='<div class="fb-byline">'+escape(s.id)+'　/　MolSSI'+(s.id==='12a'?' · CUDA 数值采用上游保存结果':'')+'</div>'+
-    (s.data.cells.some(c=>c.kind==='markdown'&&/<h1[\s>]/.test(c.html[lang]))?'':'<h1>'+escape(title(s.id))+'</h1>')+
-    s.data.cells.map(c=>cellHtml(s,c)).join('')+footer(s);
-  const right=s.root.querySelector('.br-right'),compact=s.root.querySelector('.br-localtoc nav');
-  if(right)right.innerHTML='<p>本页内容</p>'+toc(s);
-  if(compact)compact.innerHTML=toc(s);
-  // A cell+equation number remains unambiguous even when the Chinese and
-  // English editions contain different supplemental headings.
-  for(const cell of article.querySelectorAll('[data-cell]')){
-    cell.querySelectorAll('.book-equation').forEach((el,i)=>{
-      const key=cell.dataset.cell+'.eq-'+(i+1);el.dataset.fragment=key;
-      const a=document.createElement('a');a.className='br-eq-number';a.href=url(s.id,key);
-      a.textContent='§';a.setAttribute('aria-label','公式 '+cell.dataset.cell+'.'+(i+1)+' 的链接');el.append(a);
-    });
+  const article = s.root.querySelector('.br-article');
+  if (s.id === 'capstone') {
+    article.innerHTML = capstoneHtml(s);
+    mountWidgets(s);
+  } else {
+    article.innerHTML = '<div class="fb-byline">' + escape(s.id) + '　/　MolSSI e3nn' + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
+      (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
+      guideFocusCard(s) +
+      s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
+    mountWidgets(s);
+    for (const cell of article.querySelectorAll('[data-cell]')) {
+      cell.querySelectorAll('.book-equation').forEach((el, i) => {
+        const key = cell.dataset.cell + '.eq-' + (i + 1);
+        el.dataset.fragment = key;
+        const a = document.createElement('a');
+        a.className = 'br-eq-number';
+        a.href = url(s.id, key);
+        a.textContent = '§';
+        a.setAttribute('aria-label', tr('公式 ', 'Equation ') + cell.dataset.cell + '.' + (i + 1));
+        el.append(a);
+      });
+    }
+    attachPlots(s);
   }
-  attachPlots(s);
+  const right = s.root.querySelector('.br-right'), compact = s.root.querySelector('.br-localtoc nav');
+  const outline = toc(s);
+  if (right) right.innerHTML = '<p>' + tr('本页内容', 'On this page') + '</p>' + outline;
+  if (compact) compact.innerHTML = outline;
 }
+
 function shell(s) {
-  const outline=s.id?toc(s):'';
-  s.root.innerHTML='<div class="br-layout'+(s.ctx.progress.collapsed?' br-collapsed':'')+'" data-full-book><aside class="br-left" aria-label="全书目录">'+menu(s)+'</aside>'+
-    '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="展开或收起全书目录">☰ 目录</button><a href="#/prep">基础自学</a>'+tools(s)+'<button type="button" data-full-search>搜索</button></div>'+
-    (outline?'<details class="br-localtoc"><summary>本页小节</summary><nav>'+outline+'</nav></details>':'')+
-    '<article class="br-article fb-article">'+(s.id?'<p role="status">正在打开课程…</p>':home(s))+'</article></div>'+
-    '<aside class="br-right" aria-label="页内目录">'+(s.id?'<p>本页内容</p>'+outline:'<p>课程资料</p><a href="'+url('setup')+'">环境与运行</a><a href="'+url('curriculum')+'">课程总览</a><a href="TEACHING-ML10.html">教师建议</a>')+'</aside></div>'+
-    '<dialog class="br-search"><div><label>搜索中英文全文、公式、代码或单元 ID<input type="search" placeholder="例如 chirality、0812677b、index_add"/></label><button type="button" data-close-search>关闭</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
-  s.root.dataset.readerId='original:'+s.id;
+  const outline = s.id ? toc(s) : '';
+  s.root.innerHTML = '<div class="br-layout' + (s.ctx.progress.collapsed ? ' br-collapsed' : '') + '" data-full-book><aside class="br-left" aria-label="' + tr('全书目录', 'Course table of contents') + '">' + menu(s) + '</aside>' +
+    '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('先修手册', 'Foundations') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
+    (s.id ? '<details class="br-localtoc"><summary>' + tr('本页小节', 'On this page') + '</summary><nav>' + outline + '</nav></details>' : '') +
+    '<article class="br-article fb-article">' + (s.id ? (s.id === 'capstone' ? '' : '<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
+    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('36 课先修手册', '36-Lesson Foundations') + '</a><a href="#/prep?view=teacher">' + tr('《ML-10》教师指南', 'ML-10 Teacher Guide') + '</a>') + '</aside></div>' +
+    '<dialog class="br-search"><div><label>' + tr('搜索中英文全文、公式、代码或单元 ID', 'Search bilingual text, equations, code, or cell ID') + '<input type="search" placeholder="' + tr('例如 chirality、0812677b、index_add、球谐', 'e.g. chirality, 0812677b, index_add') + '"/></label><button type="button" data-close-search>' + tr('关闭', 'Close') + '</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
+  s.root.dataset.readerId = 'original:' + s.id;
   updateNav(s);
 }
-function updateNav(s){
-  const layout=s.root.querySelector('[data-full-book]');
-  layout.querySelector('[data-full-nav]').setAttribute('aria-expanded',String(matchMedia('(max-width:1000px)').matches?layout.classList.contains('br-open'):!layout.classList.contains('br-collapsed')));
+
+function updateNav(s) {
+  const layout = s.root.querySelector('[data-full-book]');
+  if (!layout) return;
+  layout.querySelector('[data-full-nav]')?.setAttribute('aria-expanded', String(matchMedia('(max-width:1000px)').matches ? layout.classList.contains('br-open') : !layout.classList.contains('br-collapsed')));
 }
-function findAnchor(s,key) {
-  if(!key)return null;
-  return [...s.root.querySelectorAll('[data-cell],[data-fragment],.br-article [id]')].find(n=>n.dataset.cell===key||n.dataset.fragment===key||n.id===key);
+
+function findAnchor(s, key) {
+  if (!key) return null;
+  if (key === 'focus') {
+    const det = s.root.querySelector('.fb-guide-card');
+    if (det) det.open = true;
+    return det;
+  }
+  const target=[...s.root.querySelectorAll('[data-cell],[data-fragment],[data-sect],.br-article [id]')].find(n =>
+    n.dataset.cell === key || n.dataset.fragment === key || n.dataset.sect === key || n.id === key || n.id === 'fb-' + key
+  );
+  if(target?.matches('details'))target.open=true;
+  return target;
 }
-function position(s,key,offset) {
-  const el=findAnchor(s,key);
-  if(!el)return;
-  const align=()=>{
-    if(active!==s||!el.isConnected||s.root.hidden)return;
-    if(offset==null){el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'start',behavior:'instant'});}
-    else window.scrollBy({top:el.getBoundingClientRect().top-offset,behavior:'instant'});
+
+function position(s, key, offset) {
+  const el = findAnchor(s, key);
+  if (!el) return;
+  const align = () => {
+    if (active !== s || !el.isConnected || s.root.hidden) return;
+    if (offset == null) {
+      el.tabIndex = -1;
+      el.focus({preventScroll: true});
+      el.scrollIntoView({block: 'start', behavior: 'instant'});
+    } else {
+      window.scrollBy({top: el.getBoundingClientRect().top - offset, behavior: 'instant'});
+    }
   };
   align();
-  const y=window.scrollY, expectedHash=location.hash;
-  requestAnimationFrame(()=>{if(location.hash===expectedHash&&Math.abs(window.scrollY-y)<2)align();});
+  const y = window.scrollY, expectedHash = location.hash;
+  requestAnimationFrame(() => { if (location.hash === expectedHash && Math.abs(window.scrollY - y) < 2) align(); });
 }
+
 function bookmark(s) {
-  const top=(s.root.querySelector('.fb-bar')?.getBoundingClientRect().bottom||0)+8;
-  const cells=[...s.root.querySelectorAll('[data-cell]')];
-  const nearTop=cells.find(e=>{const y=e.getBoundingClientRect().top;return y>=top-6&&y<=top+85;});
-  const cell=nearTop||cells.find(e=>e.getBoundingClientRect().bottom>top);
-  return cell?{id:cell.dataset.cell,offset:cell.getBoundingClientRect().top}:null;
+  const top = (s.root.querySelector('.fb-bar')?.getBoundingClientRect().bottom || 0) + 8;
+  const cells = [...s.root.querySelectorAll('[data-cell]')];
+  const nearTop = cells.find(e => { const y = e.getBoundingClientRect().top; return y >= top - 6 && y <= top + 85; });
+  const cell = nearTop || cells.find(e => e.getBoundingClientRect().bottom > top);
+  return cell ? {id: cell.dataset.cell, offset: cell.getBoundingClientRect().top} : null;
 }
-function switchPreference(s,key,value) {
-  const old=bookmark(s);
-  if(key==='language')lang=value;else origin=value;
-  store(key,value);
-  const bar=s.root.querySelector('.fb-controls');
-  bar.outerHTML=tools(s);
-  s.root.querySelector('.br-left').innerHTML=menu(s);
-  if(s.id){
-    if(s.data)showChapter(s);
-    document.title=title(s.id)+' · MLIP 方法实验室';
-  }else s.root.querySelector('.br-article').innerHTML=home(s);
-  if(old)position(s,old.id,old.offset);
-  const selector=key==='language'?'[data-lang="'+value+'"]':'[data-full-origin]';
-  s.root.querySelector(selector)?.focus({preventScroll:true});
+
+function switchPreference(s, key, value) {
+  const old = bookmark(s);
+  if (key === 'language') lang = value; else origin = value;
+  store(key, value);
+  shell(s);
+  events(s);
+  if (s.id) {
+    if (s.id === 'capstone' || s.data) showChapter(s);
+    document.title = navTitle(s, s.id) + ' · MLIP 方法实验室';
+  }
+  if (old) position(s, old.id, old.offset);
+  const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
+  s.root.querySelector(selector)?.focus({preventScroll: true});
 }
-function clearPlots(s) {
-  s.figObserver?.disconnect();s.figResize?.disconnect();
-  for(const el of s.plotElements||[])if(window.Plotly&&el._fullLayout)window.Plotly.purge(el);
-  s.plotElements=[];s.figures=[];
+
+function isDarkTheme() {
+  return document.documentElement.dataset.theme === 'dark';
 }
-function attachPlots(s) {
-  s.plotElements=[...s.root.querySelectorAll('[data-figure]')];
-  if(!s.plotElements.length)return;
-  const create=async (el,selected='all')=>{
-    const revision=el.plotRevision=(el.plotRevision||0)+1;
-    try{
-      const lib=await loadPlotly();
-      if(active!==s||!el.isConnected||el.plotRevision!==revision)return;
-      const original=s.figures[Number(el.dataset.figure)];
-      const figure=structuredClone(original), layout={...figure.layout,autosize:true};
-      delete layout.width;delete layout.height;
-      if(selected!=='all'){
-        figure.data=figure.data.filter(t=>(t.scene||'scene')===selected).map(t=>({...t,scene:'scene'}));
-        const scene=layout[selected];
-        for(const k of Object.keys(layout))if(/^scene\d*$/.test(k))delete layout[k];
-        layout.scene={...scene,domain:{x:[0,1],y:[0,1]}};
-        layout.annotations=[];layout.title=undefined;
+
+function applyPlotlyTheme(layout, dark) {
+  const fg = dark ? '#dbe7f5' : '#243242';
+  const bg = dark ? '#101926' : '#ffffff';
+  const grid = dark ? '#2a3a50' : '#dfe6ee';
+  const axisBg = dark ? '#142030' : '#f7f9fc';
+  layout.paper_bgcolor = bg;
+  layout.plot_bgcolor = bg;
+  layout.font = {...(layout.font || {}), color: fg};
+  if (Array.isArray(layout.annotations)) {
+    layout.annotations = layout.annotations.map(a => ({...a, font: {...(a.font || {}), color: fg}}));
+  }
+  for (const key of Object.keys(layout)) {
+    if (/^scene\d*$/.test(key) && layout[key] && typeof layout[key] === 'object') {
+      const sc = {...layout[key], bgcolor: bg};
+      for (const ax of ['xaxis', 'yaxis', 'zaxis']) {
+        sc[ax] = {
+          ...(sc[ax] || {}),
+          color: fg,
+          gridcolor: grid,
+          zerolinecolor: grid,
+          backgroundcolor: axisBg
+        };
       }
-      if(el._fullLayout)lib.purge(el);
+      layout[key] = sc;
+    }
+  }
+  return layout;
+}
+
+function clearPlots(s) {
+  s.figObserver?.disconnect();
+  s.figResize?.disconnect();
+  themeObserver?.disconnect();
+  themeObserver = null;
+  for (const el of s.plotElements || []) if (window.Plotly && el._fullLayout) window.Plotly.purge(el);
+  s.plotElements = [];
+  s.figures = [];
+}
+
+function attachPlots(s) {
+  s.plotElements = [...s.root.querySelectorAll('[data-figure]')];
+  if (!s.plotElements.length) return;
+  const create = async (el, selected = el.dataset.selectedScene || 'all') => {
+    el.dataset.selectedScene = selected;
+    const revision = el.plotRevision = (el.plotRevision || 0) + 1;
+    try {
+      const lib = await loadPlotly();
+      if (active !== s || !el.isConnected || el.plotRevision !== revision) return;
+      const original = s.figures[Number(el.dataset.figure)];
+      const figure = structuredClone(original), layout = {...figure.layout, autosize: true};
+      delete layout.width;
+      delete layout.height;
+      if (selected !== 'all') {
+        figure.data = figure.data.filter(t => (t.scene || 'scene') === selected).map(t => ({...t, scene: 'scene'}));
+        const scene = layout[selected];
+        for (const k of Object.keys(layout)) if (/^scene\d*$/.test(k)) delete layout[k];
+        layout.scene = {...scene, domain: {x: [0, 1], y: [0, 1]}};
+        layout.annotations = [];
+        layout.title = undefined;
+      }
+      applyPlotlyTheme(layout, isDarkTheme());
+      if (el._fullLayout) lib.purge(el);
       el.replaceChildren();
-      await lib.newPlot(el,figure.data,layout,{responsive:true,displaylogo:false,scrollZoom:false,showLink:false,plotGlPixelRatio:1});
-      if(active!==s||!el.isConnected){lib.purge(el);return;}
-      if(figure.frames?.length)await lib.addFrames(el,figure.frames);
+      await lib.newPlot(el, figure.data, layout, {responsive: true, displaylogo: false, scrollZoom: false, showLink: false, plotGlPixelRatio: 1});
+      if (active !== s || !el.isConnected) { lib.purge(el); return; }
+      if (figure.frames?.length) await lib.addFrames(el, figure.frames);
       s.figResize.observe(el);
-    }catch(err){if(el.isConnected)el.textContent='三维图加载失败：'+err.message+'。可下载本课 Notebook 查看原始数据。';}
+    } catch (err) {
+      if (el.isConnected) el.textContent = tr('三维图加载失败：', 'Failed to load 3D plot: ') + err.message;
+    }
   };
-  s.renderPlot=create;
-  s.figResize=new ResizeObserver(entries=>{for(const e of entries)if(e.target.isConnected&&e.target._fullLayout)window.Plotly?.Plots.resize(e.target);});
-  s.figObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){s.figObserver.unobserve(entry.target);void create(entry.target);}},{rootMargin:'240px'});
-  s.plotElements.forEach(el=>s.figObserver.observe(el));
+  s.renderPlot = create;
+  s.figResize = new ResizeObserver(entries => {
+    for (const e of entries) if (e.target.isConnected && e.target._fullLayout) window.Plotly?.Plots.resize(e.target);
+  });
+  s.figObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      s.figObserver.unobserve(entry.target);
+      void create(entry.target);
+    }
+  }, {rootMargin: '240px'});
+  s.plotElements.forEach(el => s.figObserver.observe(el));
+
+  themeObserver = new MutationObserver(() => {
+    if (active !== s) return;
+    for (const el of s.plotElements) {
+      if (!el.isConnected || !el._fullLayout) continue;
+      const sceneKeys=Object.keys(el._fullLayout).filter(k=>/^scene\d*$/.test(k));
+      const layout=Object.fromEntries(sceneKeys.map(k=>[k,{}]));
+      applyPlotlyTheme(layout, isDarkTheme());
+      const patch={paper_bgcolor:layout.paper_bgcolor,plot_bgcolor:layout.plot_bgcolor,'font.color':layout.font.color};
+      for(const [i] of (el.layout.annotations||[]).entries())patch['annotations['+i+'].font.color']=layout.font.color;
+      for(const scene of sceneKeys){
+        patch[scene+'.bgcolor']=layout[scene].bgcolor;
+        for(const axis of ['xaxis','yaxis','zaxis'])for(const [prop,value] of Object.entries(layout[scene][axis]))patch[scene+'.'+axis+'.'+prop]=value;
+      }
+      // Update presentation properties only: camera, selected subplot and
+      // trace colours are part of a student's ongoing experiment.
+      void window.Plotly.relayout(el,patch).catch(()=>{});
+    }
+  });
+  themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 }
-function downloadAsset(i) {
-  const d=getCatalog().downloads[i], block=document.getElementById('fb-download-'+i);
-  if(!d||!block)return;
-  const file=d.path.split('/').at(-1), objectURL=URL.createObjectURL(new Blob([bytes(block.textContent)],{type:'application/zip'}));
-  const a=document.createElement('a');a.href=objectURL;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectURL),20000);
-}
+
 async function copyCode(b) {
-  const code=b.closest('.br-codeblock').querySelector('code');
-  try{await navigator.clipboard.writeText(code.textContent);b.textContent='已复制';}
-  catch{const r=document.createRange();r.selectNodeContents(code);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='已选中';}
+  const code = b.closest('.br-codeblock').querySelector('code');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    b.textContent = tr('已复制', 'Copied');
+  } catch {
+    const r = document.createRange();
+    r.selectNodeContents(code);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    b.textContent = tr('已选中', 'Selected');
+  }
 }
-const normalize=value=>String(value).normalize('NFKC').toLowerCase().replace(/[\s_\\{}^]/g,'').replace(/ℓ|ell/g,'l');
+
+const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[\s_\\{}^]/g, '').replace(/ℓ|ell/g, 'l');
+
 export function openOriginalSearch() {
-  const s=active;if(!s)return;
-  const dlg=s.root.querySelector('.br-search');if(!dlg||dlg.open)return;
-  const restore=document.activeElement, input=dlg.querySelector('input'), results=dlg.querySelector('nav');
-  let change=0;
-  const update=async()=>{
-    const rev=++change, query=input.value.trim(), q=normalize(query);
-    if(!q){results.innerHTML='<p>输入术语、源代码或单元格 ID，可直接定位到原课相应位置。</p>';return;}
-    results.textContent='正在检索…';
-    try{
-      searchPromise??=inflate('search').then(JSON.parse).then(rows=>rows.map(r=>({...r,nt:normalize(r.title),nb:normalize(r.body)})));
-      const rows=await searchPromise;if(change!==rev||active!==s||!dlg.open)return;
-      const matches=rows.map(r=>[r,r.cell===query?9:r.id===query?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0]).filter(v=>v[1]).sort((a,b)=>b[1]-a[1]);
-      results.innerHTML='<p>'+matches.length+' 个单元匹配'+(matches.length>24?'，显示前 24 个':'')+'</p>'+
-        matches.slice(0,24).map(([r])=>{const p=r.body.toLowerCase().indexOf(query.toLowerCase()),start=Math.max(0,p-25);return '<a href="'+url(r.id,r.cell)+'"><small>'+escape(r.id)+'</small><strong>'+escape(r.title)+'</strong><span>'+escape(r.cell)+' · '+escape(r.body.slice(start,start+100))+'</span></a>';}).join('')+'<a href="#/prep?view=lookup&amp;q='+encodeURIComponent(query)+'">在术语与 PPT 反查中搜索 →</a>';
-    }catch(err){results.textContent=err.message;}
+  const s = active;
+  if (!s) return;
+  const dlg = s.root.querySelector('.br-search');
+  if (!dlg || dlg.open) return;
+  const restore = document.activeElement, input = dlg.querySelector('input'), results = dlg.querySelector('nav');
+  let change = 0;
+  const update = async () => {
+    const rev = ++change, query = input.value.trim(), q = normalize(query);
+    if (!q) {
+      results.innerHTML = '<p>' + tr('输入中英文术语、LaTeX 符号、Python 代码或单元 ID，直接定位到相应章节位置。', 'Type a term, equation symbol, Python identifier, or cell ID to jump directly.') + '</p>';
+      return;
+    }
+    results.textContent = tr('正在检索…', 'Searching…');
+    try {
+      searchPromise ??= inflate('search').then(JSON.parse).then(rows => rows.map(r => ({...r, nt: normalize(r.title + ' ' + r.titleEn), nb: normalize(r.body)})));
+      const rows = await searchPromise;
+      if (change !== rev || active !== s || !dlg.open) return;
+      const matches = rows.map(r => [r, r.cell === query ? 9 : r.id === query ? 7 : r.nt.includes(q) ? 5 : r.nb.includes(q) ? 2 : 0]).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
+      results.innerHTML = '<p>' + matches.length + tr(' 个单元匹配', ' matching cells') + (matches.length > 24 ? tr('，显示前 24 个', ', showing top 24') : '') + '</p>' +
+        matches.slice(0, 24).map(([r]) => {
+          const p = r.body.toLowerCase().indexOf(query.toLowerCase()), start = Math.max(0, p - 25);
+          return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(r.id) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.cell) + ' · ' + escape(r.body.slice(start, start + 100)) + '</span></a>';
+        }).join('') + '<a href="#/prep?view=lookup&amp;q=' + encodeURIComponent(query) + '">' + tr('在先修术语与 PPT 页码索引中查找 →', 'Search in Glossary & Slide Index →') + '</a>';
+    } catch (err) {
+      results.textContent = err.message;
+    }
   };
-  input.value='';input.oninput=update;dlg.showModal();input.focus();update();
-  dlg.onclick=e=>{if(e.target===dlg||e.target.closest('a,[data-close-search]'))dlg.close();};
-  dlg.onclose=()=>{if(restore?.isConnected)restore.focus({preventScroll:true});};
+  input.value = '';
+  input.oninput = update;
+  dlg.showModal();
+  input.focus();
+  update();
+  dlg.onclick = e => { if (e.target === dlg || e.target.closest('a,[data-close-search]')) dlg.close(); };
+  dlg.onclose = () => { if (restore?.isConnected) restore.focus({preventScroll: true}); };
 }
+
 function events(s) {
-  s.root.onclick=e=>{
-    const download=e.target.closest('a[download]');
-    if(download){const index=getCatalog().downloads.findIndex(d=>d.path===download.getAttribute('href'));if(index>=0){e.preventDefault();downloadAsset(index);return;}}
-    const b=e.target.closest('button');
-    if(!b)return;
-    if(b.hasAttribute('data-full-nav')){
-      const layout=s.root.querySelector('[data-full-book]');
-      if(matchMedia('(max-width:1000px)').matches)layout.classList.toggle('br-open');
-      else{s.ctx.progress.collapsed=layout.classList.toggle('br-collapsed');s.ctx.save();}
+  s.root.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-full-nav')) {
+      const layout = s.root.querySelector('[data-full-book]');
+      if (matchMedia('(max-width:1000px)').matches) layout.classList.toggle('br-open');
+      else { s.ctx.progress.collapsed = layout.classList.toggle('br-collapsed'); s.ctx.save(); }
       updateNav(s);
-    }else if(b.hasAttribute('data-lang'))switchPreference(s,'language',b.dataset.lang);
-    else if(b.hasAttribute('data-full-search'))openOriginalSearch();
-    else if(b.hasAttribute('data-full-copy'))void copyCode(b);
-    else if(b.hasAttribute('data-full-download'))downloadAsset(+b.dataset.fullDownload);
-    else if(b.hasAttribute('data-full-read')){
-      const p=s.ctx.progress,was=p.done.includes(s.id);
-      p.done=was?p.done.filter(x=>x!==s.id):[...p.done,s.id];s.ctx.save();
-      b.setAttribute('aria-pressed',String(!was));b.textContent=was?'标为已读':'✓ 已读';
-      s.root.querySelector('.br-left').innerHTML=menu(s);
-    }else if(b.hasAttribute('data-reset-plot')){
-      const div=s.root.querySelector('[data-figure="'+Number(b.dataset.resetPlot)+'"]');
-      if(!div?._fullLayout)return;
-      const layout=s.figures[+b.dataset.resetPlot].layout||{}, reset={};
-      for(const scene of Object.keys(div._fullLayout).filter(key=>/^scene\d*$/.test(key)))reset[scene+'.camera']=layout[scene]?.camera||{eye:{x:1.25,y:1.25,z:1.25},up:{x:0,y:0,z:1},center:{x:0,y:0,z:0}};
-      window.Plotly.relayout(div,reset);
+    } else if (b.hasAttribute('data-lang')) switchPreference(s, 'language', b.dataset.lang);
+    else if (b.hasAttribute('data-full-search')) openOriginalSearch();
+    else if (b.hasAttribute('data-full-copy')) void copyCode(b);
+    else if (b.hasAttribute('data-full-read')) {
+      const p = s.ctx.progress, was = p.done.includes(s.id);
+      p.done = was ? p.done.filter(x => x !== s.id) : [...p.done, s.id];
+      s.ctx.save();
+      b.setAttribute('aria-pressed', String(!was));
+      b.textContent = was ? tr('标为已读', 'Mark as read') : tr('✓ 已读', '✓ Read');
+      s.root.querySelector('.br-left').innerHTML = menu(s);
+    } else if (b.hasAttribute('data-reset-plot')) {
+      const div = s.root.querySelector('[data-figure="' + Number(b.dataset.resetPlot) + '"]');
+      if (!div?._fullLayout) return;
+      const layout = s.figures[+b.dataset.resetPlot].layout || {}, reset = {};
+      for (const scene of Object.keys(div._fullLayout).filter(key => /^scene\d*$/.test(key))) {
+        reset[scene + '.camera'] = layout[scene]?.camera || {eye: {x: 1.25, y: 1.25, z: 1.25}, up: {x: 0, y: 0, z: 1}, center: {x: 0, y: 0, z: 0}};
+      }
+      window.Plotly.relayout(div, reset);
     }
   };
-  s.root.onchange=e=>{
-    if(e.target.matches('[data-full-origin]'))switchPreference(s,'origin',e.target.value);
-    if(e.target.matches('[data-scene-select]')){
-      const el=s.plotElements[Number(e.target.dataset.sceneSelect)];s.figObserver.unobserve(el);
-      void s.renderPlot(el,e.target.value);
+  s.root.onchange = e => {
+    if (e.target.matches('[data-full-origin]')) switchPreference(s, 'origin', e.target.value);
+    if (e.target.matches('[data-scene-select]')) {
+      const el = s.plotElements[Number(e.target.dataset.sceneSelect)];
+      s.figObserver.unobserve(el);
+      void s.renderPlot(el, e.target.value);
     }
   };
 }
-export function disposeFullBook() {
-  if(!active)return;
+
+export function disposeFullBook(evict=true) {
+  if(evict){chapterCache.clear();searchPromise=null;}
+  if (!active) return;
   clearPlots(active);
-  if(active.root.dataset.readerId?.startsWith('original:')){active.root.onclick=null;active.root.onchange=null;}
-  active=null;
+  const dlg = active.root.querySelector?.('.br-search');
+  if (dlg?.open) dlg.close();
+  if (active.root.dataset.readerId?.startsWith('original:')) {
+    active.root.onclick = null;
+    active.root.onchange = null;
+    active.root.replaceChildren();
+    delete active.root.dataset.readerId;
+  }
+  active = null;
 }
-export async function renderFullBook(root,params,ctx) {
-  const id=params.get('chapter')||'', key=params.get('cell');
-  if(active?.id===id&&root.dataset.readerId==='original:'+id&&root.querySelector('[data-full-book]')){
-    active.anchor=key;
-    if(key&&active.data)position(active,key);
+
+export async function renderFullBook(root, params, ctx) {
+  const rawId = params.get('chapter') || '';
+  const id = ids.includes(rawId) ? rawId : '';
+  const legacy=params.get('section');
+  const match=legacy?.match(/^eq-([1-9]\d*)$/);
+  const key = params.get('cell') || (match && legacyEquations[id]?.[Number(match[1])-1]) || legacy || (params.get('edition') === 'guide' && id ? 'focus' : '');
+  const openGuide = params.get('edition') === 'guide' || params.get('section') === 'focus';
+
+  if (active?.id === id && root.dataset.readerId === 'original:' + id && root.querySelector('[data-full-book]')) {
+    active.anchor = key;
+    if (openGuide) {
+      const det = root.querySelector('.fb-guide-card');
+      if (det) det.open = true;
+    }
+    const localToc = root.querySelector('.br-localtoc');
+    if (localToc) localToc.open = false;
+    if (key && (id === 'capstone' || !id || active.data)) position(active, key);
     return;
   }
-  disposeFullBook();
-  const s={root,id,ctx,anchor:key,figures:[]};active=s;
-  if(/^\d/.test(id)){ctx.progress.last=id;ctx.save();}
-  document.title=(id?title(id):'MolSSI 完整课程')+' · MLIP 方法实验室';
-  shell(s);events(s);
-  if(!id)return;
-  try{
-    const data=await readChapter(id);
-    if(active!==s||root.dataset.readerId!=='original:'+id)return;
-    s.data=data;showChapter(s);position(s,s.anchor);
-  }catch(error){if(active===s&&root.querySelector('.br-article'))root.querySelector('.br-article').textContent='无法读取课程：'+error.message;}
+
+  disposeFullBook(false);
+  const s = {root, id, ctx, anchor: key, openGuide, figures: []};
+  active = s;
+  if (/^\d/.test(id) || id === 'capstone') { ctx.progress.last = id; ctx.save(); }
+  document.title = (id ? navTitle(s, id) : tr('e3nn 双语课程', 'MolSSI e3nn Course')) + ' · MLIP 方法实验室';
+  shell(s);
+  events(s);
+  if (!id) {
+    if (key) position(s, key);
+    return;
+  }
+  if (id === 'capstone') {
+    showChapter(s);
+    if (key) position(s, key);
+    return;
+  }
+  try {
+    const data = await readChapter(id);
+    if (active !== s || root.dataset.readerId !== 'original:' + id) return;
+    s.data = data;
+    showChapter(s);
+    if (s.anchor) position(s, s.anchor);
+  } catch (error) {
+    if (active === s && root.querySelector('.br-article')) {
+      root.querySelector('.br-article').textContent = tr('无法读取课程章节：', 'Unable to load chapter: ') + error.message;
+    }
+  }
 }

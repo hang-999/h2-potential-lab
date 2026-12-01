@@ -33,3 +33,7 @@
 
 
 .prep-route .sidebar,.prep-route #toggle-nav{display:none}.prep-route .shell{grid-template-columns:minmax(0,1fr)}
+
+.fc-graphic{background:var(--panel);color:var(--ink)}
+[data-theme=dark] .fc-graphic{--fc-c-167568:#79d4bc;--fc-c-177880:#7cdbce;--fc-c-687783:#b5c4cc;--fc-c-f8fafc:#172731;--fc-c-f7faf9:#172731;--fc-c-253a51:#e3edf5;--fc-c-243e48:#e3edf5;--fc-c-2563ad:#83bdfa;--fc-c-af5122:#ffad7a;--fc-c-7a4da3:#d9b3f6;--fc-c-bc5918:#ffb382;--fc-c-5a59b4:#b8b6ff;--fc-c-237c91:#78d4e3;--fc-c-c66a27:#ffb07d;--fc-c-8b59a3:#d7a8eb;--fc-c-cee4f9:#294860;--fc-c-e8eef2:#263c4a;--fc-c-b5e2da:#32554e;--fc-c-e5ebee:#283e4a;--fc-c-e4eff7:#2a4659;--fc-c-edf0f3:#293e49;--fc-c-d7e0e8:#425868;--fc-c-c3ccce:#566d75}
+.fc-choices button[data-correct=false]{border:2px solid #a64030}.fc-choices button[data-correct=true]{border:2px solid var(--green)}[data-theme=dark] .fc-choices button[data-correct=false]{border-color:#ffa599}.fc-cg{width:100%;border-collapse:collapse}.fc-cg td,.fc-cg th{border-bottom:1px solid var(--line);padding:.24em .5em;text-align:left}.fc-hit dd{margin:.2em 0 1em}.fc-hit dt{font-weight:650}.fc-hit{scroll-margin-block-start:6rem}.fc-graphic svg{min-width:0}

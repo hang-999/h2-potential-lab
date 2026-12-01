@@ -16,13 +16,6 @@ function chineseEdition(html, title) {
     .replace('Source &amp; license ↗', '源码与许可 ↗');
 }
 
-const pairFolder = 'pair/fill-in-the-blank/';
-const pairEnglish = read(pairFolder + 'index.html');
-const pairChinese = chineseEdition(pairEnglish, '语言模型学到了什么？')
-  .replace(/<h1 class='headline'>[\s\S]+?(?=<link rel="stylesheet" href="style\.css">)/,
-    () => read('../reading-src/pair-zh.html') + '\n');
-write(pairFolder + 'zh.html', pairChinese);
-
 // Preserve the published graph components, element IDs, and citation markup.
 // A translation line corresponds to one prose block of the English edition.
 const gnnEnglish = read('gnn/index.html');

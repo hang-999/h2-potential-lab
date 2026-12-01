@@ -35,6 +35,7 @@ const element = id => {
   return elements.get(id);
 };
 const requests = [];
+let workerCount=0,terminated=0;
 const context = vm.createContext({
   MLIP,
   MLIPShare:require('./sharing.js'),
@@ -52,7 +53,7 @@ const context = vm.createContext({
   matchMedia: () => ({matches: false}),
   Blob: class {},
   URL: {createObjectURL() {return 'blob:unit-test';}, revokeObjectURL() {}},
-  Worker: class {postMessage(message) {requests.push(copy(message));} terminate() {}},
+  Worker: class {constructor(){workerCount++;} postMessage(message) {requests.push(copy(message));} terminate() {terminated++;}},
   requestAnimationFrame() {return 1;},
   cancelAnimationFrame() {},
   setTimeout() {return 1;},
@@ -61,8 +62,9 @@ const context = vm.createContext({
 });
 const content = fs.readFileSync(path.join(__dirname, 'lessons.js'), 'utf8').replace(/^export /gm, '');
 let application = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
-assert.match(application, /makeMap\(\);bind\(\);navigate\(\);requestCompute\(true\);/, 'Keep the test bootstrap marker aligned with the application entrypoint.');
-application = application.replace('makeMap();bind();navigate();requestCompute(true);', '');
+const bootstrap=/^makeMap\(\);bind\(\);navigate\(\);[ \t]*$/m;
+assert.match(application,bootstrap,'Boot into the selected route; the course overview does not start an operator or renderer.');
+application = application.replace(bootstrap, '');
 vm.runInContext(content + '\n' + application + `
 globalThis.audit = {
   load(input, result, round = 1) {
@@ -71,10 +73,11 @@ globalThis.audit = {
     referencePinned = false; featureIndex = 0; featurePage = 0;
   },
   getFeatures, renderStage, renderChecks, renderScenes, setPosition, requestCompute, stageShared, receiveShared,
-  pending:()=>clone(pendingShare), restoreSourcesFocus,
+  pending:()=>clone(pendingShare), restoreSourcesFocus,disposeOperators,
   read: () => ({state: clone(state), snapshot: clone(snapshot), playing, position})
 };`, context, {filename: 'app-ui-contract.js'});
 const ui = context.audit;
+assert.equal(workerCount,0);
 
 const base = {
   chapter: 'symmetry', atoms: copy(MLIP.presets.water), center: 0, selected: 1,
@@ -142,6 +145,9 @@ ui.load({...base, version: 1}, initial);ui.requestCompute(true);
 const generation = requests.at(-1).state.version;
 ui.load({...base, version: 1}, initial);ui.requestCompute(true);
 assert(requests.at(-1).state.version > generation, 'imported config reuses an old worker generation');
+assert.equal(workerCount,1,'reuse the active operator worker');
+ui.disposeOperators();assert.equal(terminated,1);
+ui.requestCompute(true);assert.equal(workerCount,2,'recreate the worker when a chapter requests a new calculation');
 
 // A shared URL is a pending draft. Validation precedes pause/state changes.
 const share={schema:'mlip-experiment',version:1,chapter:'acsf',mode:'principle',config:{...copy(base),schema:'mlip-methods-config',version:1,chapter:'acsf'}};
@@ -160,5 +166,6 @@ const menu=element('more-nav'),summary=new Element('more-summary');menu.querySel
 let restored=null;summary.focus=()=>{restored='summary';};element('open-sources').focus=()=>{restored='trigger';};
 context.matchMedia=()=>({matches:false});menu.open=false;ui.restoreSourcesFocus();assert.equal(restored,'summary');
 menu.open=true;ui.restoreSourcesFocus();assert.equal(restored,'trigger');
-context.matchMedia=()=>({matches:true});menu.open=false;ui.restoreSourcesFocus();assert.equal(restored,'trigger');
-console.log('Dialog focus passed: narrow closed/open menu and desktop trigger restoration.');
+context.matchMedia=()=>({matches:true});menu.open=false;ui.restoreSourcesFocus();assert.equal(restored,'summary');
+menu.open=true;ui.restoreSourcesFocus();assert.equal(restored,'trigger');
+console.log('Dialog focus passed: visible control recovered at narrow and desktop widths.');

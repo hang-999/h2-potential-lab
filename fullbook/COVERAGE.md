@@ -1,6 +1,6 @@
 # MolSSI 完整课程逐课覆盖核对
 
-课程作者为 Mohammad Mostafanejad，发布机构为 The Molecular Sciences Software Institute。下表逐单元对照原始英文 Notebook、中文运行版和网站正文。代码逐字比对，图形按 PNG 数据或 Plotly 的数据、布局和帧对照，文本按来源比对。每个单元可使用“课号＋原始 cell ID”定位。
+课程作者为 Mohammad Mostafanejad，发布机构为 The Molecular Sciences Software Institute。下表逐单元对照原始英文 Notebook、中文运行版和网站正文。代码逐字比对，图形按 PNG 数据或 Plotly 的数据、布局和帧对照，文本按来源比对。每个单元可使用“课号＋原始 cell ID”定位。全部 460 个中文 Markdown 单元与 edition/lessons 的校订稿逐字核对；7 个随书页面及其引用的写作指南同时与中文下载包核对。逐单元核验原文的行间公式、练习示例代码行、引用链接及双语展开答案。
 
 | 原课 | 正文单元 | 完整代码 | 上游输出 | PNG | Plotly | 附解答练习 | 本地输出有差异的代码单元 |
 |---|---:|---:|---:|---:|---:|---:|---:|

@@ -23,4 +23,4 @@ npm test
 python tools/package_course.py _site --pages
 ```
 
-常规构建直接使用源码中随附的课程数据。运行 Python 打包命令需 Python 3.9 或更新版本。它生成可发布的静态站、完整源码 ZIP、离线教学 ZIP 及校验和，并把每个压缩条目与输入文件逐字节对照。仅需本地 ZIP 时可运行 `python tools/package_course.py dist`。站点面向学生的入口是 `index.html`；原有 Distill 与 PAIR 阅读馆的运行条件见[独立说明](reading-src/README.md)。
+常规构建直接使用源码中随附的课程数据。运行 Python 打包命令需 Python 3.9 或更新版本。它生成可发布的静态站、完整源码 ZIP、离线教学 ZIP 及校验和，并把每个压缩条目与输入文件逐字节对照。仅需本地 ZIP 时可运行 `python tools/package_course.py dist`。站点面向学生的入口是 `index.html`；Distill 阅读馆的运行条件见[独立说明](reading-src/README.md)。

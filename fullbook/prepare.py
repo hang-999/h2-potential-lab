@@ -15,6 +15,48 @@ COMMIT = "c7b8e1be1f62e6d6c2a272c1edb2024cad0fbcdf"
 ARCHIVE_HASH = "cc1fdf0ceeee9a66e8c42a2af1ea5bb08b4353ca184fb68181d3f1c8af9a398a"
 ORIGINAL = RES / "molssi-original-c7b8e1be.zip"
 CHINESE = RES / "molssi-zh-cpu.zip"
+EDITION = HERE / "edition"
+
+
+def edited_member(name, data):
+    """Apply the editable edition without changing code cells or saved outputs."""
+    if name.startswith("notebooks/") and name.endswith(".ipynb"):
+        key = Path(name).stem.split("_", 1)[0]
+        source = json.loads((EDITION / "lessons" / (key + ".json")).read_text(encoding="utf-8"))
+        notebook = json.loads(data)
+        cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "markdown"]
+        if set(source) != {cell["id"] for cell in cells}:
+            raise ValueError(f"{name}: edition and source cell IDs differ")
+        for cell in cells:
+            cell["source"] = source[cell["id"]].splitlines(keepends=True)
+        return json.dumps(notebook, ensure_ascii=False, indent=1).encode("utf-8") + b"\n"
+    path = EDITION / name
+    if (name.startswith("book/") and name.endswith(".md") or name == "STYLE_GUIDE.md") and path.is_file():
+        return path.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")
+    return data
+
+
+def write_chinese(members):
+    """Sort and atomically replace the portable archive after applying editorial sources."""
+    with tempfile.NamedTemporaryFile(dir=RES, prefix=".molssi-", suffix=".zip", delete=False) as tmp:
+        target = Path(tmp.name)
+    try:
+        with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=9) as dest:
+            for name, data in members:
+                entry = ZipInfo("molssi-zh-cpu/" + name, date_time=(2026, 1, 1, 0, 0, 0))
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                dest.writestr(entry, edited_member(name, data), compress_type=ZIP_DEFLATED, compresslevel=9)
+        if not CHINESE.exists() or target.read_bytes() != CHINESE.read_bytes():
+            target.replace(CHINESE)
+    finally:
+        target.unlink(missing_ok=True)
+
+
+def update_packaged_edition():
+    with ZipFile(CHINESE) as archive:
+        members = sorted((i.filename.split("/", 1)[1], archive.read(i)) for i in archive.infolist() if not i.is_dir())
+    write_chinese(members)
 
 
 def portable(text):
@@ -60,12 +102,7 @@ def prepare(upstream, course):
              if p.is_file() and not any(part.startswith(".") or part == "__pycache__"
                                         for part in p.relative_to(zh).parts) and p.suffix != ".pyc"}
     files["requirements-locked.txt"] = course / "requirements-locked.txt"
-    with ZipFile(CHINESE, "w", ZIP_DEFLATED, compresslevel=9) as dest:
-        for name, file in sorted(files.items()):
-            entry = ZipInfo("molssi-zh-cpu/" + name, date_time=(2026, 1, 1, 0, 0, 0))
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            dest.writestr(entry, local_data(file), compress_type=ZIP_DEFLATED, compresslevel=9)
+    write_chinese((name, local_data(file)) for name, file in sorted(files.items()))
 
 
 def extract(archive, target):
@@ -90,6 +127,8 @@ def main():
         if not (args.original and args.course):
             parser.error("--original and --course must be used together")
         prepare(args.original, args.course)
+    else:
+        update_packaged_edition()
     if hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() != ARCHIVE_HASH:
         raise ValueError("Pinned upstream ZIP checksum mismatch")
     with tempfile.TemporaryDirectory(prefix="molssi-reader-") as temp:

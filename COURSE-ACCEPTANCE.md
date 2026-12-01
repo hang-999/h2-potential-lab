@@ -15,5 +15,5 @@
 
 1. 解压离线教学 ZIP，双击 `index.html` 进入基础自学，断网后打开 02b。拖动球面密度图，切换中英文与结果来源，通过单元链接重新进入同一段。
 2. 在 06b 搜索 `loss.backward`，复制完整单元、打开解答；在 08c 搜索 `torch.save` 与 `torch.load`。若要重新计算，使用同一版 Notebook 包所带的模型定义、权重及环境说明。
-3. 解压源码 ZIP，运行 `npm ci`、`npm run build`、`npm test` 和 `python fullbook/verify.py`。`npm test` 同时覆盖 H₂ 能量—力、七类多原子训练、原理算子、训练事务、先修手册、旧精读与完整课程嵌入。
+3. 解压源码 ZIP，运行 `npm ci`、`npm run build`、`npm test` 和 `python fullbook/verify.py`。`npm test` 同时覆盖 H₂ 能量—力、七类多原子训练、原理算子、训练事务、先修手册、旧书签与按需加载的完整课程。
 4. 运行 `python tools/package_course.py _site --pages`。该步骤生成两个 ZIP，解压读取并逐文件比对。每个构建对应的实际 ZIP 哈希放在 `downloads/SHA256SUMS.txt`。Pages 部署记录可在[项目 Actions](https://github.com/hang-999/h2-potential-lab/actions)按提交版本查询。

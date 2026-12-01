@@ -1,4 +1,4 @@
-import {renderFoundations} from './prep/interface.mjs';
+import {renderFoundations,disposeFoundations} from './prep/interface.mjs';
 import './operators.js';
 import './sharing.js';
 import './h2/engine.js';
@@ -16,7 +16,9 @@ let state={chapter:'symmetry',atoms:clone(M.presets.environment),center:0,select
 let snapshot=null,reference=null,featureIndex=0,roundView=1,harmonicL=1,harmonicM=0,featurePage=0,referencePinned=false,playing=false,position=0,speed=1,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,sceneA=null,sceneB=null,route='map',h2Loaded=false,frame=0,lastTime=0,toastTimer=0,computeTimer=0,computeVersion=0;
 let trainingLab=null,trainingMode=false;
 
-const assets=JSON.parse($('embedded-assets').textContent),workerURL=URL.createObjectURL(new Blob([$('worker-source').textContent],{type:'text/javascript'})),worker=new Worker(workerURL);
+let worker=null,workerURL=null;
+function ensureOperatorWorker(){if(worker)return worker;workerURL=URL.createObjectURL(new Blob([$('worker-source').textContent],{type:'text/javascript'}));worker=new Worker(workerURL);worker.onmessage=receiveOperatorSnapshot;worker.onerror=e=>showError(new Error('本地计算线程异常：'+e.message));return worker;}
+function disposeOperators(){clearTimeout(computeTimer);worker?.terminate();worker=null;if(workerURL)URL.revokeObjectURL(workerURL);workerURL=null;sceneA?.dispose();sceneB?.dispose();sceneA=sceneB=null;}
 const paramsInfo={
  cutoff:['截断半径 r꜀ / Å',.5,5,.1,'控制哪些邻居参与计算'],radial:['径向基数量 nₘₐₓ',1,4,1,'有限基展开的径向分辨率'],lmax:['球谐最高阶 lₘₐₓ',0,2,1,'0、1、2 阶分别有 1、3、5 个分量'],channels:['通道数量 C',1,8,1,'每个节点的标量／向量通道数'],rounds:['消息轮数 T',1,3,1,'独立于关联阶数与表示阶数'],correlation:['关联阶数 ν',1,3,1,'聚合特征相乘的因子数'],sigma:['密度宽度 σ / Å',.1,1,.05,'邻居高斯密度的标准差'],eta:['ACSF 衰减 η / Å⁻²',.1,5,.1,'越大越强调窄距离窗口'],rs:['径向窗口中心 Rₛ / Å',0,5,.1,'各窗口围绕该值排布'],zeta:['角向锐度 ζ',1,8,1,'越大越强调特定角度'],lambda:['角向方向 λ',-1,1,2,'+1 或 −1'],angleMessages:['加入角度消息',0,1,1,'用于比较距离过滤与角度关联']
 };
@@ -26,9 +28,8 @@ function showError(error){$('error').hidden=false;$('error').textContent=error.m
 function clearError(){$('error').hidden=true;document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));}
 function download(name,text,type='application/json'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function updateState(change,{immediate=false,editor=false}={}){try{const next=M.validate({...state,...change});stop();state=next;clearError();if(editor)renderAtomEditor();requestCompute(immediate);return true;}catch(e){showError(e);return false;}}
-function requestCompute(immediate=false){clearFormulaInspection();state.version=++computeVersion;$('snapshot-id').textContent='计算中 · '+state.version;clearTimeout(computeTimer);const send=()=>worker.postMessage({type:'compute',state:clone(state)});if(immediate)send();else computeTimer=setTimeout(send,30);}
-worker.onmessage=({data:m})=>{if(m.version!==state.version)return;if(m.type==='error'){showError(m);return;}snapshot=Object.freeze(m.result);reference=m.reference||null;if(isLesson(route)&&!trainingMode)renderSnapshot();window.__mlipReady=true;};
-worker.onerror=e=>showError(new Error('本地计算线程异常：'+e.message));
+function requestCompute(immediate=false){clearFormulaInspection();state.version=++computeVersion;$('snapshot-id').textContent='计算中 · '+state.version;clearTimeout(computeTimer);const send=()=>ensureOperatorWorker().postMessage({type:'compute',state:clone(state)});if(immediate)send();else computeTimer=setTimeout(send,30);}
+function receiveOperatorSnapshot({data:m}){if(m.version!==state.version)return;if(m.type==='error'){showError(m);return;}snapshot=Object.freeze(m.result);reference=m.reference||null;if(isLesson(route)&&!trainingMode)renderSnapshot();window.__mlipReady=true;};
 
 function makeMap(){
  const glyphs={symmetry:'⟳',acsf:'∿',soap:'◉',moments:'❖',messages:'☍',vectors:'↗',harmonics:'⊗',mace:'⛶'};
@@ -38,12 +39,17 @@ function makeMap(){
  $('method-cards').innerHTML=methodCards.map(c=>`<article class="library-card"><span class="family">${esc(c.family)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><a href="#/${c.chapter}">相关实验 →</a>　<a href="${c.url}" target="_blank" rel="noopener">官方项目 ↗</a></div></article>`).join('');
  $('resource-list').innerHTML=resources.map(r=>`<div class="resource-row"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><p>${esc(r.use)}</p></div>`).join('');
 }
-function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const [requested='map',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['map','h2','reading','prep'].includes(requested)?requested:'map';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
+function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
  const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
  if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
+ if(isLesson(previousRoute)&&(!isLesson(route)||trainingMode))disposeOperators();
+ if(previousRoute==='prep'&&route!=='prep')disposeFoundations($('prep-view'));
+ $('course-view').hidden=route!=='course';document.body.classList.toggle('course-route',route==='course');
+ const primary=route==='course'?'course':route==='prep'?(prepQuery.get('view')==='teacher'||prepQuery.get('view')==='resources'?'teacher':prepQuery.has('view')||prepQuery.has('lesson')||prepQuery.has('lab')?'foundations':'book'):'methods';
+ document.querySelectorAll('[data-primary]').forEach(a=>{if(a.dataset.primary===primary)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  $('prep-view').hidden=route!=='prep';document.body.classList.toggle('prep-route',route==='prep');
  $('map-view').hidden=route!=='map';$('lab-view').hidden=!isLesson(route);$('h2-view').hidden=route!=='h2';
- $('reading-view').hidden=route!=='reading';if(route==='reading'){let note=$('reading-runtime-note');if(!note){note=document.createElement('p');note.id='reading-runtime-note';note.className='caution';$('reading-view').prepend(note);}note.textContent=location.protocol==='file:'?'阅读馆需启动本地预览服务（node serve.cjs）；部分原版图表需联网。实验室其他章节可离线使用。':'部分原版图表需联网；PAIR 优先使用预置结果，自定义输入需启动本地推理服务。';}
+ $('reading-view').hidden=route!=='reading';if(route==='reading'){let note=$('reading-runtime-note');if(!note){note=document.createElement('p');note.id='reading-runtime-note';note.className='caution';$('reading-view').prepend(note);}note.textContent='Distill 的交互文章将在新标签页打开。部分图形需要联网获取原版依赖。';}
  document.querySelectorAll('[data-reading-link]').forEach(link=>{if(route==='reading')link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
  $('lab-view').hidden=!isLesson(route)||trainingMode;$('mode-controls').hidden=!isLesson(route);$('training-view').hidden=!trainingMode;document.body.classList.toggle('training-mode',trainingMode);document.body.classList.toggle('experiment-route',isLesson(route));$('mode-principle').classList.toggle('active',!trainingMode);$('mode-training').classList.toggle('active',trainingMode);
  document.querySelectorAll('[data-chapter]').forEach(a=>{a.classList.toggle('active',a.dataset.chapter===route);if(a.dataset.chapter===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('.h2-link').classList.toggle('active',route==='h2');
@@ -51,10 +57,11 @@ function navigate(){const incoming=new URLSearchParams(location.hash.split('?')[
  if(!trainingMode)trainingLab?.hide();
  if(h2Loaded&&route!=='h2')$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');
  if(route==='h2'){ensureH2();document.title='H₂ 真实训练 · MLIP 实验室';}
- else if(isLesson(route)){state.chapter=route;state.stage=0;position=0;featureIndex=0;featurePage=0;roundView=Math.min(roundView,state.params.rounds);if(trainingMode){if(!trainingLab)trainingLab=createTrainingLab($('training-view'),{createScene,onError:showError,onMethodChange:m=>location.hash='#/'+m+'?mode=train'});trainingLab.show(route);}else{$('compare').checked=route==='soap';renderLesson();ensureScenes();if(snapshot)renderSnapshot();requestCompute();}document.title=lesson().title+' · MLIP 实验室';}
+ else if(isLesson(route)){state.chapter=route;state.stage=0;position=0;featureIndex=0;featurePage=0;roundView=Math.min(roundView,state.params.rounds);if(trainingMode){if(!trainingLab)trainingLab=createTrainingLab($('training-view'),{createScene,onError:showError,onMethodChange:m=>location.hash='#/'+m+'?mode=train'});trainingLab.show(route);}else{$('compare').checked=route==='soap';renderLesson();ensureScenes();if(currentSnapshot()&&snapshot.chapter===route)renderSnapshot();requestCompute();}document.title=lesson().title+' · MLIP 实验室';}
  else if(route==='prep')renderFoundations($('prep-view'),new URLSearchParams(query));
+ else if(route==='course')document.title='课程导览 · MLIP 与 e3nn 双语交互课程';
  else document.title=route==='reading'?'交互阅读馆 · MLIP 实验室':'MLIP 方法交互实验室 · 从描述符到等变网络';
- $('share-experiment').disabled=!isLesson(route)&&route!=='h2';$('more-nav').open=matchMedia('(min-width:1200px)').matches;if(route!=='prep'||!readingAnchor)window.scrollTo({top:0,behavior:'instant'});
+ $('share-experiment').disabled=!isLesson(route)&&route!=='h2';$('more-nav').open=false;if(route!=='prep'||!readingAnchor)window.scrollTo({top:0,behavior:'instant'});
 }
 function ensureScenes(){if(sceneA)return;sceneA=createScene($('scene-a'),{onSelect:selectAtom,onMove:moveAtom,onEdge:selectEdge,onCamera:view=>sceneB?.setCamera(view)});sceneB=createScene($('scene-b'),{onSelect:i=>{if(!(state.chapter==='soap'||referencePinned&&['acsf','moments'].includes(state.chapter)))selectAtom(i);},onEdge:()=>{},onCamera:view=>sceneA?.setCamera(view)});}
 function selectAtom(index){stop();state.selected=index;featureIndex=0;selectedEdge=null;highlight=[];requestCompute();renderAtomEditor();}
@@ -246,14 +253,14 @@ function guide(){stop();snapshot=null;state.version++;const c=state.chapter;high
 function pinReference(notify=true){state.referenceAtoms=clone(state.atoms);state.referenceCenter=state.center;referencePinned=true;requestCompute();if(notify)toast('已固定当前构型为对照；后续参数会同时用于两边计算。');}
 
 function initTheme(){let theme='light';try{if(localStorage.getItem('mlip-theme')==='dark')theme='dark';}catch{}setTheme(theme,false);}
-function setTheme(theme,save=true){document.documentElement?.setAttribute('data-theme',theme);if(save){try{localStorage.setItem('mlip-theme',theme);}catch{}}const btn=$('toggle-theme');if(btn){btn.textContent=theme==='dark'?'☀️':'🌙';btn.title=theme==='dark'?'切换至浅色模式':'切换至深色模式';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(theme==='dark'));}}
+function setTheme(theme,save=true){document.documentElement?.setAttribute('data-theme',theme);document.documentElement.style.colorScheme=theme;if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-theme',theme},'*');if(save){try{localStorage.setItem('mlip-theme',theme);}catch{}}const btn=$('toggle-theme');if(btn){btn.textContent=theme==='dark'?'☀️':'🌙';btn.title=theme==='dark'?'切换至浅色模式':'切换至深色模式';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(theme==='dark'));}}
 function toggleTheme(){const current=document.documentElement?.getAttribute('data-theme')==='dark'?'dark':'light';setTheme(current==='dark'?'light':'dark',true);}
 
 
 // Sharing reuses engine validators, and loads configuration as a draft.
 let pendingShare=null,sharedExport=null,lastIncoming='',h2Ready=false,bridgeCounter=0;
 const bridgeRequests=new Map(),h2ReadyWaiters=[];
-function ensureH2(){if(!h2Loaded){$('h2-frame').srcdoc=assets.h2.replace('<body>','<body class="embedded">');h2Loaded=true;}}
+function ensureH2(){if(!h2Loaded){$('h2-frame').addEventListener('load',()=>$('h2-frame').contentWindow?.postMessage({type:'mlip-theme',theme:document.documentElement.dataset.theme||'light'},'*'),{once:true});$('h2-frame').srcdoc=JSON.parse($('embedded-assets').textContent).h2.replace('<body>','<body class="embedded">');h2Loaded=true;}}
 function shareValidators(){return{methods:M.validate,training:globalThis.MLIPTrainingData.validate,h2:globalThis.H2Config.validate};}
 function pauseExperiments(){stop();trainingLab?.pause();if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');}
 function principleConfig(){return{schema:'mlip-methods-config',version:1,chapter:state.chapter,atoms:clone(state.atoms),center:state.center,selected:state.selected,params:clone(state.params),transform:clone(state.transform),referenceAtoms:clone(state.referenceAtoms),referenceCenter:state.referenceCenter};}
@@ -300,10 +307,10 @@ function bindSharing(){
 
 function restoreSourcesFocus(){
  const menu=$('more-nav');
- const target=!matchMedia('(min-width:1200px)').matches&&!menu.open?menu.querySelector('summary'):$('open-sources');
+ const target=menu.open?$('open-sources'):menu.querySelector('summary');
  target.focus();
 }
-function bind(){bindSharing();const navWidth=matchMedia('(min-width:1200px)'),syncNav=()=>{$('more-nav').open=navWidth.matches;$('more-nav').querySelector('summary').hidden=navWidth.matches;};navWidth.addEventListener('change',syncNav);syncNav();const featureHost=document.querySelector('.feature-card');document.querySelector('.calculation-column').insertBefore(featureHost,document.querySelector('.check-card'));
+function bind(){bindSharing();
  const themeBtn=$('toggle-theme');if(themeBtn)themeBtn.onclick=toggleTheme;initTheme();
  const formulaEl=$('stage-formula');
  const hint=document.createElement('p');hint.id='formula-hint';hint.className='formula-hint';hint.hidden=true;formulaEl.after(hint);
@@ -313,7 +320,7 @@ function bind(){bindSharing();const navWidth=matchMedia('(min-width:1200px)'),sy
  formulaEl.addEventListener('focusin',e=>{formulaFocus=symbol(e.target);showFormulaInspection();});
  formulaEl.addEventListener('focusout',e=>{formulaFocus=formulaEl.contains(e.relatedTarget)?symbol(e.relatedTarget):null;showFormulaInspection();});
  formulaEl.onkeydown=e=>{if(e.key==='Escape')clearFormulaInspection();};
- document.querySelector('.explanation-card>.card-heading').prepend(document.querySelector('.playback-buttons'));
+ 
  $('toggle-nav').onclick=()=>document.body.classList.toggle('nav-expanded');$('mode-principle').onclick=()=>location.hash='#/'+state.chapter;$('mode-training').onclick=()=>location.hash='#/'+state.chapter+'?mode=train';$('compare-a').onclick=()=>{$('scene-pair').classList.remove('show-reference');$('compare-a').setAttribute('aria-pressed','true');$('compare-b').setAttribute('aria-pressed','false');};$('compare-b').onclick=()=>{$('scene-pair').classList.add('show-reference');$('compare-a').setAttribute('aria-pressed','false');$('compare-b').setAttribute('aria-pressed','true');};if(typeof ResizeObserver!=='undefined'){new ResizeObserver(layoutComparison).observe($('scene-pair'));let chartWidth=0;new ResizeObserver(([entry])=>{const w=Math.round(entry.contentRect.width);if(w&&w!==chartWidth){chartWidth=w;if(snapshot&&isLesson(route)&&!trainingMode)renderFeatures();}}).observe($('feature-chart'));}
  window.addEventListener('hashchange',navigate);$('classroom').onclick=()=>{const on=document.body.classList.toggle('classroom');$('classroom').setAttribute('aria-pressed',on);requestAnimationFrame(()=>renderScenes());};$('open-sources').onclick=()=>$('source-dialog').showModal();$('close-sources').onclick=()=>$('source-dialog').close();$('source-dialog').addEventListener('click',e=>{if(e.target===$('source-dialog'))$('source-dialog').close();});$('source-dialog').addEventListener('close',restoreSourcesFocus);$('more-nav').addEventListener('keydown',e=>{if(e.key==='Escape'){$('more-nav').open=matchMedia('(min-width:1200px)').matches;$('more-nav').querySelector('summary').focus();}});document.addEventListener('click',e=>{if(!$('more-nav').contains(e.target))$('more-nav').open=matchMedia('(min-width:1200px)').matches;});
  $('show-settings').onclick=()=>{const hidden=!$('settings').hidden;$('settings').hidden=hidden;$('show-settings').setAttribute('aria-expanded',!hidden);};$('reset-params').onclick=()=>{stop();updateState({params:clone(M.defaults)});renderParameters();};
@@ -325,9 +332,9 @@ function bind(){bindSharing();const navWidth=matchMedia('(min-width:1200px)'),sy
  $('previous').onclick=()=>setPosition(Math.max(0,state.stage-1));$('next').onclick=()=>setPosition(state.stage+1);$('play').onclick=play;$('replay').onclick=()=>{setPosition(0);play();};$('timeline').oninput=e=>setPosition(+e.target.value/1000);$('animation-speed').onchange=e=>speed=+e.target.value;$('reduced-motion').checked=reduced;$('reduced-motion').onchange=e=>{reduced=e.target.checked;stop();sceneA?.setPhase(state.stage,0);sceneB?.setPhase(state.stage,0);};$('guided-action').onclick=guide;
  $('stage-tabs').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();setPosition(e.key==='Home'?0:e.key==='End'?lesson().stages.length-1:state.stage+(e.key==='ArrowRight'?1:-1));$('stage-tabs').querySelector(`[data-stage="${state.stage}"]`).focus();};
  $('export-config').onclick=()=>download('mlip-methods-config.json',JSON.stringify({schema:'mlip-methods-config',version:1,chapter:state.chapter,atoms:state.atoms,center:state.center,selected:state.selected,params:state.params,transform:state.transform,referenceAtoms:state.referenceAtoms,referenceCenter:state.referenceCenter},null,2));$('import-config').onclick=()=>$('config-file').click();$('config-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(parsed.schema==='h2-lab-config')throw new Error('这是 H₂ 配置，请进入 H₂ 训练实验室使用其导入按钮。');if(parsed.schema!=='mlip-methods-config'||parsed.version!==1)throw new Error('不支持的设置格式或版本。');const clean=M.validate({...state,chapter:parsed.chapter,atoms:parsed.atoms,center:parsed.center,selected:parsed.selected,params:parsed.params,transform:parsed.transform,referenceAtoms:parsed.referenceAtoms,referenceCenter:parsed.referenceCenter,stage:0});if(!isLesson(clean.chapter))throw new Error('未知章节。');stop();clearError();snapshot=null;state=clean;position=0;referencePinned=true;location.hash='#/'+state.chapter;renderLesson();requestCompute(true);toast('设置已导入并重新计算；不包含训练权重或进度。');}catch(error){showError(error);}e.target.value='';};
- window.addEventListener('pagehide',()=>{worker.terminate();URL.revokeObjectURL(workerURL);sceneA?.dispose();sceneB?.dispose();});
+ window.addEventListener('pagehide',event=>{stop();trainingLab?.pause();if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');if(event.persisted)return;disposeOperators();disposeFoundations($('prep-view'));trainingLab?.dispose();});
 }
 window.addEventListener('message',e=>{const f=$('h2-frame');if(e.source===f.contentWindow&&e.data?.type==='mlip-h2-size'&&Number.isFinite(e.data.height))f.style.height=Math.max(400,Math.min(20000,e.data.height))+'px';});
-makeMap();bind();navigate();requestCompute(true);
+makeMap();bind();navigate();
 // Read-only diagnostics for reproducible QA, not an alternate application API.
 Object.defineProperty(window,'__mlipDebug',{value:{state:()=>clone(state),snapshot:()=>clone(snapshot),training:()=>trainingLab?.debug(),status:()=>({route,trainingMode,playing,position,version:state.version,snapshotVersion:snapshot?.version,webgl:sceneA?.isWebGL})}});

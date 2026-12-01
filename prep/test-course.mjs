@@ -40,3 +40,47 @@ terms.forEach(t=>assert(ids.has(t[4])));
 oracle.directions.forEach((r,i)=>harmonics(r).flat().forEach((x,j)=>assert(Math.abs(x-oracle.Y[i][j])<1e-12)));
 console.log('Course catalog, acyclic prerequisites, lesson citations, slide reverse index, 48 activities and e3nn 0.6.0 double-precision fixtures passed.');
 
+
+import {makeGlossary,termName} from './glossary.mjs';
+import {deeper,components} from './lesson-depth.mjs';
+const glossary=makeGlossary(lessons,terms);
+const courseTerms=lessons.flatMap(l=>l.terms);
+assert.equal(courseTerms.length,160);
+for(const raw of courseTerms){
+ const entry=glossary.keys.get(raw);
+ assert(entry&&entry[0]===termName(raw)[0]&&entry[3].length>7,raw);
+}
+assert.equal(Object.keys(deeper).length,36);
+assert.equal(components.length,9);
+const product=await import('./late-math.mjs'),u=[2,-1,3],v=[-3,4,1],ix={x:0,y:1,z:2};
+const rows=components.map(([,expression])=>{
+  // Each row is a signed sum of Pij divided by a square root. Evaluate exactly this restricted notation.
+  const parts=expression.match(/^\((.+)\)\/√([236])$/);assert(parts,expression);
+  const terms=parts[1].replaceAll(' ','').match(/[+−]?\d*P[xyz]{2}/g);
+  return terms.reduce((sum,term)=>{const [,sign,n,x,y]=term.match(/^([+−]?)(\d*)P([xyz])([xyz])$/);
+    return sum+(sign==='−'?-1:1)*Number(n||1)*u[ix[x]]*v[ix[y]];},0)/Math.sqrt(Number(parts[2]));
+});
+rows.forEach((value,i)=>assert(Math.abs(value-product.decompose(u,v).coupled[i])<1e-12));
+
+const sh=lessons.find(l=>l.id==='9.2').activity;
+assert.equal(sh.controls.find(c=>c.key==='basis').value,'e3nn 实基 · component');
+for(const id of ['11.2','12.2']){
+ const a=lessons.find(l=>l.id===id).activity, init=Object.fromEntries(a.controls.map(c=>[c.key,c.value]));
+ for(const c of a.controls){
+  const other=c.options?c.options.find(v=>v!==c.value):(c.value===c.max?c.min:c.max);
+  assert.notEqual(a.run(init).svg,a.run({...init,[c.key]:other}).svg,id+' '+c.key);
+ }
+}
+for(const l of labs.filter(l=>l.module>=6)) assert(!lessons.some(x=>x.activity.run===l.activity.run));
+console.log('Verified 160 glossary links, 36 derivations, 9 CG formulas, variable-sensitive figures and 7 independent capstones.');
+
+const shDefaults=Object.fromEntries(sh.controls.map(c=>[c.key,c.value]));
+assert.deepEqual(shDefaults,{az:0,el:0,basis:'e3nn 实基 · component'});
+const shMetrics=Object.fromEntries(sh.run(shDefaults).metrics);
+assert.equal(shMetrics['Y¹'],'(1.732, 0.000, 0.000)');
+assert.equal(shMetrics['Y²'],'(0.000, 0.000, -1.118, 0.000, -1.936)');
+for(const l of lessons){
+ assert.equal(l.quiz.options.length,3,l.id);
+ assert.equal(new Set(l.quiz.feedback).size,3,l.id);
+ for(const feedback of l.quiz.feedback)assert(feedback.length>=7,l.id);
+}

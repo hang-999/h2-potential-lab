@@ -243,13 +243,19 @@
   "downloads": [
     {
       "path": "fullbook/resources/molssi-original-c7b8e1be.zip",
-      "label": "英文上游原包 · Notebook、原始输出、数据与权重",
+      "label": {
+        "zh": "英文上游原包 · Notebook、原始输出、数据与权重",
+        "en": "Upstream English Archive · Notebooks, Stored Outputs, Data & Checkpoints"
+      },
       "sha256": "cc1fdf0ceeee9a66e8c42a2af1ea5bb08b4353ca184fb68181d3f1c8af9a398a"
     },
     {
       "path": "fullbook/resources/molssi-zh-cpu.zip",
-      "label": "中文本地版 · Notebook、复算输出、数据与权重",
-      "sha256": "91062ae01fe088abf846f1c540602298c499eceee4c4668d62ab4397d6942229"
+      "label": {
+        "zh": "中文精校本地版 · Notebook、CPU 复算输出、数据与权重",
+        "en": "Polished Chinese CPU Archive · Notebooks, Re-executed Outputs, Data & Checkpoints"
+      },
+      "sha256": "1774771ccf94c52e6b476eccd17f619090888f1cee620f6d3039dd79e01b08df"
     }
   ]
 }

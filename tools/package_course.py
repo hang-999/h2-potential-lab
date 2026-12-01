@@ -74,7 +74,8 @@ def main():
     source = source_files()
     offline = set(OFFLINE_FILES) | {
         name for name in source
-        if name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/"))
+        if (name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/"))
+            or ("/" not in name and name.endswith(".md")))
     }
     if not offline <= source:
         raise FileNotFoundError(f"Missing course files: {sorted(offline - source)}")

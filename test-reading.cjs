@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
 const root = path.join(__dirname, 'reading');
 const scripts = html => [...html.matchAll(/<script\b[^>]*\bsrc=['"]([^'"]+)['"][^>]*>/gi)].map(match => match[1]);
@@ -18,7 +17,7 @@ function assertResources(html, directory) {
   }
 }
 
-for (const article of ['gnn', 'pair/fill-in-the-blank']) {
+for (const article of ['gnn']) {
   const directory = path.join(root, article);
   const english = fs.readFileSync(path.join(directory, 'index.html'), 'utf8');
   const chinese = fs.readFileSync(path.join(directory, 'zh.html'), 'utf8');
@@ -29,25 +28,11 @@ for (const article of ['gnn', 'pair/fill-in-the-blank']) {
   assert.deepEqual(citations(chinese), citations(english), 'Preserve all original citation keys');
   assertResources(english, directory);
   assertResources(chinese, directory);
-  if (article.startsWith('pair')) {
-    const mounts = html => [...html.matchAll(/<div class=['"]((?:sent |hamlet-edit|pair |gender-over-time|difference-difference)[^'"]*)['"]/g)]
-      .map(match => match[1]);
-    assert.deepEqual(mounts(chinese), mounts(english), 'Retain PAIR figure mount points in order');
-    assert.equal(mounts(english).length, 12);
-    const data = path.join(directory, 'data');
-    const globals = {window:{}};
-    vm.runInNewContext(fs.readFileSync(path.join(data,'cachekey2filename.js'),'utf8'), globals);
-    const cache = Object.entries(globals.window.cacheKey2filename);
-    assert.equal(cache.length, 29);
-    for (const [key, file] of cache) {
-      const values = JSON.parse(fs.readFileSync(path.join(data,file),'utf8'));
-      if (key.endsWith('embed_group_top')) {
-        assert.ok(values.every(group => group.length === 90));
-      } else {
-        assert.equal(values.length, 30522);
-        assert.ok(values.every(Number.isFinite));
-      }
-    }
-  }
 }
-console.log('Reading editions preserve the article assets, citation keys and visualization mounts.');
+
+const readingHtml = fs.readFileSync(path.join(__dirname, 'reading.html'), 'utf8');
+assert.ok(!readingHtml.includes('reading/pair/'), 'Removed off-topic NLP PAIR article link');
+for (const m of readingHtml.matchAll(/<a\b[^>]*href="reading\/gnn\/[^"]+"[^>]*>/gi)) {
+  assert.match(m[0], /target="_blank"/, 'External standalone Distill GNN page opens in a new tab');
+}
+console.log('Reading editions preserve GNN article assets, citation keys, and non-destructive tab links.');

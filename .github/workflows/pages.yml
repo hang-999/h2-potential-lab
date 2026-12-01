@@ -27,15 +27,17 @@ jobs:
       - name: Syntax checks
         run: |
           for file in *.js *.cjs h2/*.js h2/*.cjs; do node --check "$file"; done
+      - name: Build offline course and lazy assets
+        run: npm run build
       - name: Numerical, state, worker and H2 regression tests
         run: npm test
       - name: Compare every course cell and saved output to both notebook archives
         run: python3 fullbook/verify.py
       - name: Reproducible offline build
         run: |
-          npm run build
           node test-reading.cjs
-          git diff --exit-code -- index.html h2/index.html reading
+          git diff --exit-code -- index.html h2/index.html reading fullbook/assets
+          test -z "$(git ls-files --others --exclude-standard fullbook/assets)"
           python3 tools/package_course.py _site --pages
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'

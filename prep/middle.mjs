@@ -1,3 +1,4 @@
+import {integratedLab} from './integrated-labs.mjs';
 // Statistics, optimization, array programming and symmetry. All examples are deterministic.
 const num = (key,label,min,max,step,value) => ({key,label,min,max,step,value});
 const choice = (key,label,options,value=options[0]) => ({key,label,options,value});
@@ -22,7 +23,7 @@ const line = (x1,y1,x2,y2,color,width=2) => '<line x1="'+x1+'" y1="'+y1+'" x2="'
 const circ = (x,y,r,color) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>';
 function plot(title,series,xlabel,ylabel){
   const all=series.flatMap(s=>s.points), xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
-  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys,0),ymax=Math.max(...ys,0);
+  const tight=series.every(s=>s.pointsOnly),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=tight?Math.min(...ys):Math.min(...ys,0),ymax=tight?Math.max(...ys):Math.max(...ys,0);
   const X=x=>52+(x-xmin)/(xmax-xmin||1)*394, Y=y=>132-(y-ymin)/(ymax-ymin||1)*98;
   let body=txt(8,17,ylabel)+txt(447,165,xlabel,'end')+line(52,132,446,132,'#9aacae',1)+line(52,32,52,132,'#9aacae',1)+txt(47,39,fmt(ymax,2),'end')+txt(47,135,fmt(ymin,2),'end')+txt(52,149,fmt(xmin,2))+txt(446,149,fmt(xmax,2),'end');
   if(ymin<0&&ymax>0)body+=line(52,Y(0),446,Y(0),'#c3ccce',1);
@@ -238,7 +239,7 @@ const groupAct=activity('右边的操作先作用。把正三角形的顶点编�
  let body='';
  const xy=pos.map(([x,y])=>[230+60*x,90-60*y]);
  xy.forEach(([x,y],i)=>{const p=xy[(i+1)%3];body+=line(x,y,...p,'#75939c');});
- xy.forEach(([x,y],i)=>{body+=circ(x,y,13,colors[i])+txt(x,y+27,labels[i]+' → '+labels[target[i]],'middle');});
+ xy.forEach(([x,y],i)=>{body+=circ(x,y,13,colors[i])+txt(x+(x>=230?23:-23),y+4,labels[i]+' → '+labels[target[i]],x>=230?'start':'end');});
  return out([['A、B、C 各去哪个原位置',target.map(i=>labels[i]).join('，')],['相应操作的行列式',ref?-1:1],['三次相同旋转的总角度 / °',360*rotate]],
  '在平面内，反射把逆时针方向改为顺时针。将反射与 120° 旋转交换顺序，带标签顶点的最终位置会改变。',svg('变换后的带标签三角形',body));
 });
@@ -259,7 +260,7 @@ lessons8.push(
  quiz('只允许正三角形绕中心按 120° 的倍数旋转，一次 +120° 的逆是多少？',['再转 +120°','再转 +240°','必须做镜面反射'],1,['共转 240°，A 还没回到原位置。','120°+240°=360°，恢复每个顶点。','转动操作的逆仍是转动。']),groupAct,[src('01b','9292c0bf','什么是表示？')]),
  lesson('8.2','正交变换、欧氏群与同元素置换','能写出相对位置、极向量、轴向量和有向体积的变换。','整体转动分子时，固定实验室中的每个位置和力箭头都转动。反射只翻转一个方向，空间反演翻转所有方向。在三维二者都有 det Q=−1，但矩阵并不相同。',
  ['QᵀQ=I 的三维矩阵组成 O(3)。其中 det Q=+1 的子群为 SO(3)。再允许平移 t，坐标按 R′=QR+t 变换，得到 E(3)。','选接收中心 i，差 Rⱼ−Rᵢ 随 Q 转动，平移抵消。点积保持不变。叉积 (Qa)×(Qb)=det(Q)Q(a×b)；三重积再点乘 Qc 得 det(Q) 倍的原有向体积。','重排同元素原子的记录属于原子索引上的操作；对原子逐项输出随记录重排，体系总能量在对称模型中保持。数值测试时同步重排坐标、类型及对应标签。'],
- ['取 a=eₓ,b=eᵧ,c=e_z，有 a×b=e_z、有向体积 1。空间反演 Q=−I 后，两条键都变号，叉积仍为 +e_z，体积变为 −1。','关于 yz 面反射只翻 x。a′=−eₓ,b′=eᵧ，因此叉积为 −e_z。用 det(Q)Qe_z=−e_z 正好重建。'],
+ ['取 a=eₓ,b=e_y,c=e_z，有 a×b=e_z、有向体积 1。空间反演 Q=−I 后，两条键都变号，叉积仍为 +e_z，体积变为 −1。','关于 yz 面反射只翻 x。a′=−eₓ,b′=e_y，因此叉积为 −e_z。用 det(Q)Qe_z=−e_z 正好重建。'],
  ['正交群 O(3)','特殊正交群 SO(3)','欧氏群 E(3)','极向量 polar vector','轴向量 axial vector'],
  quiz('对两个极向量同时作空间反演，它们的叉积怎样变化？',['三个分量都变号','保持原值','变为零'],1,['叉积带额外行列式因子，两次负号抵消。','(−a)×(−b)=a×b，反演下为偶。','只有输入平行或有零向量才使叉积为零。']),parityAct,[src('01a','ce2a7fdd','欧几里得群及其子群'),src('01b','12aa98e5','宇称')]),
  lesson('8.3','用表示、直和与重数给特征标记类型','能从 M×ℓp 算出通道宽度，在反演实验中识别四种物理量。','给你一列长度为 6 的数，单看形状无法判断旋转后的新值。它可以是六个标量，也可以是两支三维极向量。表示指定对每个空间操作应如何作用于这些数据。',
@@ -271,7 +272,5 @@ lessons8.push(
 export const lessons=[...lessons5,...lessons6,...lessons7,...lessons8];
 export const labs=[
  {module:5,title:'同一段轨迹，两个泛化问题',task:'预先写下哪个划分更可能需要外推。切换划分，在验证集选两帧，记录其键长覆盖与最近训练帧间隔。最后才打开测试组，记录最近邻和均值两种预测的完整组误差。',activity:activity('同样 60 帧，逐帧打乱与连续的时间块使用同样数量的训练、验证、测试构型。',[splitMode(),choice('subset','评估组',['验证','测试']),num('row','所选组内样本（从 0 起）',0,11,1,0)],predictionSplit),checks:['能说出 36/12/12 三组各自用途。','用误差以外的证据解释两种划分的任务差异。','指出一种适用于独立轨迹或旋转副本的分组策略。']},
- {module:6,title:'沿坐标和参数两个方向求导',task:'在 d=0.5 Å 的构型计算能量、力和参数梯度，先只用能量再加入力监督。比较 SGD 与 Adam 的第一步，并说明在 d=0 时会发生什么。',activity:trainingAct,checks:['在模块默认设置下重建参考梯度 −0.53125。','说明每个残差的尺度和单位。','指出移动探针和更新参数各自影响的量。']},
- {module:7,title:'从边索引重建三原子的梯度力',task:'在纸上写出三条无序边及位移表。为原子 0 求两条边的力，再加和，选择 x、y 分量核对。观察缩小差分步长时误差怎样变化，并试写 torch.autograd.grad 调用。',activity:activity('逐原子、逐分量检查梯度。',triangleControls(),triangle),checks:['写出坐标、位移、总能量和力的 shape。','三条无序边各计一次，合力满足作用与反作用。','指出丢失坐标梯度的一种原因，例如在能量计算前将边长 detach。']},
- {module:8,title:'给四类几何量指定变换规则',task:'从 a、b、c 三个方向构造长度平方、相对位移、叉积和有向体积。先不看面板写出反演符号。然后交换旋转顺序并添加平移，记录哪些分量改变、哪些残差为零。',activity:parityAct,checks:['为四个量依次写出 0e、1o、1e、0o。','反射测试能排除将轴向量误当极向量的实现。','能用作用于同一个 a 的结果区分两种旋转复合。']}
+ ...[6,7,8].map(integratedLab)
 ];

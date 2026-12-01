@@ -1,24 +1,24 @@
-# MLIP 方法交互实验室 · MolSSI e3nn 完整双语课程
+# MLIP 方法交互实验室 · MolSSI e3nn 完整双语课程 v5.6.1
 
 [在线演示](https://hang-999.github.io/h2-potential-lab/) · [源码](https://github.com/hang-999/h2-potential-lab) · [保留的 v4](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)
 
 **[进入完整双语课程](https://hang-999.github.io/h2-potential-lab/#/prep)**，逐课阅读全部代码、图形、输出和附解答练习。中文译文与英文原课使用同一单元定位。网页区分 MolSSI 上游保存结果、本地复算结果和实验室的互动算例。[逐章覆盖清单](fullbook/COVERAGE.md) · [50 页教师建议](TEACHING-ML10.md) · [36 节先修手册](https://hang-999.github.io/h2-potential-lab/#/prep?view=handbook)
 
-教师可以发给学生 [离线教学包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip)。解压后双击 `index.html`，整书的公式、代码、原始图形和练习可断网阅读。备课时打开 `TEACHING-ML10.html`，按放映页码查找算例、建议和原课出处。[完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip) · [复现与来源](READER.md)
+教师可以发给学生 [离线教学包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip)。解压后双击 `index.html`，整书的公式、代码、原始图形和练习可断网阅读。备课时打开 `TEACHING-ML10.html`，按放映页码查找算例、建议和原课出处。[完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip) · [复现与来源](READER.md) · [本版验收](VALIDATION-V5.6.1.md)
 
 面向研究生方法课的交互网站：从手工描述符到等变图神经网络。每章可切换“原理观察”和“真实训练实验”，同时查看原子构型、公式、预测与一次参数更新。原 H₂ 训练实验室独立保留。
 
-「交互阅读馆」提供 Distill 图神经网络入门和 PAIR 语言模型文章的中英文版本。两版共享作者的交互组件和数据。阅读馆资源位于 `reading/`，在本地用 `npm run serve` 打开；见[阅读馆说明](reading-src/README.md)。
+阅读馆收录 Distill 图神经网络文章。中英文版在独立标签页打开，原作者的在线交互资源需要网络。[阅读馆使用说明](reading-src/README.md)
 
 v5.2 将 01–08 章训练组织为“拟合与诊断／模型与计算／样本与批次”。支持逐轮逐通道消息、完整特征分页、实际参数矩阵与梯度贡献、局部扫描、冻结对照和当前训练模型的对称性检查。详见[训练可视化说明](TRAINING-INSPECTOR.md)和[V5.2 验收报告](VALIDATION-V5.2.md)。
 
 H₂ 的解析力、能量与力联合训练、外推对照和配置分享继续保留。计算约定见[能量与力说明](ENERGY_FORCE.md)，此前结果见[V5.1 验收报告](VALIDATION-V5.1.md)。阅读馆及原有模型资源沿用既有版本。
 
-**English overview.** An interactive, browser-local laboratory for machine-learning interatomic potentials, from fixed descriptors to equivariant message passing. Version 5.3 adds a prerequisite-based foundations course with 36 lessons, 12 labs, and six executable notebooks. Version 5.2 adds semantic calculation inspection, real gradient contributions, local scans, residual diagnostics and frozen comparisons for seven energy-training models. H₂ retains energy–force training. Laboratory chapters run offline in one HTML file; the reading library has separate assets, and some Distill components require internet access. Custom PAIR inputs require the optional local model service. See [contributing](CONTRIBUTING.md), [numerical conventions](TRAINING-INSPECTOR.md), and [API](API.md).
+**English overview.** This offline course folder contains all 22 MolSSI notebooks in English and Chinese, seven book pages, 36 prerequisite lessons, six practice notebooks and a slide-by-slide teacher guide. Download and extract the whole offline ZIP. Open index.html to read the course or run the H₂ energy–force and multi-atom energy training experiments on your CPU. The two notebook archives preserve the provenance of their saved outputs.
 
 ## 离线使用与分发
 
-下载根目录 **index.html**，双击在桌面 Chrome / Edge 中打开方法和训练章节。文件已内嵌脚本、样式、Three.js、H₂ 页面与 Worker。实验室单文件可独立离线分发。交互阅读馆需另附 `reading/` 目录并通过本地预览服务打开。部分 Distill 图表、公式库及分子模型仍依赖外部资源，需要联网；PAIR 预置结果随项目提供，自定义句子需另行启动本地模型服务。详见[阅读馆运行条件](reading-src/README.md)。
+把离线教学 ZIP 完整解压，保留 index.html 与 fullbook、prep、reading 的相对位置，再双击入口。章节、搜索索引与三维资源按需从同一文件夹加载。教学网页和训练实验无需安装环境。运行 Python Notebook 时使用随书环境。
 
 GitHub Pages 托管静态网页，GitHub Actions 构建与测试。**训练和数值计算使用访问者本地 CPU**；三维绘图通常使用本地图形硬件。没有 WebGL 时保留可操作的 SVG 投影、公式与数值。
 
@@ -26,9 +26,12 @@ GitHub Pages 托管静态网页，GitHub Actions 构建与测试。**训练和�
 
 | 入口 | 原理与训练内容 |
 | --- | --- |
+| `#/prep` | 完整双语教材、公式定位、原始代码与两套保存输出 |
+| `#/prep?view=handbook` | 先修实验与诊断练习 |
+| `#/prep?view=teacher` | 按页码与优先级查阅《ML-10》建议 |
 | `#/map` | 方法分支地图；表示与回归器分开理解 |
 | `#/h2` | H₂ Morse 经验势拟合，保留网络设置、四阶段讲解与导出 |
-| `#/reading` | 中英双版交互文章，GNN 消息传递与 BERT 填空预测 |
+| `#/reading` | Distill 中英文图神经网络文章与图示 |
 | `#/symmetry` | 几何与变换；训练模式验证当前或新初始化模型，不自动训练 |
 | `#/acsf?mode=train` | ACSF → 元素分支网络 → 原子贡献求和 |
 | `#/soap?mode=train` | SOAP → 结构核 → 核岭回归系数求解 |
@@ -68,12 +71,12 @@ GitHub Pages 托管静态网页，GitHub Actions 构建与测试。**训练和�
 
 ```sh
 npm ci
-npm test
 npm run build
+npm test
 npm run serve
 ```
 
-预览地址为 `http://127.0.0.1:4185`。端口占用时，可通过 `MLIP_PREVIEW_PORT` 指定其他本地端口。依赖由 lockfile 锁定，构建结果为自包含单文件。
+预览地址为 `http://127.0.0.1:4185`。端口占用时，可通过 `MLIP_PREVIEW_PORT` 指定其他本地端口。依赖由 lockfile 锁定，构建生成入口、按需加载的章节与三维资源。
 
 `operators.js` 与 `methods-worker.js` 保留原理算子；`training-data.js`、`training-models.js`、`training-engine.js`、`training-worker.js` 实现真实训练；`training-ui.js` 组织工作区，`training-inspector.js` 展示方法专属记录，`training-diagnostics.js` 组织诊断数据，`scene.js` 绘制构型；`h2/` 保留独立 H₂ 引擎。接口见 [API.md](API.md)，三维约定见 [SCENE.md](SCENE.md)。
 
@@ -87,11 +90,11 @@ flowchart LR
   H --> S
   S --> V[结构、公式、曲线与讲解]
   C[配置校验与分享] --> UI
-  B[构建脚本] --> O[单文件离线实验室]
+  B[构建脚本] --> O[可离线阅读的课程文件夹]
 ```
 
 测试覆盖原有六组检查、新模型梯度与对称性、数据与事务、Worker 和默认收敛。实际结果与浏览器验收范围见 [VALIDATION.md](VALIDATION.md)。独立参考样例随源码保存；`generate-reference.py` 仅用于开发者重建 NumPy 参考，不是运行依赖。
 
-main 推送后，Actions 通过测试与可复现构建才部署 Pages，产物仅包含网页。旧 [v3.1 提交](https://github.com/hang-999/h2-potential-lab/tree/2597ffbc626e2b3c6dcf7a89e74bb39ee430e232)与 [v4 归档分支](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)可继续查看。
+main 推送后，Actions 通过测试与可复现构建才部署 Pages，部署静态网页、课程资源和下载包。旧 [v3.1 提交](https://github.com/hang-999/h2-potential-lab/tree/2597ffbc626e2b3c6dcf7a89e74bb39ee430e232)与 [v4 归档分支](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)可继续查看。
 
-本版修复详情与验证范围见 [本版修复与验收](本版修复与验收.md)。原理与训练共享连续 SOAP 归一化；本地阅读馆不会自动转发自定义句子至远端。
+本版修复详情与验证范围见 [本版修复与验收](本版修复与验收.md)。原理与训练共享连续 SOAP 归一化。
