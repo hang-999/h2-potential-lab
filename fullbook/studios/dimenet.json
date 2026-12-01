@@ -1,0 +1,178 @@
+{
+  "question": {
+    "zh": "固定两条键长，哪一个有向三元组改变发往 H₂ 的消息？",
+    "en": "At fixed bond lengths, which directed triplet changes the message sent to H₂?"
+  },
+  "prereq": {
+    "zh": "先读 SchNet 的标量距离滤波。复习有向边、三元组索引、点积和 SiLU。",
+    "en": "Start with scalar distance filtering in SchNet. Review directed edges, triplet indices, dot products and SiLU."
+  },
+  "source": {
+    "label": "Klicpera, Groß & Günnemann · Directional Message Passing for Molecular Graphs",
+    "url": "https://openreview.net/forum?id=B1eWbxStPH",
+    "location": {
+      "zh": "原文方向消息、径向与球形基。配读本站 07b 中 find_triplets 和 DirectionalInteraction；其教学乘积使用 DimeNet++ 风格因子分解。",
+      "en": "Directional updates, radial and spherical bases in the paper. Compare 07b find_triplets and DirectionalInteraction, whose teaching product uses DimeNet++-style factorization."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "1　把消息存到有向键上",
+        "en": "1　Index messages by directed edges"
+      },
+      "body": {
+        "zh": "采用 O 中心星图，选中目标 b=O→H₂。保留 H₁→O、H₂→O 的回传边。07b 规定接收(a)=发送(b)，并剔除发送(a)=接收(b) 的原路返回，因此 H₁→O 是有效来源，H₂→O 被剔除。额外邻居 H₃ 可按开关加入。",
+        "en": "Use an O-centered star and select b=O→H₂. Include both H₁→O and H₂→O. In 07b the receiver of a must equal the sender of b, and the sender of a must differ from the receiver of b. Thus H₁→O qualifies while H₂→O is a backtrack. The optional neighbor H₃ supplies another incoming edge."
+      }
+    },
+    {
+      "title": {
+        "zh": "2　沿 k→j→i 取 j 处的夹角",
+        "en": "2　Measure the angle at j for k→j→i"
+      },
+      "body": {
+        "zh": "将 O 放在原点，H₁ 与可选 H₃ 分别放在 +x、−x 单位方向，H₂ 位于与 +x 夹角 θ 的单位方向。07b 的夹角用 j 指向 k 与 i 的向量计算。若用指向 j 的传播速度代替 j→k，余弦会错误变号。选单个角向通道 cos∠kji。",
+        "en": "Place O at the origin, H₁ along +x, optional H₃ along −x and H₂ at angle θ to +x, all at unit distance. The course measures the angle between the two rays from j towards k and i. Substituting the incoming propagation direction for j→k flips the cosine. Use the single angular component cos∠kji."
+      }
+    },
+    {
+      "title": {
+        "zh": "3　筛选来源边再累加到目标边",
+        "en": "3　Filter source edges and accumulate on the target"
+      },
+      "body": {
+        "zh": "令目标径向滤波为 2，角向权重为余弦，源消息分别为 m 与 m/2。有效三元组贡献 tₐᵦ=2 cos∠kji·SiLU(mₐ)。07b 代码通过 trip_b 选目标滤波，trip_a 选源消息，再按 trip_b 聚合。正式 DimeNet 使用完整径向／球形基和双线性交互；此处保留课程的可手算一通道路径。",
+        "en": "Set the target radial filter to 2, use its angle cosine and assign incoming states m and m/2. Each eligible triplet contributes tₐᵦ=2 cos∠kji·SiLU(mₐ). In the course trip_b selects the radial filter, trip_a the incoming state and trip_b the accumulation index. The full DimeNet uses radial and spherical basis sets and a bilinear interaction. This exercise instantiates the one-channel course path."
+      }
+    },
+    {
+      "title": {
+        "zh": "4　写回 O→H₂ 并读出能量项",
+        "en": "4　Update O→H₂ and read its energy contribution"
+      },
+      "body": {
+        "zh": "对 s=Σₐtₐᵦ，取初始目标状态 0.2，在课程残差块中让首层选 s，次层系数为 1，得到 m′ᵦ=0.2+SiLU(SiLU(s))。H₂ 只收到这条中心边。令读出系数为 0.1 eV，可观察它在原子能求和中贡献多少；其他终端与 O 的能量另行累计。",
+        "en": "With s=Σₐtₐᵦ, start the target state at 0.2, set the first residual map to select s and the second weight to one. Then m′ᵦ=0.2+SiLU(SiLU(s)). H₂ receives only this edge. A readout coefficient of 0.1 eV gives its contribution to the atom-energy sum; other atoms have their own contributions."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "θ=90° 时打开 H₃，三元组数、累加与目标状态是多少？",
+        "en": "At θ=90° enable H₃. What are the target triplet count, sum and state?"
+      },
+      "a": {
+        "zh": "目标收到 2 个有效三元组；两个余弦都为零，s=0，目标保持 0.2（数值仅有舍入差异）。",
+        "en": "There are two eligible triplets into this target. Both cosines vanish, giving s=0 and state 0.2 up to rounding."
+      }
+    },
+    {
+      "q": {
+        "zh": "默认构型从 60° 变成 120°，为什么单条贡献变号？",
+        "en": "Why does the single contribution flip sign on changing 60° to 120°?"
+      },
+      "a": {
+        "zh": "两条键的长度和 SiLU(m) 固定，cos θ 从 1/2 变为 −1/2。后续两次 SiLU 非奇函数，目标状态的变化量一般不会只差符号。",
+        "en": "Lengths and SiLU(m) stay fixed while cos θ changes from 1/2 to −1/2. The subsequent two SiLU operations are not odd functions, so the changes of the final state need not have equal magnitude."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "H₁—O—H₂ 夹角",
+        "en": "H₁–O–H₂ angle"
+      },
+      "min": 30,
+      "max": 150,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "message",
+      "label": {
+        "zh": "H₁→O 源状态",
+        "en": "H₁→O source state"
+      },
+      "min": -2,
+      "max": 2,
+      "step": 0.1,
+      "value": 1
+    },
+    {
+      "key": "extra",
+      "label": {
+        "zh": "增加 −x 方向的 H₃（0/1）",
+        "en": "Include H₃ along −x (0/1)"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "triplets",
+      "label": {
+        "zh": "目标边的有效三元组数",
+        "en": "Eligible triplets into target"
+      }
+    },
+    {
+      "key": "cosine",
+      "label": {
+        "zh": "中心处的第一夹角余弦",
+        "en": "Cosine at the center"
+      }
+    },
+    {
+      "key": "first",
+      "label": {
+        "zh": "H₁→O→H₂ 贡献",
+        "en": "H₁→O→H₂ contribution"
+      }
+    },
+    {
+      "key": "other",
+      "label": {
+        "zh": "H₃→O→H₂ 贡献",
+        "en": "H₃→O→H₂ contribution"
+      }
+    },
+    {
+      "key": "aggregate",
+      "label": {
+        "zh": "目标边收到的和",
+        "en": "Sum into target edge"
+      }
+    },
+    {
+      "key": "updated",
+      "label": {
+        "zh": "更新后的 O→H₂ 状态",
+        "en": "Updated O→H₂ state"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "目标 H₂ 的读出贡献",
+        "en": "Target H₂ readout contribution"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "triplets": 1,
+    "cosine": 0.5,
+    "first": 0.7310585786300049,
+    "other": 0,
+    "aggregate": 0.7310585786300049,
+    "updated": 0.5064233340197268,
+    "energy": 0.05064233340197268
+  }
+}

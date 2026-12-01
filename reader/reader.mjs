@@ -41,12 +41,13 @@ function getRecord() {
     return {
       last: order.has(p.last) || retiredBooks.includes(p.last) ? p.last : '',
       done: Array.isArray(p.done) ? p.done.filter(id => order.has(id)) : [],
+      positions: Object.fromEntries(Object.entries(p.positions&&typeof p.positions==='object'?p.positions:{}).filter(([id,key])=>order.has(id)&&typeof key==='string'&&key.length<160)),
       historyDone: retiredBooks.filter(id => (Array.isArray(p.historyDone) && p.historyDone.includes(id)) ||
         (Array.isArray(p.done) && p.done.includes(id))),
       collapsed: p.collapsed === true
     };
   } catch {
-    return {last: '', done: [], historyDone: [], collapsed: false};
+    return {last: '', done: [], positions:{},historyDone: [], collapsed: false};
   }
 }
 const progress = getRecord();

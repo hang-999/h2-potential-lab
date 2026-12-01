@@ -1,0 +1,163 @@
+{
+  "question": {
+    "zh": "一个由密度乘积生成的角基，能否从两组标签拟合唯一的一套系数？加入重复基后预测和系数各怎样变化？",
+    "en": "Can two labels uniquely determine coefficients of a density-product basis? What changes when a redundant basis is added?"
+  },
+  "prereq": {
+    "zh": "熟悉方向内积、最小二乘与秩。这里的训练数据是受控中心局域标签，用于隔离基函数的作用。",
+    "en": "Use dot products, least squares and matrix rank. Controlled local labels isolate the role of the basis."
+  },
+  "source": {
+    "label": "Drautz, Atomic cluster expansion (2019)",
+    "url": "https://doi.org/10.1103/PhysRevB.99.014104",
+    "location": {
+      "zh": "单粒子基、密度投影与对称多体基；本章另构造一个可手算的秩亏拟合问题。",
+      "en": "One-particle basis, density projections and symmetric many-body basis. The rank-deficient fit is a separate worked example."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "先对邻居求和，再做收缩",
+        "en": "Pool neighbors and contract"
+      },
+      "body": {
+        "zh": "取两个等半径 H，单位方向 u₁、u₂ 生成 A=Σu。把一阶通道相乘再耦合到标量，得到 B=A·A。双重求和 j,k 包括两项自项和两项交叉项，故 B=2+2cos θ；提高密度乘积次数可能带来更高体阶，也会保留低体阶项。",
+        "en": "For two same-shell H neighbors form A=Σu from unit directions u₁,u₂. Couple two first-degree channels to a scalar B=A·A. The ordered sum over j,k contains two self terms and two cross terms, giving B=2+2cos θ. Higher density products can introduce higher body order while retaining lower-order terms."
+      }
+    },
+    {
+      "title": {
+        "zh": "构造带共线列的设计矩阵",
+        "en": "Build a design matrix with dependent columns"
+      },
+      "body": {
+        "zh": "在 90°、60° 各观察一个局域能 0.4、0.6 eV。选常数、B 和 2B 三列，行分别是 (1,2,4)、(1,3,6)。数据只能确定截距 a 和有效斜率 b=c₁+2c₂，沿 (0,−2,1) 改变参数不会改变任何构型的读出。",
+        "en": "Observe local energies 0.4 and 0.6 eV at 90° and 60°. For columns 1,B,2B the rows are (1,2,4) and (1,3,6). The data identify an intercept a and effective slope b=c₁+2c₂. Changing parameters along (0,−2,1) leaves every prediction invariant."
+      }
+    },
+    {
+      "title": {
+        "zh": "用指定范数选择一组系数",
+        "en": "Choose coefficients by a specified norm"
+      },
+      "body": {
+        "zh": "拟合目标取残差平方和加 λ(c₁²+c₂²)，截距不惩罚。给定 b 的最小范数组合是 c₁=b/5、c₂=2b/5。中心化后 b=0.1/(0.5+λ/5)。λ=0 使用最小范数解；增大 λ 后斜率变小，在两个训练角度出现相反方向的残差。",
+        "en": "Minimize the sum of squared errors plus λ(c₁²+c₂²), leaving the intercept unpenalized. At a given b the minimum-norm coefficients are c₁=b/5, c₂=2b/5. After centering, b=0.1/(0.5+λ/5). At λ=0 use the minimum-norm solution. Raising λ shrinks the slope and produces opposite-signed residuals at the training angles."
+      }
+    },
+    {
+      "title": {
+        "zh": "回到构型读出与力标签",
+        "en": "Return to total energies and force observations"
+      },
+      "body": {
+        "zh": "预测新角度时逐项读出 a+c₁B+c₂(2B)。对真实构型能标签，设计矩阵的每一行先把所有中心的基向量相加；力标签则对应基向量对各原子坐标求负导数的行。对系数仍是线性的，模型对坐标则经过归一化与收缩。",
+        "en": "For a new angle read a+c₁B+c₂(2B). When labels are total energies, each design row first sums basis vectors over all centers. Force rows are their negative coordinate derivatives. Both observation types are linear in the coefficients, though their coordinate dependence includes normalization and contraction."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "λ=0 时为什么选 c₁=0.04、c₂=0.08？",
+        "en": "Why pick c₁=0.04 and c₂=0.08 at λ=0?"
+      },
+      "a": {
+        "zh": "b=0.2，这组参数满足 c₁+2c₂=b，且与零空间方向 (−2,1) 正交。另一组 (0.2,0) 也有相同拟合值，但范数更大。",
+        "en": "With b=0.2 the coefficients satisfy the constraint and are perpendicular to the null direction (−2,1). The choice (0.2,0) makes the same predictions with a larger norm."
+      }
+    },
+    {
+      "q": {
+        "zh": "无正则时把 θ 改到 120°，预测多少？",
+        "en": "What is predicted at 120° without regularization?"
+      },
+      "a": {
+        "zh": "B=1，a=0，能量 0.2 eV。该角度在给定两条训练几何之外，是沿这条角度切片的外推。",
+        "en": "B=1 and a=0, giving 0.2 eV. This angle lies beyond the two training geometries along the angular slice."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "查询键角 / °",
+        "en": "Query angle / °"
+      },
+      "min": 40,
+      "max": 150,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "ridge",
+      "label": {
+        "zh": "正则系数 λ",
+        "en": "Ridge parameter λ"
+      },
+      "min": 0,
+      "max": 5,
+      "step": 0.1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "basis",
+      "label": {
+        "zh": "收缩基 B",
+        "en": "Contracted basis B"
+      }
+    },
+    {
+      "key": "intercept",
+      "label": {
+        "zh": "截距 a",
+        "en": "Intercept a"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "c1",
+      "label": {
+        "zh": "系数 c₁",
+        "en": "Coefficient c₁"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "c2",
+      "label": {
+        "zh": "系数 c₂",
+        "en": "Coefficient c₂"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "rmse",
+      "label": {
+        "zh": "两个训练角的 RMSE",
+        "en": "RMSE at training angles"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "预测局域能",
+        "en": "Predicted local energy"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "basis": 3,
+    "intercept": 0,
+    "c1": 0.04,
+    "c2": 0.08,
+    "rmse": 0,
+    "energy": 0.6
+  }
+}

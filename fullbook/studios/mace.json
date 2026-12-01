@@ -1,0 +1,197 @@
+{
+  "question": {
+    "zh": "在同一个中心提高密度关联阶，与在同一张原子图上再做一层消息传递，会改变同一组数值吗？",
+    "en": "Does raising the density correlation order at one center change the same quantities as adding another message-passing layer?"
+  },
+  "prereq": {
+    "zh": "先读 10a 的密度投影 A 和不变基 B，再看 10b 的高阶消息。这里用固定的三条边保留一条清楚的两跳路径。",
+    "en": "Review pooled density projections A and invariant basis B in 10a, then the higher-order messages in 10b. Three specified edges isolate a two-hop path."
+  },
+  "source": {
+    "label": "Batatia et al. · MACE (2022)",
+    "url": "https://arxiv.org/abs/2206.07697",
+    "location": {
+      "zh": "第 4 节：单粒子基、广义 Clebsch–Gordan 收缩、消息与读出；第 5 节 Fig. 1：3BPA 误差。",
+      "en": "Section 4: one-particle basis, generalized Clebsch–Gordan contractions, messages and readouts. Section 5 Fig. 1: 3BPA errors."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "区分邻居密度与消息层",
+        "en": "Separate density projections and interaction depth"
+      },
+      "body": {
+        "zh": "图包含 O—H₁、O—H₂、H₁—X 三条双向边，O 的键角为 θ。初始标量为 (0,1,1,x)，x 是远端 X 的特征。权重和径向窗口在此固定。从相邻标量构造零阶密度 A₀=Σⱼhⱼ 和一阶向量密度 A₁=Σⱼhⱼûᵢⱼ。",
+        "en": "Use bidirectional edges O–H₁, O–H₂ and H₁–X; θ is the angle at O. Initial scalars are (0,1,1,x), with x the remote X feature. Fix radial weights here. From incoming scalars form A₀=Σⱼhⱼ and vector density A₁=Σⱼhⱼûᵢⱼ."
+      }
+    },
+    {
+      "title": {
+        "zh": "从 A 收缩到标量 B",
+        "en": "Contract A into scalar B channels"
+      },
+      "body": {
+        "zh": "取 B₁=A₀、B₂=A₁·A₁、B₃=A₀(A₁·A₁)，对应 0e、(1o⊗1o)→0e，以及再耦合一个 0e。固定基归一化折入读出系数。原模型以广义 CG 系数和可训练的多通道系数组织这些及其他合法路径。",
+        "en": "Use B₁=A₀, B₂=A₁·A₁ and B₃=A₀(A₁·A₁). They select 0e, (1o⊗1o)→0e and coupling to one additional 0e respectively. Absorb basis normalization into the coefficients. MACE builds permitted paths with generalized CG and learned multichannel coefficients."
+      }
+    },
+    {
+      "title": {
+        "zh": "展开含自项的有序组合",
+        "en": "Expand ordered combinations including self terms"
+      },
+      "body": {
+        "zh": "在 O 把 B₂ 独立复算为 Σⱼₖ hⱼhₖ ûⱼ·ûₖ；对 B₃ 另加一重独立的邻居求和。两个邻居分别提供 4 个有序对和 8 个三元索引组合，允许索引重复。工作台给出显式和、聚合后乘积与两者差值。",
+        "en": "At O independently compute B₂ as Σⱼₖ hⱼhₖ ûⱼ·ûₖ; B₃ includes one more independent neighbor sum. Two neighbors give four ordered pairs and eight ordered triples of indices, including repetitions. Compare the explicit sum with the pooled product and their difference."
+      }
+    },
+    {
+      "title": {
+        "zh": "将截断到 ν 的消息传给下一层",
+        "en": "Pass the order-truncated message to the next layer"
+      },
+      "body": {
+        "zh": "按所选 ν 截断，采用 h′=h+¼(B₁+½B₂+⅛B₃)，再以 0.1 eV×h_O 作中心示例读出。每一轮各原子同时更新。增加 ν 会加入同一邻域的新组合；增加深度可让 X 的信息经 H₁ 传入 O。对照 2022 年 Fig.1 的层数横轴与各温度列时，另行记录角阶 ℓ 和关联阶 ν。",
+        "en": "Truncate at the chosen ν in h′=h+¼(B₁+½B₂+⅛B₃) and read 0.1 eV×h_O as an illustrative site contribution. All nodes update simultaneously per round. Raising ν adds combinations in one neighborhood; additional depth permits X to relay through H₁ to O. When reading layer counts and temperature panels in the 2022 Fig.1, track angular degree ℓ and correlation order ν separately."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "90°、深度 1 时，为什么二阶项恰等于两个自项？",
+        "en": "At 90° and depth 1 why does the quadratic term equal the two self terms?"
+      },
+      "a": {
+        "zh": "两个不同方向的点积为零。改到 60°，两个交叉项各为 0.5，总值从 2 增至 3。",
+        "en": "The two distinct directions are orthogonal. At 60° each of the two cross terms contributes 0.5, increasing the total from 2 to 3."
+      }
+    },
+    {
+      "q": {
+        "zh": "冻结 ν=1，调节 x；从哪层开始 O 对它有响应？",
+        "en": "Hold ν=1 and vary x. At which depth does O first respond?"
+      },
+      "a": {
+        "zh": "第一层 O 的入边只来自 H₁/H₂ 的初始值。第二层 H₁ 的值已经受 X 影响，O 随 x 改变，无需提高关联阶。",
+        "en": "At layer one O reads the initial H₁ and H₂ values. At layer two H₁ already contains X information, so O responds to x even at linear correlation order."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "O 键角（度）",
+        "en": "Angle at O (deg)"
+      },
+      "min": 40,
+      "max": 160,
+      "step": 5,
+      "value": 90
+    },
+    {
+      "key": "order",
+      "label": {
+        "zh": "关联阶 ν",
+        "en": "Correlation order ν"
+      },
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "value": 2
+    },
+    {
+      "key": "depth",
+      "label": {
+        "zh": "消息轮数",
+        "en": "Message-passing depth"
+      },
+      "min": 1,
+      "max": 2,
+      "step": 1,
+      "value": 1
+    },
+    {
+      "key": "remote",
+      "label": {
+        "zh": "远端特征 x",
+        "en": "Remote feature x"
+      },
+      "min": 0,
+      "max": 3,
+      "step": 0.5,
+      "value": 2
+    }
+  ],
+  "outputs": [
+    {
+      "key": "a0",
+      "label": {
+        "zh": "末轮 A₀",
+        "en": "Final-round A₀"
+      }
+    },
+    {
+      "key": "b2",
+      "label": {
+        "zh": "二阶收缩 B₂",
+        "en": "Quadratic contraction B₂"
+      }
+    },
+    {
+      "key": "b3",
+      "label": {
+        "zh": "三阶收缩 B₃",
+        "en": "Cubic contraction B₃"
+      }
+    },
+    {
+      "key": "self",
+      "label": {
+        "zh": "B₂ 的重复邻居项",
+        "en": "Repeated-neighbor part of B₂"
+      }
+    },
+    {
+      "key": "explicit",
+      "label": {
+        "zh": "最高阶的显式求和",
+        "en": "Explicit highest-order sum"
+      }
+    },
+    {
+      "key": "residual",
+      "label": {
+        "zh": "与池化后收缩之差",
+        "en": "Difference from pooled contraction"
+      }
+    },
+    {
+      "key": "feature",
+      "label": {
+        "zh": "更新后 h_O",
+        "en": "Updated h_O"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "O 中心能量项",
+        "en": "O site energy term"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "a0": 2,
+    "b2": 2,
+    "b3": 4,
+    "self": 2,
+    "explicit": 2,
+    "residual": 0,
+    "feature": 0.75,
+    "energy": 0.075
+  }
+}

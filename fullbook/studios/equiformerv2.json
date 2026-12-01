@@ -1,0 +1,210 @@
+{
+  "question": {
+    "zh": "两条边怎样决定同一原子收到多少方向信息？转动构型后，注意力和球面采样各会发生什么？",
+    "en": "How do two edges decide how much directional information reaches one atom? What changes under rotation in the attention weights and in a sampled spherical activation?"
+  },
+  "prereq": {
+    "zh": "先完成 eSCN 的边轴旋转。需要会按通道算均值、方差，并能区分标量权重与三分量值向量。",
+    "en": "Complete the edge-frame rotation in eSCN. Review channel means and variances and distinguish a scalar weight from a three-component value vector."
+  },
+  "source": {
+    "label": "Liao et al., EquiformerV2",
+    "url": "https://arxiv.org/html/2306.12059",
+    "location": {
+      "zh": "第 3.1–3.5 节，图 1–3，附录 A.4",
+      "en": "Sections 3.1–3.5, Figs. 1–3, Appendix A.4"
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "从局部卷积取出两支特征",
+        "en": "Read two branches from the edge convolution"
+      },
+      "body": {
+        "zh": "eSCN 把节点表示转到边轴坐标系，在同一 |m| 块中混合。EquiformerV2 从第一次卷积的结果分出算权重的零阶通道和构造值的表示通道。取一个接收原子、两个邻居和一个注意力头；指定两行标量特征 f₁=(1,0,−1)、f₂=(−1,c,0)，以及全局值向量 u₁=(1,0,0)、u₂=(cosθ,sinθ,0)。这是可手算的层输入。",
+        "en": "The first eSCN convolution mixes features in the edge frame, then splits off scalar channels for scoring and representation channels for constructing values. Use one receiver, two neighbors and one head. Supply scalar rows f₁=(1,0,−1), f₂=(−1,c,0) and global value vectors u₁=(1,0,0), u₂=(cosθ,sinθ,0). These are prescribed layer inputs."
+      }
+    },
+    {
+      "title": {
+        "zh": "先在每条边上归一化，再在邻居之间归一化",
+        "en": "Normalize channels per edge, then normalize across neighbors"
+      },
+      "body": {
+        "zh": "对每行三个通道单独计算均值 μ 和总体方差 σ²，应用 (f−μ)/√(σ²+10⁻⁸)。设仿射增益为 1、偏置为 0，经过负斜率 0.2 的 LeakyReLU，用 w=(1,0,0) 点乘得 zⱼ。αⱼ=exp(zⱼ)/Σₖexp(zₖ)，这里的 k 遍历同一接收点的两条入边。关闭前一次归一化，观察后一次仍保证 α₁+α₂=1。",
+        "en": "For each row independently, subtract the three-channel mean and divide by √(variance+10⁻⁸), using population variance and identity affine parameters. Apply LeakyReLU with slope 0.2 and dot with w=(1,0,0) to get zⱼ. Softmax runs over the two incoming edges of this receiver. Switch off the first normalization and verify that the second still gives α₁+α₂=1."
+      }
+    },
+    {
+      "title": {
+        "zh": "把标量权重作用在完整向量上",
+        "en": "Apply one scalar weight to an entire vector"
+      },
+      "body": {
+        "zh": "写出 m=α₁u₁+α₂u₂。固定 θ，绕 z 轴转动整个构型：两行标量特征不变，每个值都乘同一 R，故加权和变成 Rm。实际网络将各头聚合后投影回节点表示；此处 m 是选中头的中间量，各通道均无量纲。",
+        "en": "Form m=α₁u₁+α₂u₂. At fixed θ, rotate the whole geometry about z. The two scalar rows keep their entries and both values acquire the same rotation R, so their weighted sum becomes Rm. The network combines heads and projects back to node features. Here m is one head’s dimensionless intermediate."
+      }
+    },
+    {
+      "title": {
+        "zh": "检查非线性与有限球面采样",
+        "en": "Inspect the nonlinearity and its finite spherical grid"
+      },
+      "body": {
+        "zh": "另取一个标量通道 1，直接应用 SiLU；用另一个标量 0.5 与 m 构造球面函数 0.5+m·n。仅在 ±x、±y、±z 六点计算 SiLU，以 3/6 倍方向加权和投影出 ℓ=1，舍去该分支的零阶输出。比较“先旋转、后采样”与“先采样、后旋转”的向量差。六点网格有意稀疏；这一读数衡量本算例的积分误差。",
+        "en": "A scalar channel of 1 takes SiLU directly. A second scalar, 0.5, combines with m into the spherical function 0.5+m·n. Evaluate SiLU at ±x, ±y and ±z, then extract degree one with a direction-weighted sum times 3/6. Discard the scalar output of this branch. Compare sampling after rotation with rotating the sampled output. The six-point quadrature deliberately exposes discretization error."
+      }
+    },
+    {
+      "title": {
+        "zh": "区分两种层归一化的位置",
+        "en": "Locate the two kinds of layer normalization"
+      },
+      "body": {
+        "zh": "章节第二步的额外 LN 用于产生边的注意力分数。论文另在节点表示上使用可分层归一化：ℓ=0 跨通道去均值；ℓ>0 各阶先在分量及通道上求均方，然后共用各阶均方平均后的平方根。这个公共尺度保留各高阶的相对幅度。可在原文图 3 中逐个圈出对应的求和轴。",
+        "en": "The extra LN in step two acts on the attention scorer. In the separate node normalization, degree-zero channels are centered. For positive degrees, compute each degree’s mean square over m and channels, average across degrees and take one square root. Sharing that denominator preserves relative magnitudes across degrees. Identify these axes in Fig. 3."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认输入中，哪个权重更大？把 θ 改为 180° 会让两个向量抵消吗？",
+        "en": "Which edge has larger weight at the defaults? At θ=180°, do the values cancel?"
+      },
+      "a": {
+        "zh": "第一边的 logit 为正，第二边为负，α₁>α₂。反平行时 mₓ=α₁−α₂，只有等权时才为零。",
+        "en": "The first logit is positive and the second negative, so α₁>α₂. At opposite directions mₓ=α₁−α₂; cancellation requires equal weights."
+      }
+    },
+    {
+      "q": {
+        "zh": "绕 z 转 90° 与 37°，哪些残差应该消失？",
+        "en": "Which errors should vanish at z rotations of 90° and 37°?"
+      },
+      "a": {
+        "zh": "线性注意力聚合在两次旋转下均满足等变关系。六点网格在 90° 下映回自身，离散激活的残差也应接近舍入误差；37° 通常破坏网格对称性。",
+        "en": "The weighted vector sum transforms exactly at either angle. A 90° turn permutes the six grid points, so the sampled activation also agrees to roundoff. A 37° turn generally breaks grid symmetry."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "context",
+      "label": {
+        "zh": "第二边标量通道 c",
+        "en": "Edge-two channel c"
+      },
+      "min": 0,
+      "max": 2,
+      "step": 0.1,
+      "value": 1
+    },
+    {
+      "key": "renorm",
+      "label": {
+        "zh": "注意力 LN（0 关，1 开）",
+        "en": "Attention LN (0 off, 1 on)"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 1
+    },
+    {
+      "key": "angle",
+      "label": {
+        "zh": "两条边的夹角 / °",
+        "en": "Angle between edges / °"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 1,
+      "value": 90
+    },
+    {
+      "key": "rotation",
+      "label": {
+        "zh": "整体绕 z 旋转 / °",
+        "en": "Global rotation about z / °"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "logit1",
+      "label": {
+        "zh": "第一边 logit",
+        "en": "First logit"
+      }
+    },
+    {
+      "key": "logit2",
+      "label": {
+        "zh": "第二边 logit",
+        "en": "Second logit"
+      }
+    },
+    {
+      "key": "alpha1",
+      "label": {
+        "zh": "第一边权重",
+        "en": "First attention weight"
+      }
+    },
+    {
+      "key": "alpha2",
+      "label": {
+        "zh": "第二边权重",
+        "en": "Second attention weight"
+      }
+    },
+    {
+      "key": "mx",
+      "label": {
+        "zh": "加权值 x 分量",
+        "en": "Weighted value, x"
+      }
+    },
+    {
+      "key": "my",
+      "label": {
+        "zh": "加权值 y 分量",
+        "en": "Weighted value, y"
+      }
+    },
+    {
+      "key": "retainedScalar",
+      "label": {
+        "zh": "保留的 SiLU 标量",
+        "en": "Retained SiLU scalar"
+      }
+    },
+    {
+      "key": "projectedX",
+      "label": {
+        "zh": "球面激活后的一阶 x 分量",
+        "en": "Degree-one x after activation"
+      }
+    },
+    {
+      "key": "gridError",
+      "label": {
+        "zh": "六点球面投影旋转残差",
+        "en": "Six-point spherical projection error"
+      }
+    }
+  ],
+  "checks": {
+    "logit1": 1.2247448622060026,
+    "logit2": -0.24494897244120054,
+    "alpha1": 0.8130108459464104,
+    "gridError": 0,
+    "retainedScalar": 0.7310585786300049
+  }
+}

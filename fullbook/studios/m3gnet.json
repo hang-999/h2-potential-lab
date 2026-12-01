@@ -1,0 +1,178 @@
+{
+  "question": {
+    "zh": "改变夹角或拉伸晶胞时，一个三体通道如何经目标键和原子读出同时改变能量、力和应力？",
+    "en": "How does bending the angle or stretching the cell propagate through a triplet channel, a target bond and a site readout to energy, force and stress?"
+  },
+  "prereq": {
+    "zh": "球贝塞尔函数、实球谐、平滑截断、能量对坐标及应变的导数。",
+    "en": "Spherical Bessel functions, real harmonics, smooth cutoffs, energy derivatives with respect to coordinates and strain."
+  },
+  "source": {
+    "label": "Chen & Ong · A Universal Graph Deep Learning Interatomic Potential for the Periodic Table",
+    "url": "https://arxiv.org/html/2202.02450",
+    "location": {
+      "zh": "图 1、式 (2)–(5) 三体与图更新；方法式 (10)–(15) 径向展开；式 (16) 原子能读出。",
+      "en": "Figure 1 and Eqs. (2)–(5) for triplet and graph updates, Eqs. (10)–(15) for radial features, Eq. (16) for atomic readout."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "1　沿一条目标键读取另一条键",
+        "en": "1　Update a target bond using another bond"
+      },
+      "body": {
+        "zh": "两个初始 O—H 均长 1 Å。取 r꜀=2 Å，跟踪 O→H₁，求和中唯一的第三原子是 H₂。式 (2) 选 ℓ=1 的第一径向通道，值 t=j₁(4.493409…r₂/r꜀)√(3/4π)cosθ·0.5·f꜀(r₁)f꜀(r₂)。0.5 为 H₂ 的元素门，五次 f꜀=1−10s³+15s⁴−6s⁵，s=r/r꜀。交换 H₁、H₂ 可以构造另一个目标键。",
+        "en": "The two initial O–H lengths are 1 Å. Set r꜀=2 Å and follow O→H₁; H₂ is its only third atom. Selecting the first radial channel at ℓ=1 in Eq. (2) gives t=j₁(4.493409…r₂/r꜀)√(3/4π)cosθ·0.5·f꜀(r₁)f꜀(r₂). The species gate of H₂ is 0.5. The quintic cutoff is f꜀=1−10s³+15s⁴−6s⁵ with s=r/r꜀. Exchange H₁ and H₂ to construct the other target."
+      }
+    },
+    {
+      "title": {
+        "zh": "2　三体门与距离基承担不同工作",
+        "en": "2　Separate the angular gate and pair basis"
+      },
+      "body": {
+        "zh": "式 (3) 取键初值 0.2、候选投影为恒等、门为 0.5，得到 b=0.2+0.5·SiLU(t)。随后式 (4) 的径向通道 P 使用式 (13) 的 m=0 分量，即 P=(π/√5)[sinc(πr/2)+sinc(πr)]（r 以 Å 计，常数含基归一化）。两键等长时改变角度，P 不变而 b 可变。",
+        "en": "Choose initial bond state 0.2, identity candidate and gate 0.5 in Eq. (3), obtaining b=0.2+0.5·SiLU(t). For Eq. (4), the pair channel P is the m=0 component of Eq. (13): P=(π/√5)[sinc(πr/2)+sinc(πr)] with r in Å and the basis normalization included. Bending at fixed lengths changes b while keeping P constant."
+      }
+    },
+    {
+      "title": {
+        "zh": "3　更新键、汇入 O 并读出中心能量",
+        "en": "3　Update each bond, pool into O and read its site energy"
+      },
+      "body": {
+        "zh": "把式 (4)、(5) 的门控网络缩为一个门为 1/2 的通道，各自选择输入里的键态。先得 b′=b+0.5·SiLU(b)P，再算 vᴼ=1+Σⱼ0.5·SiLU(b′ⱼ)Pⱼ。取中心能量 0.1vᴼ eV、两个 H 的读出为零。这里的模型规模和系数明示；作者模型用多通道、多个计算块以及所有原子的能量头。",
+        "en": "Use a one-channel gated function with gate 1/2 that selects the bond state in Eqs. (4) and (5). First b′=b+0.5·SiLU(b)P, then vᴼ=1+Σⱼ0.5·SiLU(b′ⱼ)Pⱼ. Set the O energy to 0.1vᴼ eV and both H readouts to zero. This specifies every parameter in the classroom model. The authors use multiple channels, blocks and learned readouts on all atoms."
+      }
+    },
+    {
+      "title": {
+        "zh": "4　区分移动原子与变形晶胞",
+        "en": "4　Differentiate an atomic displacement and a cell deformation"
+      },
+      "body": {
+        "zh": "沿 x 给 H₁ 单独加位移 δ，中心差分 −∂E/∂δ 给出 F₁ₓ。另一项操作把晶胞和所有原子的 x 坐标同时乘 1+ε，保持分数坐标。以参考体积 V₀=64 Å³ 定义名义拉伸应力 Pₓₓ=(1/V₀)∂E/∂ε；本单轴情形它也等于当下的轴向 Cauchy 应力。两个差分步长分别为 10⁻⁵ Å、10⁻⁵；这里检查本教学能量的导数。",
+        "en": "Displace only H₁ by δ along x; central differencing −∂E/∂δ gives F₁ₓ. In a second operation stretch every x coordinate and the cell by 1+ε at fixed fractional coordinates. With reference volume V₀=64 Å³ the nominal tensile stress is Pₓₓ=(1/V₀)∂E/∂ε, equal to axial Cauchy stress for this uniaxial deformation. The difference steps are 10⁻⁵ Å and 10⁻⁵ respectively. Both quantities differentiate the explicit teaching energy."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "将角度设为 90°、应变为零，哪一步的输入恰好归零？O 的能量也一定为零吗？",
+        "en": "At 90° and zero strain, which input vanishes? Must O energy vanish as well?"
+      },
+      "a": {
+        "zh": "Y₁⁰ 的 cos θ 因子为零，两个三体通道均归零。初始键态 0.2、径向基和中心初值 1 仍进入式 (4)、(5)，中心能量保留。",
+        "en": "The cos θ factor in Y₁⁰ vanishes on both triplets. The initial bond state 0.2, radial basis and site state 1 still enter Eqs. (4) and (5), leaving a finite O energy."
+      }
+    },
+    {
+      "q": {
+        "zh": "为什么应力不能用 F₁ₓ 除以参考体积？",
+        "en": "Why is F₁ₓ divided by the reference volume insufficient for stress?"
+      },
+      "a": {
+        "zh": "应变对所有坐标起作用，∂E/∂ε 需要各原子坐标导数乘各自参考位置后求和；除以体积给 eV/Å³。单个力除以体积的单位为 eV/Å⁴。",
+        "en": "Strain moves all coordinates, so ∂E/∂ε sums each coordinate derivative weighted by its reference position. Division by volume gives eV/Å³. A single force divided by volume has units of eV/Å⁴."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "未变形 H—O—H 夹角",
+        "en": "Unstrained H–O–H angle"
+      },
+      "min": 40,
+      "max": 140,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "strain",
+      "label": {
+        "zh": "轴向应变 εₓₓ",
+        "en": "Axial strain εₓₓ"
+      },
+      "min": -0.2,
+      "max": 0.2,
+      "step": 0.01,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "cosine",
+      "label": {
+        "zh": "变形后两键余弦",
+        "en": "Deformed angle cosine"
+      }
+    },
+    {
+      "key": "basis",
+      "label": {
+        "zh": "目标键径向基 P",
+        "en": "Target pair basis P"
+      }
+    },
+    {
+      "key": "triplet",
+      "label": {
+        "zh": "式 (2) 三体项",
+        "en": "Eq. (2) triplet term"
+      }
+    },
+    {
+      "key": "angularBond",
+      "label": {
+        "zh": "式 (3) 键态 b",
+        "en": "Eq. (3) bond b"
+      }
+    },
+    {
+      "key": "updatedBond",
+      "label": {
+        "zh": "式 (4) 键态 b′",
+        "en": "Eq. (4) bond b′"
+      }
+    },
+    {
+      "key": "site",
+      "label": {
+        "zh": "式 (5) 中心原子态",
+        "en": "Eq. (5) center state"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "教学构型能量",
+        "en": "Teaching structure energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "force",
+      "label": {
+        "zh": "H₁ 的 x 方向力",
+        "en": "H₁ x force"
+      },
+      "unit": "eV/Å"
+    },
+    {
+      "key": "stress",
+      "label": {
+        "zh": "轴向名义应力",
+        "en": "Nominal axial stress"
+      },
+      "unit": "eV/Å³"
+    }
+  ],
+  "checks": {
+    "cosine": 0.5,
+    "basis": 0.8944271909999159
+  }
+}

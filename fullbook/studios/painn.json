@@ -1,0 +1,186 @@
+{
+  "question": {
+    "zh": "当所有向量初值为零时，弯曲两条等长键怎样产生方向信息，并最终改变一个标量能量项？",
+    "en": "With initially zero vectors, how does bending two equal bonds create directional information and change a scalar energy term?"
+  },
+  "prereq": {
+    "zh": "先会做 SchNet 的逐通道距离滤波、三维向量加法与点积。坐标用 Å，特征与门为无量纲。",
+    "en": "Recall SchNet’s channelwise distance filter, vector addition and dot products. Coordinates are in Å; latent features and gates are dimensionless."
+  },
+  "source": {
+    "label": "Schütt, Unke & Gastegger · PaiNN (2021)",
+    "url": "https://proceedings.mlr.press/v139/schutt21a.html",
+    "location": {
+      "zh": "第 4.1 节，消息与更新式 (7)–(10)、图 2b 和 2c。算例采用指定的单通道门值和读出系数。",
+      "en": "Section 4.1, Eqs. (7)–(10) and Fig. 2b,c on messages and updates. The single-channel gates and readout coefficients are teaching values."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "在边上生成极向量",
+        "en": "Create a polar vector on each edge"
+      },
+      "body": {
+        "zh": "以 O 为接收端，两条 O→H 单位方向分别为 (1,0,0)、(cos θ,sin θ,0)。一般形状为 s:[N,C]、v:[N,C,3]。PaiNN 通过距离滤波和邻居标量生成标量门，从而保持方向项的等变性。这里 C=1，两个邻居的 v 都为零，方向门同为 g。",
+        "en": "At receiver O the two unit directions are (1,0,0) and (cos θ,sin θ,0). In general s has shape [N,C] and v has shape [N,C,3]. Radial filters and neighbor scalars give scalar gates, preserving equivariance of the directional terms. Here C=1, both neighbor vectors start at zero and the directional gates equal g."
+      }
+    },
+    {
+      "title": {
+        "zh": "区分边消息与原子内更新",
+        "en": "Separate edge messages from intra-atomic mixing"
+      },
+      "body": {
+        "zh": "每条 H→O 边贡献标量 0.25 和向量 gû，聚合后标量为 1+0.25+0.25=1.5。初始 O 向量为零，因此中间向量 v=g(û₁+û₂)。转动构型时先转单位方向，再求和，便能直接检验 v 的变换。",
+        "en": "Each H→O edge contributes 0.25 to the scalar and gû to the vector. Their sum raises the initial O scalar of 1 to 1.5. Its previously zero vector becomes v=g(û₁+û₂). Rotate directions before summing to test its transformation directly."
+      }
+    },
+    {
+      "title": {
+        "zh": "投影、范数与点积是三种不同的中间量",
+        "en": "Separate channel maps, a norm and a contraction"
+      },
+      "body": {
+        "zh": "取通道线性映射 Uv=v、Vv=2v，二者只改变通道尺度。原论文将 ‖Vv‖ 与 s 交给门控网络，另用 (Uv)·(Vv) 作标量收缩。本例把门具体取为 aₛₛ=‖Vv‖/2、aₛᵥ=1/4、aᵥᵥ=−1/4，仍保留了两条向标量反馈的路径。",
+        "en": "Set the channel maps to Uv=v and Vv=2v. The paper sends ‖Vv‖ and s to a gate network and separately contracts (Uv)·(Vv). Choose a_ss=‖Vv‖/2, a_sv=1/4 and a_vv=−1/4 for a transparent example with both scalar feedback paths."
+      }
+    },
+    {
+      "title": {
+        "zh": "读出中心贡献，做旋转核验",
+        "en": "Read a center contribution and test rotation"
+      },
+      "body": {
+        "zh": "更新后的标量为 1.5+aₛₛ+aₛᵥ(Uv·Vv)，向量为 v+aᵥᵥUv。用 0.2 eV 乘中心标量作为示例读出。旋转前后的向量一般不同；比较的是旋转后重算的向量与原向量旋转后的差。构型物理能量须汇总所有原子能。",
+        "en": "The updated scalar is 1.5+a_ss+a_sv(Uv·Vv) and the vector is v+a_vv Uv. A readout of 0.2 eV times the center scalar gives an illustrative site contribution. Compare a vector recomputed on the rotated structure with the rotated original vector. A physical structure energy also sums other atomic contributions."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认 90° 的两条键夹成 180°，为什么能量项还没有变为零？",
+        "en": "At 180° why does the default energy contribution remain nonzero?"
+      },
+      "a": {
+        "zh": "两条方向消息相消，范数与点积归零；标量路径仍有 1.5，中心项为 0.3 eV。",
+        "en": "The two directional messages cancel, leaving zero norm and dot product. The scalar path retains 1.5, for a center contribution of 0.3 eV."
+      }
+    },
+    {
+      "q": {
+        "zh": "将 g 从 1 加倍，点积反馈和范数反馈分别怎样变化？",
+        "en": "Double g from 1. How do the two scalar feedback terms scale?"
+      },
+      "a": {
+        "zh": "Uv·Vv 随 g² 放大四倍，‖Vv‖ 随 |g| 加倍，标量消息的 0.5 增量不变。",
+        "en": "Uv·Vv grows fourfold with g², while ‖Vv‖ doubles with |g| and the scalar message increment stays at 0.5."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "键角 θ",
+        "en": "Bond angle θ"
+      },
+      "min": 30,
+      "max": 180,
+      "step": 5,
+      "value": 90
+    },
+    {
+      "key": "rotation",
+      "label": {
+        "zh": "刚体转角 φ",
+        "en": "Rigid rotation φ"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "value": 0
+    },
+    {
+      "key": "gate",
+      "label": {
+        "zh": "方向门 g",
+        "en": "Directional gate g"
+      },
+      "min": 0,
+      "max": 2,
+      "step": 0.25,
+      "value": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "vx",
+      "label": {
+        "zh": "聚合向量 x",
+        "en": "Aggregated vector x"
+      }
+    },
+    {
+      "key": "vy",
+      "label": {
+        "zh": "聚合向量 y",
+        "en": "Aggregated vector y"
+      }
+    },
+    {
+      "key": "vnorm",
+      "label": {
+        "zh": "‖Vv‖",
+        "en": "‖Vv‖"
+      }
+    },
+    {
+      "key": "inner",
+      "label": {
+        "zh": "Uv·Vv",
+        "en": "Uv·Vv"
+      }
+    },
+    {
+      "key": "updatedX",
+      "label": {
+        "zh": "更新后向量 x",
+        "en": "Updated vector x"
+      }
+    },
+    {
+      "key": "scalar",
+      "label": {
+        "zh": "更新后标量",
+        "en": "Updated scalar"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "中心能量项",
+        "en": "Site energy term"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "residual",
+      "label": {
+        "zh": "向量旋转残差",
+        "en": "Vector rotation residual"
+      }
+    }
+  ],
+  "checks": {
+    "vx": 1,
+    "vy": 1,
+    "vnorm": 2.8284271247461903,
+    "inner": 4,
+    "updatedX": 0.75,
+    "scalar": 3.914213562373095,
+    "energy": 0.782842712474619,
+    "residual": 0
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "acsf-bpnn": [
+    [
+      1,
+      "E(\\mathbf R)=\\sum_i g_{Z_i}(\\mathbf G_i),\\qquad \\mathbf F_k=-\\sum_{i,s}\\frac{\\partial g_{Z_i}}{\\partial G_{is}}\\frac{\\partial G_{is}}{\\partial\\mathbf R_k}"
+    ]
+  ],
+  "soap-gap": [
+    [
+      2,
+      "K_{ab}=\\left(\\frac{p_a\\cdot p_b}{\\lVert p_a\\rVert\\,\\lVert p_b\\rVert}\\right)^\\zeta,\\qquad (K+\\lambda I)\\alpha=y"
+    ],
+    [
+      3,
+      "\\varepsilon_*=\\alpha_1 K_{*1}+\\alpha_2 K_{*2}"
+    ]
+  ],
+  "linear-ace": [
+    [
+      2,
+      "\\min_c\\ \\lVert Xc-y\\rVert^2+\\lambda\\lVert c_{\\mathrm{pen}}\\rVert^2,\\qquad E_*=\\mathbf x_*^\\mathsf{T}c"
+    ]
+  ],
+  "deeppot": [
+    [
+      1,
+      "B=G^\\mathsf{T}\\widetilde R,\\qquad D_{k0}=\\frac{1}{4}\\sum_{\\alpha=0}^3 B_{k\\alpha}B_{0\\alpha}"
+    ],
+    [
+      3,
+      "F_r=-\\left(\\frac{\\partial D_{00}}{\\partial s}+\\frac{1}{2}\\frac{\\partial D_{10}}{\\partial s}\\right)\\frac{\\mathrm ds}{\\mathrm dr}"
+    ]
+  ],
+  "eann": [
+    [
+      1,
+      "\\rho_1=\\left\\lVert w_1\\hat{\\mathbf r}_1+w_2\\hat{\\mathbf r}_2\\right\\rVert^2=w_1^2+w_2^2+2w_1w_2\\cos\\theta"
+    ]
+  ],
+  "gmnn": [
+    [
+      1,
+      "Q_{\\alpha\\beta}=\\sum_{j=1}^{4}\\hat r_{j\\alpha}\\hat r_{j\\beta},\\qquad Q:Q=\\sum_{\\alpha,\\beta} Q_{\\alpha\\beta}^2"
+    ]
+  ],
+  "nep3": [
+    [
+      1,
+      "g_n^{(s)}(r)=\\sum_k c^{(s,Z_iZ_j)}_{nk} f_k(r),\\qquad s\\in\\{\\mathrm{radial},\\mathrm{angular}\\}"
+    ]
+  ],
+  "cgcnn": [
+    [
+      1,
+      "m_{ij\\mathbf n}=\\sigma(z_{ij\\mathbf n}W_f+b_f)\\odot \\operatorname{softplus}(z_{ij\\mathbf n}W_s+b_s),\\qquad m_i=\\sum_{j,\\mathbf n}m_{ij\\mathbf n}"
+    ]
+  ],
+  "schnet": [
+    [
+      1,
+      "\\Delta h_i=\\sum_{j\\in\\mathcal N(i)} (W h_j)\\odot f(r_{ij}),\\qquad E=\\sum_i g(h_i^{\\rm final})"
+    ]
+  ],
+  "dimenet": [
+    [
+      1,
+      "m_{ji}'=U\\!\\left(m_{ji},\\sum_{k\\in\\mathcal N(j)\\setminus\\{i\\}} I(m_{kj},r_{ji},r_{kj},\\theta_{kji})\\right)"
+    ]
+  ],
+  "m3gnet": [
+    [
+      1,
+      "a_{ij}^{(3)}=\\sum_{k\\ne i,j}\\phi_3(r_{ij},r_{ik},\\theta_{jik},h_k),\\qquad e_{ij}'=e_{ij}+g_3(a_{ij}^{(3)})"
+    ]
+  ],
+  "painn": [
+    [
+      2,
+      "s_i'=s_i+a_{ss}+a_{sv}\\langle Uv_i,Vv_i\\rangle,\\qquad v_i'=v_i+a_{vv}Uv_i"
+    ]
+  ],
+  "nequip": [
+    [
+      1,
+      "|\\ell_i-\\ell_e|\\le\\ell_o\\le\\ell_i+\\ell_e,\\qquad p_o=p_i p_e"
+    ]
+  ],
+  "allegro": [
+    [
+      2,
+      "E=\\sum_i\\sum_{j\\in\\mathcal N(i)}\\varepsilon_{ij}\\!\\left(\\{\\mathbf r_{ik},Z_k:k\\in\\mathcal N(i)\\}\\right)"
+    ]
+  ],
+  "mace": [
+    [
+      1,
+      "A=\\sum_j a_j,\\qquad A^2=\\sum_j a_j^2+\\sum_{j\\ne k}a_ja_k,\\qquad A^3=\\sum_{j,k,l}a_ja_ka_l"
+    ]
+  ],
+  "escn": [
+    [
+      2,
+      "m_{\\rm global}=D(Q)^{-1}B_mD(Q)h,\\qquad B_mD_m(\\varphi)=D_m(\\varphi)B_m"
+    ]
+  ],
+  "equiformerv2": [
+    [
+      1,
+      "\\alpha_{ij}=\\frac{\\exp b_{ij}}{\\sum_{k\\in\\mathcal N(i)}\\exp b_{ik}},\\qquad m_i^{(\\ell)}=\\sum_j\\alpha_{ij}\\,v_{ij}^{(\\ell)}"
+    ]
+  ],
+  "esen": [
+    [
+      2,
+      "E(r)=f_c(r)g(r),\\qquad F_r=-f_c'(r)g(r)-f_c(r)g'(r)"
+    ]
+  ],
+  "uma": [
+    [
+      2,
+      "W_{\\rm eff}(c)=\\sum_e\\pi_e(c)W_e,\\qquad W_{\\rm eff}(c)x=\\sum_e\\pi_e(c)(W_ex)"
+    ]
+  ]
+}

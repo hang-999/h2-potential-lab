@@ -1,0 +1,280 @@
+{
+  "question": {
+    "zh": "让一条边离开截断半径，怎样判断能量、力和力常数分别是否连续？两名近邻互换名次又会怎样？",
+    "en": "As an edge crosses the cutoff, which of energy, force and force constant are continuous? What if two neighbors swap distance rank?"
+  },
+  "prereq": {
+    "zh": "读过 eSCN 的边轴卷积、EquiformerV2 的球面采样。会使用乘法求导，并知道 Hessian 在一维就是能量的二阶导数。",
+    "en": "Review eSCN edge convolution, EquiformerV2 grid sampling and the product rule. In one dimension the energy Hessian reduces to a second derivative."
+  },
+  "source": {
+    "label": "Fu et al., Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction",
+    "url": "https://arxiv.org/html/2502.12147",
+    "location": {
+      "zh": "图 2、图 4 与第 3–5 节",
+      "en": "Figures 2 and 4, Sections 3–5"
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "从原子表示找到能量与力的出口",
+        "en": "Trace the path from node features to energy and force"
+      },
+      "body": {
+        "zh": "图 2 中沿有向边拼接发送、接收原子的球谐通道，依次经过两次 SO(2) 卷积，在中间加入非线性。边消息乘径向包络后聚合到原子。节点前馈块在两个等变线性层之间用 SiLU 门控，保留残差。末层从 ℓ=0 通道读出各原子能，求和得到构型总能，Fᵢ=−∂E/∂Rᵢ。",
+        "en": "In Fig. 2, concatenate the source and target spherical-harmonic features. Two SO(2) convolutions surround a nonlinearity in the edge block. Multiply messages by a radial envelope before aggregation. The residual node block uses a SiLU gate between equivariant linear layers. Degree-zero channels give site energies whose sum yields the energy differentiated for atomic forces."
+      }
+    },
+    {
+      "title": {
+        "zh": "用乘法法则复算一条边的力",
+        "en": "Compute the force on one edge with the product rule"
+      },
+      "body": {
+        "zh": "取 r꜀=2 Å，g(r)=kr、k=1 eV/Å。在 r<r꜀ 时令教学边能量 E=g·sᵖ，s=1−r/r꜀，在外侧令 E=0。键长方向的力 Fᵣ=−k sᵖ+(krp/r꜀)sᵖ⁻¹。比较程序给出的分段表达式和步长 0.001 Å 的中心差分。两原子所受的力沿键且大小相等、方向相反。",
+        "en": "Set r꜀=2 Å, g(r)=kr and k=1 eV/Å. Our edge energy is E=g·sᵖ with s=1−r/r꜀ on the inside and zero outside. The radial force is Fᵣ=−k sᵖ+(krp/r꜀)sᵖ⁻¹. Compare this branch derivative with a central difference using 0.001 Å. The two atomic forces along the bond have opposite signs and equal magnitude."
+      }
+    },
+    {
+      "title": {
+        "zh": "把一条消息算到梯度力",
+        "en": "Differentiate one edge message through an energy readout"
+      },
+      "body": {
+        "zh": "在图 2 只选一条零阶通道，发送与接收特征分别为 1、0.5。第一线性映射取加权和 z=w(r/Å)(1+0.5)，边非线性为 SiLU(z)；第二映射乘 1/2，再乘包络 f 得到 m。聚合这一条边后 h=0.5+m，节点门取 SiLU(h)，残差读出为 Eᵢ=(0.2 eV)[h+h·SiLU(h)]。求导给出 Fᵣ=−(0.2 eV)[1+SiLU(h)+h·SiLU′(h)]·dh/dr，其中 dh/dr=(SiLU′(z)z′f+SiLU(z)f′)/2。对照差分读数，改变边权 w，再检查能量及力。这是显式选取的标量子路径；实际网络的 SO(2) 通道和环境各有更多分量。",
+        "en": "Select one degree-zero path in Fig. 2. Sender and receiver scalars are 1 and 0.5. The first linear map gives z=w(r/Å)(1+0.5), followed by SiLU(z). The second map scales by 1/2; multiply by envelope f for message m. Aggregating this edge gives h=0.5+m; gate with SiLU(h) and read the residual Eᵢ=(0.2 eV)[h+h·SiLU(h)]. Thus Fᵣ=−(0.2 eV)[1+SiLU(h)+h·SiLU′(h)]·dh/dr, where dh/dr=(SiLU′(z)z′f+SiLU(z)f′)/2. Compare with a central difference, change w and check again. This prescribed scalar path isolates two edge maps and a node gate from the multichannel network."
+      }
+    },
+    {
+      "title": {
+        "zh": "分别取左右极限",
+        "en": "Take both one-sided limits"
+      },
+      "body": {
+        "zh": "幂次 p≥1 保证 E 连续；p≥2 使力也连续；p≥3 使一维刚度 E″ 连续。在截断点读数采用外侧分支，另列左极限；当左右力不同，单一导数不存在。p=2 时两边的力相等，却有 E″(r꜀⁻)=1 eV/Å²、E″(r꜀⁺)=0。参考论文使用平滑的多项式边包络，这里的幂函数专门隔离连续阶数。",
+        "en": "For p≥1, E is continuous; p≥2 also makes F continuous; p≥3 makes the stiffness E″ continuous. At the cutoff the displayed branch values use the exterior convention, with interior limits shown separately. If the forces differ, no unique derivative exists. For p=2 the two force limits agree even though E″(r꜀⁻)=1 eV/Å² and E″(r꜀⁺)=0. These powers isolate continuity order."
+      }
+    },
+    {
+      "title": {
+        "zh": "让近邻名单发生一次交换",
+        "en": "Swap the rank of two neighbors"
+      },
+      "body": {
+        "zh": "另设两条始终位于截断内的边 r₁=1−δ/2、r₂=1+δ/2 Å。两边的 k 分别为 1 和 2 eV/Å。将完整邻域能量与仅保留最近一条边的能量比较；δ=0 平局时示例按第一条边入选。右侧还给出跨过平局的单侧极限差绝对值。边更换可以在截断球深处发生，包络在此处仍非零。",
+        "en": "A second probe uses r₁=1−δ/2 and r₂=1+δ/2 Å with slopes k of 1 and 2 eV/Å. Compare the full-neighborhood sum to the nearest-only sum. At an exact tie the demonstration chooses edge one. The displayed jump is the absolute difference of the one-sided limits as δ crosses zero. A rank swap can occur deep inside the cutoff where its envelope remains nonzero."
+      }
+    },
+    {
+      "title": {
+        "zh": "读出物理量之前先检查平滑性",
+        "en": "Check smoothness before interpreting a physical property"
+      },
+      "body": {
+        "zh": "预言声子频率需要能量 Hessian；观察端点处的一条力曲线尚不足以验证所有方向的二阶导数。论文另用指定积分器与时间步长的 NVE 轨迹测试能量漂移。这里测得的是局部分支导数和邻居切换，与轨迹测试回答的问题不同。",
+        "en": "Phonon frequencies depend on the energy Hessian. Inspecting a single radial force curve tests just one direction. The paper also measures energy drift along NVE trajectories with a specified integrator and time step. Our branch derivatives and neighbor-swap limits diagnose local sources of error."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "在 r=1 Å、p=2 时，能量、力和刚度各是多少？",
+        "en": "At r=1 Å and p=2, what are the energy, force and stiffness?"
+      },
+      "a": {
+        "zh": "展开 E=r−r²+r³/4，得到 0.25 eV、+0.25 eV/Å、−0.5 eV/Å²。正号表示增大键长的方向。",
+        "en": "Expanding E=r−r²+r³/4 gives 0.25 eV, +0.25 eV/Å and −0.5 eV/Å². Positive force points toward increasing distance."
+      }
+    },
+    {
+      "q": {
+        "zh": "把 p 从 2 提高到 3，固定 K=1 的名单切换是否变连续？",
+        "en": "Does increasing p from 2 to 3 remove the rank-swap jump for K=1?"
+      },
+      "a": {
+        "zh": "在 r=1 Å 的平局处，两个元素权重不同。能量跳幅从 0.25 变成 0.125 eV，仍非零；取完整邻域时两项之和的左右极限相同。",
+        "en": "The species weights differ at the tie r=1 Å. The jump falls from 0.25 to 0.125 eV and remains finite. The full pair sum has matching one-sided limits."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "radius",
+      "label": {
+        "zh": "键长 r / Å",
+        "en": "Bond length r / Å"
+      },
+      "min": 0.5,
+      "max": 2.4,
+      "step": 0.05,
+      "value": 1
+    },
+    {
+      "key": "power",
+      "label": {
+        "zh": "包络幂 p",
+        "en": "Envelope power p"
+      },
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "value": 2
+    },
+    {
+      "key": "delta",
+      "label": {
+        "zh": "两近邻距离差 δ / Å",
+        "en": "Neighbor distance difference δ / Å"
+      },
+      "min": -0.2,
+      "max": 0.2,
+      "step": 0.01,
+      "value": 0
+    },
+    {
+      "key": "edgeWeight",
+      "label": {
+        "zh": "简化网络第一边映射权重 w",
+        "en": "First edge-map weight w"
+      },
+      "min": -2,
+      "max": 2,
+      "step": 0.1,
+      "value": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "energy",
+      "label": {
+        "zh": "单边能量",
+        "en": "Single-edge energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "force",
+      "label": {
+        "zh": "分支径向力（端点取外侧）",
+        "en": "Branch radial force (exterior at cutoff)"
+      },
+      "unit": "eV/Å"
+    },
+    {
+      "key": "forceDiff",
+      "label": {
+        "zh": "中心差分力",
+        "en": "Central-difference force"
+      },
+      "unit": "eV/Å"
+    },
+    {
+      "key": "curvature",
+      "label": {
+        "zh": "分支刚度（端点取外侧）",
+        "en": "Branch stiffness (exterior at cutoff)"
+      },
+      "unit": "eV/Å²"
+    },
+    {
+      "key": "leftForce",
+      "label": {
+        "zh": "截断内侧力极限",
+        "en": "Interior force limit at cutoff"
+      },
+      "unit": "eV/Å"
+    },
+    {
+      "key": "leftCurvature",
+      "label": {
+        "zh": "截断内侧刚度极限",
+        "en": "Interior stiffness limit at cutoff"
+      },
+      "unit": "eV/Å²"
+    },
+    {
+      "key": "allEnergy",
+      "label": {
+        "zh": "双邻居构型完整邻域能量",
+        "en": "Two-neighbor energy, full sum"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "topEnergy",
+      "label": {
+        "zh": "双邻居构型最近一边能量",
+        "en": "Two-neighbor energy, nearest only"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "topJump",
+      "label": {
+        "zh": "最近一边的换序跳幅",
+        "en": "Nearest-only jump at rank swap"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "firstEdge",
+      "label": {
+        "zh": "边映射预激活 z",
+        "en": "Edge preactivation z"
+      }
+    },
+    {
+      "key": "gatedMessage",
+      "label": {
+        "zh": "乘包络的边消息 m",
+        "en": "Enveloped edge message m"
+      }
+    },
+    {
+      "key": "nodeGate",
+      "label": {
+        "zh": "节点 SiLU 门值",
+        "en": "Node SiLU gate"
+      }
+    },
+    {
+      "key": "siteEnergy",
+      "label": {
+        "zh": "该节点贡献 Eᵢ",
+        "en": "Site energy contribution Eᵢ"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "siteForce",
+      "label": {
+        "zh": "节点项对键长的力（端点取外侧）",
+        "en": "Site radial force (exterior at cutoff)"
+      },
+      "unit": "eV/Å"
+    },
+    {
+      "key": "numericSiteForce",
+      "label": {
+        "zh": "节点项中心差分力",
+        "en": "Central-difference site force"
+      },
+      "unit": "eV/Å"
+    }
+  ],
+  "checks": {
+    "energy": 0.25,
+    "force": 0.25,
+    "curvature": -0.5,
+    "leftCurvature": 1,
+    "allEnergy": 0.75,
+    "topEnergy": 0.25,
+    "topJump": 0.25,
+    "firstEdge": 1.5,
+    "gatedMessage": 0.15329521428630818,
+    "nodeGate": 0.4297066564802536,
+    "siteEnergy": 0.18680410330236571
+  }
+}

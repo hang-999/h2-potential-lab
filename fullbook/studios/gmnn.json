@@ -1,0 +1,159 @@
+{
+  "question": {
+    "zh": "四个等距邻居的一阶矩恰好抵消时，哪个矩仍能区分正方形和正四面体？旋转坐标后怎样核对？",
+    "en": "When four equal-radius neighbors have zero first moment, which moment still separates a square from a tetrahedron, and how can one verify its rotation law?"
+  },
+  "prereq": {
+    "zh": "需会单位方向、外积与矩阵的 Frobenius 内积。下例固定一个有效径向通道在共同壳层的取值。",
+    "en": "Use unit directions, outer products and the Frobenius inner product. Fix one effective radial channel on a common shell."
+  },
+  "source": {
+    "label": "Zaverkin & Kästner, Gaussian Moments (2020)",
+    "url": "https://arxiv.org/abs/2109.07421",
+    "location": {
+      "zh": "径向高斯构造及式 (8) 的按元素加权矩；后续完全收缩给出标量特征。",
+      "en": "Gaussian radial functions and the species-weighted moment in equation (8); full contractions then make scalar features."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "建立可连续调节的四配位环境",
+        "en": "Build a four-neighbor distortion"
+      },
+      "body": {
+        "zh": "把四个等距邻居放在 (±t,0,z) 和 (0,±t,−z)，t=√(1−z²)。进度 0% 对应 z=0 的正方形，100% 对应 z=1/√3 的正四面体。所有键长始终相同；固定径向通道值 R_n=1，可单独考察方向相关。",
+        "en": "Place four equally distant neighbors at (±t,0,z) and (0,±t,−z), with t=√(1−z²). At 0% they form a square (z=0); at 100% a regular tetrahedron (z=1/√3). All bonds keep the same length. Assigning R_n=1 on that shell isolates directional correlations."
+      }
+    },
+    {
+      "title": {
+        "zh": "从高斯径向权重构造一阶和二阶矩",
+        "en": "Build first and second moments from radial weights"
+      },
+      "body": {
+        "zh": "GM-NN 的径向通道由元素对系数和高斯壳函数展开。给定一个中心，把 R_n u 累加得 3 分量一阶矩，把 R_n u⊗u 累加得对称的 3×3 二阶矩 M。此构型的一阶矩恒为零；角度变形时二阶矩的三个主值会改变。",
+        "en": "A GM-NN radial channel is built from Gaussian shells with species-pair coefficients. At one center sum R_n u to get a three-component first moment and R_n u⊗u to get a symmetric 3×3 moment M. In this example the first moment always cancels; the three principal values of the second vary with distortion."
+      }
+    },
+    {
+      "title": {
+        "zh": "观察张量分量和标量收缩",
+        "en": "Track tensor components and scalar contractions"
+      },
+      "body": {
+        "zh": "旋转前 M 对角为 (2t²,2t²,4z²)，迹恒为 4。绕 y 轴旋转 Q，M′=QMQᵀ，画面列出的 M′xx、M′xz 随坐标架变化。把全部九项平方相加得到 M:M，与整体转角无关；在非轴对齐时两个非对角的对称项都须计入。",
+        "en": "Before rotation the diagonal is (2t²,2t²,4z²) and the trace is always 4. Rotate about y by Q: M′=QMQᵀ. The reported M′xx and M′xz depend on orientation. Summing the squares of all nine entries gives the invariant M:M. Off-axis, a symmetric off-diagonal pair contributes twice."
+      }
+    },
+    {
+      "title": {
+        "zh": "将收缩送入局域能读出",
+        "en": "Read the contraction into a local energy"
+      },
+      "body": {
+        "zh": "本例给选中的收缩一个 0.1 eV 权重。在正方形 M:M=8，在正四面体 M:M=16/3，即使一阶矩和径向特征均相同仍能给出不同原子能。真实 GM-NN 可有不同径向通道、多个收缩和非线性读出，几何灵敏度由实际保留与学习的通道决定。",
+        "en": "Give this contraction a teaching weight of 0.1 eV. M:M equals 8 for the square and 16/3 for the tetrahedron, so it can yield different atomic energies despite identical radial values and first moments. A full GM-NN uses multiple radial channels, contractions and a nonlinear readout. Geometry sensitivity depends on the channels retained and fitted."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "在正方形与 45° 旋转下，M′xz 和 M:M 各是多少？",
+        "en": "For the square rotated by 45°, find M′xz and M:M."
+      },
+      "a": {
+        "zh": "绕 y 的主动转动给 M′xz=(0−2)sin45°cos45°=−1，M:M 仍等于 8。",
+        "en": "Active rotation about y gives M′xz=(0−2)sin45°cos45°=−1, and the contraction stays 8."
+      }
+    },
+    {
+      "q": {
+        "zh": "正四面体中任意整体转角都显示 M′xz=0，是否说明二阶矩没有几何信息？",
+        "en": "In a tetrahedron M′xz vanishes for every orientation. Does the second moment lack geometric information?"
+      },
+      "a": {
+        "zh": "此时 M=(4/3)I 是各向同性张量，分量不随整体转动而变；它的平方范数与正方形不同。",
+        "en": "Here M=(4/3)I is isotropic, so rotating does not change it. Its squared norm still distinguishes it from the square."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "morph",
+      "label": {
+        "zh": "正方形至正四面体 / %",
+        "en": "Square to tetrahedron / %"
+      },
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "value": 100
+    },
+    {
+      "key": "rotation",
+      "label": {
+        "zh": "绕 y 旋转 / °",
+        "en": "Rotation about y / °"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "first",
+      "label": {
+        "zh": "一阶矩范数",
+        "en": "First-moment norm"
+      }
+    },
+    {
+      "key": "qxx",
+      "label": {
+        "zh": "旋转后 Mxx",
+        "en": "Rotated Mxx"
+      }
+    },
+    {
+      "key": "qxz",
+      "label": {
+        "zh": "旋转后 Mxz",
+        "en": "Rotated Mxz"
+      }
+    },
+    {
+      "key": "trace",
+      "label": {
+        "zh": "二阶矩迹",
+        "en": "Moment trace"
+      }
+    },
+    {
+      "key": "contraction",
+      "label": {
+        "zh": "完全收缩 M:M",
+        "en": "Full contraction M:M"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "局域能读出",
+        "en": "Local readout"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "first": 0,
+    "qxx": 1.3333333333333333,
+    "qxz": 0,
+    "trace": 4,
+    "contraction": 5.333333333333333,
+    "energy": 0.5333333333333333
+  }
+}

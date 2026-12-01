@@ -1,4 +1,5 @@
 import models from './model-catalog.json' with {type:'json'};
+import course from './course-map.cjs';
 
 export const modelById = new Map(models.map(model => [model.id, model]));
 export const modelByChapter = new Map(models.map(model => [model.chapter, model]));
@@ -25,8 +26,9 @@ export function canonicalBookParams(params) {
   const book = params.get('chapter');
   const key = params.get('cell') || params.get('section') || '';
   const result = new URLSearchParams(params);
-  if (!book && key === 'part-8') {
-    result.delete('cell'); result.set('section','part-3');
+  const legacyPart=!book && key.match(/^part-(\d+)$/);
+  if (legacyPart && course.legacyParts[Number(legacyPart[1])]) {
+    result.delete('cell'); result.set('section','course-'+course.legacyParts[Number(legacyPart[1])]);
     return result;
   }
   if (!retiredBooks.includes(book)) return params;
@@ -39,7 +41,7 @@ export function canonicalBookParams(params) {
     result.set('cell',oldCell === 'readout-check' ? 'painn-check' : oldGroups[oldCell] ? model.id : key);
   } else {
     result.delete('chapter');
-    result.set('section',part === 'III' ? 'part-3' : 'part-4');
+    result.set('section','course-'+part);
   }
   return result;
 }

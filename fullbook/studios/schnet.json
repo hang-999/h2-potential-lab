@@ -1,0 +1,184 @@
+{
+  "question": {
+    "zh": "只改键角时，O 节点在哪一轮读到两颗 H 之间的距离？",
+    "en": "When only the bend changes, in which round can O detect the H–H distance?"
+  },
+  "prereq": {
+    "zh": "半径图、元素嵌入、径向滤波及残差。先读 07a 的 CFConv 代码。",
+    "en": "Radius graphs, element embeddings, radial filters and residuals. Read the CFConv cell in 07a."
+  },
+  "source": {
+    "label": "Schütt et al. · SchNet",
+    "url": "https://proceedings.neurips.cc/paper/2017/hash/303ed4c69846ab36c2904d3ba8573050-Abstract.html",
+    "location": {
+      "zh": "原论文连续滤波卷积与图 2；原课 07a，CFConv 代码与筛选、聚合。",
+      "en": "Continuous-filter convolution and Figure 2 of the paper; course 07a, CFConv filtering and aggregation."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "1　从构型得到两种距离图",
+        "en": "1　Construct two distance graphs"
+      },
+      "body": {
+        "zh": "中心 O 到两颗 H 均为 1 Å。两颗 H 间距离 d=2 sin(θ/2) Å。左侧基线只保留中心键，另一条计算线使用完整半径图，包括满足 d<r꜀ 的 H–H 边。两图都使用双向边和相同的原子初值 h⁰=(1,2,2)。",
+        "en": "The two O–H distances are 1 Å and the H–H separation is d=2 sin(θ/2) Å. Keep only the central bonds for the star baseline. The full radius graph additionally connects H to H when d<r꜀. Both graphs use directed edges in both directions and the initial states h⁰=(1,2,2)."
+      }
+    },
+    {
+      "title": {
+        "zh": "2　沿单条边执行连续滤波",
+        "en": "2　Apply a continuous filter to one edge"
+      },
+      "body": {
+        "zh": "完整 SchNet 将距离展开，再用可学习滤波网络给出各通道的权重。本算例取一个解析单通道 w(r)=(1+cos(πr/r꜀))/4，截止外归零。H→O 的消息是 w(1)hᴴ，而 O→H 的消息是 w(1)hᴼ。07a 的 x[j]*W 对发送端做乘法，index_add_(0,i,…) 把结果加到接收端。",
+        "en": "SchNet expands the distance and learns a filter for each channel. Use the analytic scalar filter w(r)=(1+cos(πr/r꜀))/4 inside the cutoff and zero outside. H→O sends w(1)hᴴ, while O→H sends w(1)hᴼ. In 07a, x[j]*W multiplies sender features and index_add_(0,i,…) accumulates into receivers."
+      }
+    },
+    {
+      "title": {
+        "zh": "3　按轮同步更新，定位角度信号",
+        "en": "3　Synchronize rounds and locate the first angle signal"
+      },
+      "body": {
+        "zh": "取恒等原子变换，残差为 hᵢᵗ⁺¹=hᵢᵗ+Σⱼwᵢⱼhⱼᵗ。同一轮的所有消息都读取旧特征。在 r꜀=2 Å、θ=60° 时，所有键的滤波均为 0.25。两图第一轮 O=2；完整图 H=2.75，星图 H=2.25。把这一差别代入下一轮 O 才出现差值。",
+        "en": "Choose an identity atomwise map, giving hᵢᵗ⁺¹=hᵢᵗ+Σⱼwᵢⱼhⱼᵗ. All messages in a round read the previous states. At r꜀=2 Å and θ=60° every bond filter is 0.25. O reaches 2 in both graphs after one round. H reaches 2.75 in the full graph and 2.25 in the star, which separates the two O features in round two."
+      }
+    },
+    {
+      "title": {
+        "zh": "4　区分中心表示和结构预测",
+        "en": "4　Read node states and graph energy separately"
+      },
+      "body": {
+        "zh": "示范读出 E=0.1Σᵢhᵢ²，其中上标 2 表示第二轮。H 的特征在第一轮已经不同，因而整图读出的首次变化可以早于中央 O 的变化。调小截断半径使 H–H 边消失，再弯曲角度，检查本构型中距离图所含几何信息。",
+        "en": "The example readout is E=0.1Σᵢhᵢ², with superscript 2 denoting the second round. Since H already differs in round one, a graph-level readout can change before the O feature changes. Reduce the cutoff to remove the H–H edge and bend the structure again to test which geometry remains accessible."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认设置下，逐项算出第二轮完整图 O 和星图 O。",
+        "en": "At default settings, compute O after the second round in both graphs."
+      },
+      "a": {
+        "zh": "完整图 2+2×0.25×2.75=3.375；星图 2+2×0.25×2.25=3.125。",
+        "en": "Full graph: 2+2×0.25×2.75=3.375. Star: 2+2×0.25×2.25=3.125."
+      }
+    },
+    {
+      "q": {
+        "zh": "固定 θ=120° 并设 r꜀=1.4 Å，哪条边消失，O 的两轮结果如何比较？",
+        "en": "At θ=120° and r꜀=1.4 Å, which edge disappears and how do the second-round O values compare?"
+      },
+      "a": {
+        "zh": "H–H 距离 √3 Å 大于截断，两个方向的 H–H 消息均归零。其余边和输入完全相同，两条计算线的 O 相等。",
+        "en": "The H–H distance √3 Å exceeds the cutoff. Both H–H messages vanish. The remaining edges and inputs coincide, so the two O values coincide."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "H—O—H 夹角",
+        "en": "H–O–H angle"
+      },
+      "min": 40,
+      "max": 150,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "cutoff",
+      "label": {
+        "zh": "截断半径 / Å",
+        "en": "Cutoff / Å"
+      },
+      "min": 1.15,
+      "max": 2.6,
+      "step": 0.05,
+      "value": 2
+    }
+  ],
+  "outputs": [
+    {
+      "key": "distance",
+      "label": {
+        "zh": "H–H 距离",
+        "en": "H–H separation"
+      },
+      "unit": "Å"
+    },
+    {
+      "key": "ohFilter",
+      "label": {
+        "zh": "中心键滤波 w(1)",
+        "en": "O–H filter w(1)"
+      }
+    },
+    {
+      "key": "hhFilter",
+      "label": {
+        "zh": "H–H 滤波",
+        "en": "H–H filter"
+      }
+    },
+    {
+      "key": "message",
+      "label": {
+        "zh": "第一轮 H→O 单边消息",
+        "en": "First-round H→O edge message"
+      }
+    },
+    {
+      "key": "o1",
+      "label": {
+        "zh": "第一轮 O（两图相同）",
+        "en": "O after one round (both)"
+      }
+    },
+    {
+      "key": "h1",
+      "label": {
+        "zh": "第一轮 H（半径图）",
+        "en": "H after one round (radius graph)"
+      }
+    },
+    {
+      "key": "o2",
+      "label": {
+        "zh": "第二轮 O（半径图）",
+        "en": "O after two rounds (radius graph)"
+      }
+    },
+    {
+      "key": "star2",
+      "label": {
+        "zh": "第二轮 O（星图）",
+        "en": "O after two rounds (star)"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "两轮整图读出",
+        "en": "Two-round energy (radius graph)"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "distance": 1,
+    "ohFilter": 0.25,
+    "hhFilter": 0.25,
+    "message": 0.5,
+    "o1": 2,
+    "h1": 2.75,
+    "o2": 3.375,
+    "star2": 3.125,
+    "energy": 1.125
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "question": {
+    "zh": "角动量次数 L=1、2 如何从相同的邻居振幅生成不同的角相关？学习一个元素权重时，梯度经过哪一步？",
+    "en": "How do orbital degrees one and two generate different angle correlations from the same neighbors, and how does a species-weight gradient propagate?"
+  },
+  "prereq": {
+    "zh": "熟悉有权重的向量和、平方和及乘积法则。两个邻居均位于 1 Å 壳层，轨道以 1 Å 为长度单位。",
+    "en": "Use weighted vector sums, squared norms and the product rule. Both neighbors lie on a 1 Å shell; express orbital coordinates in units of 1 Å."
+  },
+  "source": {
+    "label": "Zhang, Hu & Jiang, EANN (2019)",
+    "url": "https://arxiv.org/abs/1907.06159",
+    "location": {
+      "zh": "式 (3) 的元素权重、笛卡尔轨道和按 L 合并的嵌入密度。",
+      "en": "Equation (3): species weights, Cartesian orbitals and the embedded density grouped by degree L."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "给每个邻居指定轨道振幅",
+        "en": "Assign orbital amplitudes"
+      },
+      "body": {
+        "zh": "径向高斯与截断在同一壳层有相同数值，这个共同值吸收到教学振幅中。邻居 A 的系数为 1，异种邻居 B 的可学习系数为 w。两条单位方向分别为 (1,0) 和 (cos θ,sin θ)；高维笛卡尔轨道中的 z 分量在此平面内为零。",
+        "en": "The radial Gaussian and cutoff have one value on the common shell; absorb it into the demonstration amplitudes. Neighbor A has coefficient 1 and a different species B has learned coefficient w. Their directions are (1,0) and (cos θ,sin θ). All z-dependent Cartesian orbital components vanish in this plane."
+      }
+    },
+    {
+      "title": {
+        "zh": "按轨道先求和，再平方",
+        "en": "Sum within each orbital before squaring"
+      },
+      "body": {
+        "zh": "零阶只读振幅总和，ρ₀=(1+w)²。对于 L=1，沿 x、y 的轨道总和分别为 1+w cos θ、w sin θ，平方相加给 ρ₁=1+w²+2w cos θ。若对每个邻居单独平方后相加，会丢掉最后的交叉项。",
+        "en": "Degree zero reads only total amplitude: ρ₀=(1+w)². At degree one the x and y orbital sums are 1+w cos θ and w sin θ, giving ρ₁=1+w²+2w cos θ. Squaring each neighbor independently would discard the cross term."
+      }
+    },
+    {
+      "title": {
+        "zh": "为什么混合轨道的平方要乘 2？",
+        "en": "Count the two mixed second-degree components"
+      },
+      "body": {
+        "zh": "把 x²、xy、y² 振幅分别求和后，二阶密度是 Sxx²+2Sxy²+Syy²。混合项权重 2 来自 2!/(1!1!)。展开得 ρ₂=1+w²+2w cos²θ。交换 θ 与 180°−θ 保留该阶读数，可以直接比较一阶与二阶如何响应同一几何。",
+        "en": "Pool the x², xy and y² amplitudes. The second-degree density is Sxx²+2Sxy²+Syy². The mixed weight is the multinomial factor 2!/(1!1!). Expanding gives ρ₂=1+w²+2w cos²θ. Compare θ and 180°−θ to see identical second-degree readings but different first-degree ones."
+      }
+    },
+    {
+      "title": {
+        "zh": "把能量灵敏度传回元素振幅",
+        "en": "Propagate energy sensitivity to the species amplitude"
+      },
+      "body": {
+        "zh": "取原子读出 ε=(0.10ρ₁+0.05ρ₂) eV。显示 ∂ε/∂w，并用 w±10⁻⁵ 重新执行前向计算独立差分。训练若采用损失 L=(ε−y)²，还需再乘 2(ε−y)。这是对元素参数求导；坐标力则沿另一条链对原子位置求负梯度。",
+        "en": "Use atomic readout ε=(0.10ρ₁+0.05ρ₂) eV. Inspect ∂ε/∂w and independently approximate it by forward evaluations at w±10⁻⁵. Training with L=(ε−y)² introduces the additional factor 2(ε−y). The species derivative follows a different chain from a coordinate force."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "w=1 时比较 θ=60° 与 120° 的两阶密度。",
+        "en": "At w=1 compare the two density degrees at 60° and 120°."
+      },
+      "a": {
+        "zh": "ρ₁ 分别 3、1；ρ₂ 均为 2.5。用一阶与二阶组成描述符，可辨认这两个中心环境。",
+        "en": "ρ₁ is 3 and 1 respectively; ρ₂ is 2.5 in both. A descriptor including degree one distinguishes them."
+      }
+    },
+    {
+      "q": {
+        "zh": "默认构型若 ε 标签为 0.2 eV，平方误差对 w 的导数为多少？",
+        "en": "For a target 0.2 eV at the default geometry, what is the squared-error derivative with respect to w?"
+      },
+      "a": {
+        "zh": "默认 ε=0.3 eV、∂ε/∂w=0.3 eV，梯度是 2×0.1×0.3=0.06 eV²。",
+        "en": "At default ε=0.3 eV and ∂ε/∂w=0.3 eV, giving 2×0.1×0.3=0.06 eV²."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "键角 / °",
+        "en": "Bond angle / °"
+      },
+      "min": 30,
+      "max": 150,
+      "step": 1,
+      "value": 90
+    },
+    {
+      "key": "weight",
+      "label": {
+        "zh": "B 的元素振幅 w",
+        "en": "Species amplitude w for B"
+      },
+      "min": -2,
+      "max": 2,
+      "step": 0.05,
+      "value": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "rho0",
+      "label": {
+        "zh": "零阶密度",
+        "en": "Degree-zero density"
+      }
+    },
+    {
+      "key": "rho1",
+      "label": {
+        "zh": "一阶密度",
+        "en": "First-degree density"
+      }
+    },
+    {
+      "key": "rho2",
+      "label": {
+        "zh": "二阶密度",
+        "en": "Second-degree density"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "局域能量",
+        "en": "Local energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "derivative",
+      "label": {
+        "zh": "解析 ∂ε/∂w",
+        "en": "Analytic ∂ε/∂w"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "error",
+      "label": {
+        "zh": "与中心差分的绝对差",
+        "en": "Absolute difference vs finite difference"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "rho0": 4,
+    "rho1": 2,
+    "rho2": 2,
+    "energy": 0.3,
+    "derivative": 0.3
+  }
+}

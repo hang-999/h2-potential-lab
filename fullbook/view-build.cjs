@@ -5,6 +5,9 @@ const {isDeepStrictEqual} = require('node:util');
 const {gzipSync} = require('fflate');
 const supplementPaths = require('./supplement-paths.json');
 const models = require('./model-catalog.json');
+const {references} = require('./course-references.cjs');
+const {getChapter} = require('./course-map.cjs');
+const {attachStudio,studioScripts} = require('./studio-build.cjs');
 
 const strip = html => String(html).replace(/<annotation\b[^>]*>([\s\S]*?)<\/annotation>/gi, ' $1 ')
   .replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
@@ -19,28 +22,17 @@ function compact(doc) {
   })})};
 }
 
-function headings(cells) {
-  return cells.flatMap(cell => {
-    const heading = lang => cell.html?.[lang]?.match(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/i);
-    const zh=heading('zh'), en=heading('en');
-    return zh && en ? [{id:cell.id,title:{zh:strip(zh[2]),en:strip(en[2])},level:Number(zh[1])}] : [];
-  });
-}
-
 function standalone(doc) {
   if(!doc.title?.zh || !doc.title?.en || !doc.cells?.length) throw Error('Invalid chapter '+doc.id);
-  return {meta:{id:doc.id,title:doc.title,kind:'supplement',outline:headings(doc.cells)},doc};
+  return {meta:{id:doc.id,title:doc.title,kind:'supplement'},doc};
 }
 
 function insertModelLesson(original, addition, model) {
-  const {doc,meta}=original;
+  const {doc}=original;
   const index=doc.cells.findIndex(c=>c.id===model.after);
   if(index===-1) throw Error(model.id+' has an unknown source anchor '+model.after);
-  const following=new Set(doc.cells.slice(index+1).map(c=>c.id));
-  const nextHeading=meta.outline.findIndex(h=>following.has(h.id));
   const extra=addition.cells.map((c,i)=>({...c,modelAddition:model.id,startsAddition:i===0}));
   doc.cells.splice(index+1,0,...extra);
-  meta.outline.splice(nextHeading<0?meta.outline.length:nextHeading,0,...headings(extra));
 }
 
 function createAssets(root) {
@@ -55,6 +47,7 @@ function createAssets(root) {
     const encoded=Buffer.from(gzipSync(Buffer.from(JSON.stringify(value)),{level:8,mtime:0})).toString('base64');
     asset(id,'document.currentScript.dataset.packed="'+encoded+'";\n');
   }
+  studioScripts(root,asset);
   const originals=catalog.chapters.map(meta=>({meta,doc:json('fullbook/data/'+meta.id+'.json')}));
   const supplements=supplementPaths.foundations.map(id=>{
     const doc=json('fullbook/supplements/'+id+'.json');
@@ -63,12 +56,16 @@ function createAssets(root) {
   });
   for(const model of models) {
     const lesson=json('fullbook/model-lessons/'+model.id+'.json');
+    attachStudio(root,lesson,model);
     if(lesson.id!==model.chapter || lesson.cells[0]?.id!==model.id) throw Error('Invalid model lesson '+model.id);
     if(model.after)insertModelLesson(originals.find(item=>item.meta.id===model.chapter),lesson,model);
     else supplements.push(standalone(lesson));
   }
   catalog.chapters.push(...supplements.map(item=>item.meta));
   for(const {meta:chapter,doc} of [...originals,...supplements]){
+    const {outline,objects}=references(doc,strip);
+    chapter.outline=outline;
+    chapter.objects=objects;
     payload('chapter-'+chapter.id,compact(doc));
     let title=chapter.title.zh,titleEn=chapter.title.en;
     for(const c of doc.cells){
@@ -85,12 +82,25 @@ function createAssets(root) {
       }
       rows.push({id:chapter.id,cell:c.id,title,titleEn,body});
     }
+    for(const h of outline) {
+      rows.push({id:chapter.id,cell:h.id,title:h.title.zh,titleEn:h.title.en,body:h.title.zh+' '+h.title.en,reference:h.number});
+    }
+    const names={eq:['式','Equation'],fig:['图','Figure'],code:['代码例','Code example']};
+    for(const o of objects){
+      const [zh,en]=names[o.kind];
+      rows.push({id:chapter.id,cell:o.id,title:zh+' '+o.number,titleEn:en+' '+o.number,
+        body:chapter.title.zh+' · '+chapter.title.en,reference:zh+' '+o.number,referenceEn:en+' '+o.number});
+    }
   }
+  rows.push({id:'capstone',cell:'experiment',title:'综合实践 · 逐项交互核验',titleEn:'Capstone · Interactive check',body:'等变性 能量与力 equivariance energy forces',reference:getChapter('capstone').number});
+  for(const [cell,title,titleEn] of [['capstone.eq-1','式 V.1.1','Equation V.1.1'],['capstone.fig-1','图 V.1.1','Figure V.1.1']])
+    rows.push({id:'capstone',cell,title,titleEn,body:'能量与力核验 · Energy and force checks',reference:title,referenceEn:titleEn});
   payload('search',rows);
   const plotly=require.resolve('plotly.js-gl3d-dist-min');
   asset('plotly',fs.readFileSync(plotly));
   catalog.plotlyLicense=fs.readFileSync(path.join(path.dirname(plotly),'LICENSE'),'utf8');
   catalog.assets=versions;
+  catalog.downloads.push({path:'fullbook/resources/model-notebooks.zip',label:{zh:'19 本模型推演 Notebook · 完整代码与核验',en:'19 model notebooks · calculations, code and checks'}});
   catalog.downloads=catalog.downloads.map(d=>{
     const file=path.resolve(root,d.path);
     if(!file.startsWith(path.join(root,'fullbook','resources')+path.sep))throw Error(d.path);

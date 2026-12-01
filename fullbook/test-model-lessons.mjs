@@ -34,15 +34,16 @@ for (const model of models) {
   assert.ok(start >= 0, 'Missing model anchor ' + model.id);
   const ids = authored.cells.map(cell => cell.id);
   assert.ok(ids.length >= 2 && new Set(ids).size === ids.length, model.id);
-  const matching = rendered.cells.slice(start,start+ids.length);
+  const baseline = rendered.cells.filter(c=>!c.studioCell);
+  const matching = baseline.slice(start,start+ids.length);
   assert.deepEqual(matching.map(cell=>cell.id),ids,model.id);
   if (model.after) {
     const original = json('./data/' + model.chapter + '.json');
     assert.equal(rendered.cells[start-1]?.id,model.after,model.chapter);
-    assert.deepEqual(rendered.cells.filter(cell=>!ids.includes(cell.id)).map(cell=>cell.id),original.cells.map(cell=>cell.id));
+    assert.deepEqual(baseline.filter(cell=>!ids.includes(cell.id)).map(cell=>cell.id),original.cells.map(cell=>cell.id));
   } else {
     assert.equal(start,0);
-    assert.deepEqual(rendered.cells.map(cell=>cell.id),ids);
+    assert.deepEqual(baseline.map(cell=>cell.id),ids);
   }
   for (const lang of ['zh','en']) {
     const html = matching.map(cell => cell.html[lang]).join('\n');

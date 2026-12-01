@@ -1,0 +1,256 @@
+{
+  "question": {
+    "zh": "同一组原子连续移动时，哪些专家权重可以提前合并？只切换 DFT 任务而保持几何时，旧合并结果还有效吗？",
+    "en": "Which expert weights can be merged before a trajectory starts? Does that merge survive a DFT task change at fixed geometry?"
+  },
+  "prereq": {
+    "zh": "先读 eSEN 原子能读出与 eSCN 的边轴卷积。复习矩阵乘法的分配律和 softmax；任务标签指向生成参考数据时使用的计算设置。",
+    "en": "Review eSEN site energies, eSCN edge-frame convolution, distributivity of matrix multiplication and softmax. A task label identifies the computational settings of the reference data."
+  },
+  "source": {
+    "label": "Wood et al., UMA: A Family of Universal Models for Atoms",
+    "url": "https://arxiv.org/html/2506.23971",
+    "location": {
+      "zh": "第 2.1–2.4 节、式 (1)–(2)、图 2、表 1 和附录 A.6",
+      "en": "Sections 2.1–2.4, Eqs. (1)–(2), Fig. 2, Table 1 and Appendix A.6"
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "区分构型特征与路由条件",
+        "en": "Separate the geometry from routing conditions"
+      },
+      "body": {
+        "zh": "固定构型的元素组成、电荷、自旋多重度与 DFT 任务形成整体系条件。原模型对这些条件分别嵌入，再拼接输入三层 MLP，经 softmax 给出专家权重。坐标在几何特征通路中继续参与计算。改变原子位置可以改变能量，同时保留同一组专家系数。",
+        "en": "Elemental composition, charge, spin multiplicity and the DFT task form global conditions. The model embeds these, concatenates the embeddings and uses a three-layer MLP followed by softmax. Coordinates still enter the geometry-dependent backbone. Moving an atom can change its energy while preserving the expert coefficients."
+      }
+    },
+    {
+      "title": {
+        "zh": "手算一个二专家路由器",
+        "en": "Evaluate a two-expert router by hand"
+      },
+      "body": {
+        "zh": "用比例 c 表示成分、Q 表示总电荷、t∈{0,1} 表示任务，并用 M=2S+1 表示自旋多重度。令 b=c+0.5t+0.25Q+0.25(M−1)。示例第一层取 h₁=ReLU(b)，h₂=ReLU(1−b)；第二层为单位矩阵加 ReLU；末层将二者乘 ln2 得到 logits。默认 c=0.5、Q=t=0、M=1，两项相等，故 α₁=α₂=1/2。这组显式系数可在练习本中编辑。",
+        "en": "Encode composition as c, charge as Q and the task as t∈{0,1}, with spin multiplicity M=2S+1. Let b=c+0.5t+0.25Q+0.25(M−1). The first toy layer gives h₁=ReLU(b), h₂=ReLU(1−b). Apply an identity second layer and ReLU, then scale by ln 2 for the logits. At c=0.5, Q=t=0 and M=1 the logits match and both experts receive weight 1/2. The notebook exposes all coefficients."
+      }
+    },
+    {
+      "title": {
+        "zh": "在同一表示类型中合并权重",
+        "en": "Merge the weights within one representation type"
+      },
+      "body": {
+        "zh": "选一个向量通道，设两个合法线性算子 W₁=2I₃、W₂=−I₃。二者以同样倍数缩放全部空间分量。对 x=(r/Å)(cosφ,sinφ,0)，分别计算 y=α₁W₁x+α₂W₂x 与 W*x，其中 W*=(2α₁−α₂)I₃。转动几何后比较这两个向量，再用教学标量 E=(1 eV)‖y‖² 读取几何和任务的共同影响。",
+        "en": "Take one vector channel with equivariant experts W₁=2I₃ and W₂=−I₃. Each scales all spatial components equally. With x=(r/Å)(cosφ,sinφ,0), compare y=α₁W₁x+α₂W₂x with W*x for W*=(2α₁−α₂)I₃. Rotate the geometry and compare the vectors again. A toy scalar E=(1 eV)‖y‖² exposes both geometric and task dependence."
+      }
+    },
+    {
+      "title": {
+        "zh": "改变任务后重做一次合并",
+        "en": "Rebuild the merge after switching tasks"
+      },
+      "body": {
+        "zh": "保持 c、Q、M、r、φ，翻转任务位 0↔1，重新求 α 与 E。若沿用旧矩阵，产生的能量偏差由读数直接给出。真实 UMA 另将电荷、自旋与任务嵌入加到逐层零阶节点特征。跨任务比较预测时，须核对泛函、参考能定义、化学计量、电荷和自旋。这里的玩具能量仅用于检验运算。",
+        "en": "Keep c, Q, M, r and φ fixed; flip the task bit and recompute α and E. The energy discrepancy quantifies the error of retaining the stale merge. UMA also injects charge, spin and task embeddings into degree-zero node features layer by layer. Cross-task comparisons require checking the functional, reference energies, stoichiometry, charge and spin. The energies here test the operator."
+      }
+    },
+    {
+      "title": {
+        "zh": "核对所读的模型版本",
+        "en": "Identify the model variant"
+      },
+      "body": {
+        "zh": "论文表 1 将原始 UMA-S、UMA-M 列为保守力模型，它们在相关线性层使用 MoLE。原始 UMA-L 为稠密模型，采用直接力输出。阅读后续发布版时应同时核对模型卡与版本。这里推导的是适用型号的一层线性混合，论文的多层主干另有非线性与独立能量读出。",
+        "en": "Table 1 lists the original UMA-S and UMA-M as conservative variants with MoLE in the relevant linear layers. The original UMA-L is dense with direct force prediction. Check the model card alongside the version for later releases. The calculation here isolates one eligible linear layer; the full backbone has nonlinearities and a separate energy readout."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认条件下把键长从 1 Å 增至 2 Å，哪些量改变？ 再将单重态改成三重态，路由会怎样？",
+        "en": "At the default routing settings, what changes as r goes from 1 Å to 2 Å? What if the singlet is then replaced by a triplet?"
+      },
+      "a": {
+        "zh": "两组专家权重和合并矩阵不变。y 的长度增为两倍，教学读出从 0.25 eV 增至 1 eV。 三重态 M=3 将 b 提高 0.5，α₁ 从 1/2 变为 2/3。",
+        "en": "Both expert coefficients and the fused matrix stay fixed. The norm of y doubles and the toy readout rises from 0.25 eV to 1 eV. The triplet M=3 adds 0.5 to b, changing α₁ from 1/2 to 2/3."
+      }
+    },
+    {
+      "q": {
+        "zh": "保持默认构型，任务由 0 改为 1。沿用旧合并矩阵会给出什么值？",
+        "en": "For the default geometry, switch from task 0 to 1. What does the stale merge predict?"
+      },
+      "a": {
+        "zh": "新的 logits 为 (ln2,0)，α₁=2/3，合并标量为 1，故正确的教学值为 1 eV。旧矩阵仍给出 0.25 eV，偏差绝对值为 0.75 eV。",
+        "en": "New logits (ln2,0) give α₁=2/3 and a fused scalar of 1, so the toy value is 1 eV. The stale matrix gives 0.25 eV, an absolute error of 0.75 eV."
+      }
+    },
+    {
+      "q": {
+        "zh": "若取 W₁x、W₂x 后各自施加非线性，再加权求和，仍可先合并矩阵吗？",
+        "en": "Can one premerge the matrices if each expert applies a nonlinearity after Wₖx?"
+      },
+      "a": {
+        "zh": "一般不能。令 x=1、α₁=α₂=0.5，两专家输出先取 ReLU 再求和为 1；合并后再取 ReLU 得 0.5。",
+        "en": "Generally no. With x=1 and equal weights, expert-wise ReLU followed by mixing gives 1, while applying ReLU to the fused result gives 0.5."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "composition",
+      "label": {
+        "zh": "元素组成编码 c",
+        "en": "Composition encoding c"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "value": 0.5
+    },
+    {
+      "key": "task",
+      "label": {
+        "zh": "教学任务位（0 或 1）",
+        "en": "Toy task bit (0 or 1)"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 0
+    },
+    {
+      "key": "charge",
+      "label": {
+        "zh": "总电荷 Q / e",
+        "en": "Total charge Q / e"
+      },
+      "min": -1,
+      "max": 1,
+      "step": 1,
+      "value": 0
+    },
+    {
+      "key": "multiplicity",
+      "label": {
+        "zh": "自旋多重度 M = 2S + 1",
+        "en": "Spin multiplicity M = 2S + 1"
+      },
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "value": 1
+    },
+    {
+      "key": "radius",
+      "label": {
+        "zh": "示例键长 r / Å",
+        "en": "Toy bond length r / Å"
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "value": 1
+    },
+    {
+      "key": "rotation",
+      "label": {
+        "zh": "构型旋转 φ / °",
+        "en": "Geometry rotation φ / °"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "alpha1",
+      "label": {
+        "zh": "专家 1 权重",
+        "en": "Weight of expert 1"
+      }
+    },
+    {
+      "key": "alpha2",
+      "label": {
+        "zh": "专家 2 权重",
+        "en": "Weight of expert 2"
+      }
+    },
+    {
+      "key": "fused",
+      "label": {
+        "zh": "合并矩阵对角元",
+        "en": "Diagonal of fused matrix"
+      }
+    },
+    {
+      "key": "yx",
+      "label": {
+        "zh": "输出向量 x 分量",
+        "en": "Output vector, x"
+      }
+    },
+    {
+      "key": "yy",
+      "label": {
+        "zh": "输出向量 y 分量",
+        "en": "Output vector, y"
+      }
+    },
+    {
+      "key": "mergeError",
+      "label": {
+        "zh": "显式混合与合并误差",
+        "en": "Explicit versus fused residual"
+      }
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "当前任务教学能量",
+        "en": "Toy energy at current task"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "otherAlpha",
+      "label": {
+        "zh": "另一任务的专家 1 权重",
+        "en": "Expert-one weight at opposite task"
+      }
+    },
+    {
+      "key": "otherEnergy",
+      "label": {
+        "zh": "另一任务教学能量",
+        "en": "Toy energy at opposite task"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "staleError",
+      "label": {
+        "zh": "换任务后复用旧矩阵的绝对误差",
+        "en": "Absolute error of stale merge after task switch"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "alpha1": 0.5,
+    "alpha2": 0.5,
+    "fused": 0.5,
+    "yy": 0,
+    "energy": 0.25,
+    "otherAlpha": 0.6666666666666666,
+    "otherEnergy": 1,
+    "staleError": 0.75,
+    "mergeError": 0
+  }
+}

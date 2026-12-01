@@ -1,0 +1,201 @@
+{
+  "question": {
+    "zh": "调一个 O–H 径向展开系数，径向描述符、角向描述符和力会同步改变吗？",
+    "en": "If one O–H radial coefficient is changed, do the radial descriptor, angular descriptor and force change together?"
+  },
+  "prereq": {
+    "zh": "先了解 Chebyshev 多项式 T₀=1、T₁=x 和平滑截断。采用课件指定的 NEP3 版本。",
+    "en": "Recall Chebyshev polynomials T₀=1, T₁=x and smooth cutoffs. This lesson follows the NEP3 generation."
+  },
+  "source": {
+    "label": "Fan et al., GPUMD (2022)",
+    "url": "https://arxiv.org/abs/2205.10046",
+    "location": {
+      "zh": "II.B 式 (2)–(4) 定义径向通道及其基，II.C 描述角向通道。",
+      "en": "Section II.B, equations (2)–(4), defines the radial channel and its basis; section II.C covers angular channels."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "两种元素对展开各自有参数表",
+        "en": "Separate the radial and angular parameter tables"
+      },
+      "body": {
+        "zh": "固定 O 为中心，两 H 分别位于 1 Å 和 r。原始 NEP3 针对元素对、通道和展开项学习系数，并分别使用径向和角向参数表。本实验截断取 2 Å，保留 k=0,1 两个基。两张表的首项均设为 1，第二项 cᴿ、cᴬ 可分别调节。",
+        "en": "Center on O with H neighbors at 1 Å and r. Original NEP3 learns species-pair-, channel- and basis-specific coefficients, with separate radial and angular expansions. Here the cutoff is 2 Å and k=0,1. The first coefficient in each table is 1. Independently adjust its second coefficient cᴿ or cᴬ."
+      }
+    },
+    {
+      "title": {
+        "zh": "把距离变为有支撑的基",
+        "en": "Transform distance into cutoff basis functions"
+      },
+      "body": {
+        "zh": "以 R_c=2 Å 计算 u=r/R_c−1、x=2u²−1 及 f_c=(1+cos(πr/R_c))/2。于是 f₀=f_c，f₁=(T₁(x)+1)f_c/2=u²f_c。1 Å 处 f₀=0.5、f₁=0.125；正好位于截断及更远处都置零。",
+        "en": "Set u=r/R_c−1, x=2u²−1 and f_c=(1+cos(πr/R_c))/2 with R_c=2 Å. Thus f₀=f_c and f₁=(T₁(x)+1)f_c/2=u²f_c. At 1 Å these are 0.5 and 0.125; both vanish at and outside the cutoff."
+      }
+    },
+    {
+      "title": {
+        "zh": "把系数带入径向与三体角通道",
+        "en": "Evaluate radial and three-body angular inputs"
+      },
+      "body": {
+        "zh": "g_R=f₀+cᴿf₁，g_A=f₀+cᴬf₁。在 O 中心 q_R=g_R(1)+g_R(r)。选择 ℓ=1 的三体角通道，移除共同的球谐归一化因子后，q_A=g_A(1)²+g_A(r)²+2g_A(1)g_A(r)cos θ。先改变 cᴿ，再改变 cᴬ，核对两个输入通道各依赖哪张参数表。",
+        "en": "Take g_R=f₀+cᴿf₁ and g_A=f₀+cᴬf₁. At O, q_R=g_R(1)+g_R(r). For the degree-one three-body angular descriptor, remove the common harmonic normalization to obtain q_A=g_A(1)²+g_A(r)²+2g_A(1)g_A(r)cos θ. Vary cᴿ and cᴬ separately to identify the parameter table read by each channel."
+      }
+    },
+    {
+      "title": {
+        "zh": "沿一条键验证灵敏度",
+        "en": "Check sensitivity along one bond"
+      },
+      "body": {
+        "zh": "以 ε_O=(0.1q_R+0.05q_A) eV 作读出，固定 θ 求 −∂ε_O/∂r。解析力包含 T₁ 的导数和余弦截断的导数。还显示 ∂ε_O/∂c₁=0.1[f₁(1)+f₁(r)]，它与改变原子位置得到的力具有不同单位和意义。 记 g₁=g_A(1)、g₂=g_A(r)，则 ∂ε_O/∂cᴬ=0.1[(g₁+g₂cosθ)f₁(1)+(g₂+g₁cosθ)f₁(r)] eV。本实验用线性局域能读出；原 NEP3 使用神经网络拟合这些描述符与原子能的关系。",
+        "en": "Use ε_O=(0.1q_R+0.05q_A) eV and take −∂ε_O/∂r at fixed angle. The analytic force includes derivatives of the polynomial and the cosine cutoff. Also inspect ∂ε_O/∂c₁=0.1[f₁(1)+f₁(r)]. This parameter sensitivity has different units and meaning from a coordinate force. Writing g₁=g_A(1), g₂=g_A(r), the angular sensitivity is ∂ε_O/∂cᴬ=0.1[(g₁+g₂cosθ)f₁(1)+(g₂+g₁cosθ)f₁(r)] eV. The teaching readout is linear; original NEP3 maps the descriptors to site energy with a neural network."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认构型将 c₁ 从 4 改为 2，哪几个读数变化？",
+        "en": "At default geometry change c₁ from 4 to 2. What changes?"
+      },
+      "a": {
+        "zh": "q_R 从 2 变到 1.5；q_A 仍为 3。ε 从 0.35 变到 0.30 eV，正好等于系数变化 −2 乘以灵敏度 0.025 eV。",
+        "en": "q_R drops from 2 to 1.5 and q_A remains 3. Energy drops from 0.35 to 0.30 eV, matching the parameter change −2 times the sensitivity 0.025 eV."
+      }
+    },
+    {
+      "q": {
+        "zh": "第二条键离开截断，为什么角通道仍然非零？",
+        "en": "Why can the angular channel remain nonzero after the second bond leaves the cutoff?"
+      },
+      "a": {
+        "zh": "第一邻居的自项 g_A(1)²=1 仍保留，角度交叉项消失；此时第二条键上的局域径向力为零。",
+        "en": "The first neighbor’s diagonal term g_A(1)²=1 remains, but the angular cross term vanishes and the local radial force on bond two is zero."
+      }
+    },
+    {
+      "q": {
+        "zh": "恢复默认构型，只将角向 cᴬ 从 4 改为 2。为什么能量变化不能直接用初始灵敏度乘 −2？",
+        "en": "At default geometry change only angular cᴬ from 4 to 2. Why is the energy change not exactly −2 times its initial sensitivity?"
+      },
+      "a": {
+        "zh": "q_R 仍为 2，两个角向权重变为 0.75，q_A=3×0.75²=1.6875，能量为 0.284375 eV。q_A 对 cᴬ 为二次，灵敏度沿变化路径也改变。",
+        "en": "q_R remains 2. Each angular weight is 0.75, giving q_A=3×0.75²=1.6875 and energy 0.284375 eV. The angular descriptor is quadratic in cᴬ, so its sensitivity varies along the path."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "键角 / °",
+        "en": "Angle / °"
+      },
+      "min": 40,
+      "max": 145,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "r",
+      "label": {
+        "zh": "第二键长 / Å",
+        "en": "Second bond / Å"
+      },
+      "min": 0.7,
+      "max": 2.3,
+      "step": 0.01,
+      "value": 1
+    },
+    {
+      "key": "coeff",
+      "label": {
+        "zh": "径向展开系数 cᴿ",
+        "en": "Radial coefficient cᴿ"
+      },
+      "min": 0,
+      "max": 6,
+      "step": 0.1,
+      "value": 4
+    },
+    {
+      "key": "angleCoeff",
+      "label": {
+        "zh": "角向展开系数 cᴬ",
+        "en": "Angular coefficient cᴬ"
+      },
+      "min": 0,
+      "max": 6,
+      "step": 0.1,
+      "value": 4
+    }
+  ],
+  "outputs": [
+    {
+      "key": "f1",
+      "label": {
+        "zh": "第二键 f₁",
+        "en": "f₁ on second bond"
+      }
+    },
+    {
+      "key": "radial",
+      "label": {
+        "zh": "径向通道 q_R",
+        "en": "Radial channel q_R"
+      }
+    },
+    {
+      "key": "angular",
+      "label": {
+        "zh": "角向通道 q_A",
+        "en": "Angular channel q_A"
+      }
+    },
+    {
+      "key": "sensitivity",
+      "label": {
+        "zh": "径向系数灵敏度 ∂ε_O/∂cᴿ",
+        "en": "Radial sensitivity ∂ε_O/∂cᴿ"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "angularSensitivity",
+      "label": {
+        "zh": "角向系数灵敏度 ∂ε_O/∂cᴬ",
+        "en": "Angular sensitivity ∂ε_O/∂cᴬ"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "局域能",
+        "en": "Local energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "force",
+      "label": {
+        "zh": "第二键局域径向力",
+        "en": "Local radial force on bond 2"
+      },
+      "unit": "eV/Å"
+    }
+  ],
+  "checks": {
+    "f1": 0.125,
+    "radial": 2,
+    "angular": 3,
+    "sensitivity": 0.025,
+    "energy": 0.35,
+    "angularSensitivity": 0.0375
+  }
+}

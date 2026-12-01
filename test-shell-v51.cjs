@@ -23,3 +23,5 @@ const result=require('esbuild').buildSync({entryPoints:[path.join(__dirname,'app
 assert(result.outputFiles[0].text.includes('mlip-experiment'));
 assert(result.outputFiles[0].text.includes('H2Config'));
 console.log('Shell contract passed: unique controls, normal-flow mode switch, responsive menu, accessible share surface, browser source bundle.');
+
+assert.ok(!require('node:fs').readFileSync(require('node:path').join(__dirname,'app.js'),'utf8').includes("$('more-nav').open=matchMedia("),'Outside click and Escape close the menu at all widths');

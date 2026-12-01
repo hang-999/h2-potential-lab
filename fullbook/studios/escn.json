@@ -1,0 +1,177 @@
+{
+  "question": {
+    "zh": "把边对准 y 轴后，如何确认一个 SO(2) 分块算出的消息既不依赖任意横轴，也与全局坐标结果一致？",
+    "en": "After aligning an edge to y, how can you check that an SO(2) block is independent of the arbitrary transverse axes and agrees with a global calculation?"
+  },
+  "prereq": {
+    "zh": "熟悉 NequIP 的球谐张量积、主动旋转及正交矩阵的逆。下例给定 ℓ=1 的 SO(3) 通道，不指定反演宇称。",
+    "en": "Recall spherical-harmonic tensor products, active rotations and inverses of orthogonal matrices. We use an ℓ=1 SO(3) channel without assigning inversion parity."
+  },
+  "source": {
+    "label": "Passaro & Zitnick · Reducing SO(3) Convolutions to SO(2) (2023)",
+    "url": "https://arxiv.org/abs/2302.03655",
+    "location": {
+      "zh": "论文第 3–4 节，边轴 y、SO(2) 分块与逆旋转。这里显式实现 ℓ=1 的一条可检验路径。",
+      "en": "Sections 3–4: the y-aligned edge frame, SO(2) blocks and inverse rotation. We explicitly implement a verifiable ℓ=1 case."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "对齐后哪些角分量还参与卷积？",
+        "en": "Which angular components survive alignment?"
+      },
+      "body": {
+        "zh": "令单位边 û=(cos θ,sin θ,0)，取 Q=R_y(ψ)R_z(90°−θ)。Q 把 û 送到局部 y 轴；ψ 为可任取的横轴转角。在以该轴为极轴的球谐基中，方向滤波器只余 m_f=0，因此输出的 |m| 只与同 |m| 的输入块混合。",
+        "en": "For unit edge û=(cos θ,sin θ,0), let Q=R_y(ψ)R_z(90°−θ). Q maps û to local y. ψ chooses the otherwise arbitrary transverse frame. In a harmonic basis using this polar axis, the aligned filter has m_f=0, leaving only inputs with the same |m| for each output block."
+      }
+    },
+    {
+      "title": {
+        "zh": "保持实基的分量成对",
+        "en": "Keep transverse real-basis components paired"
+      },
+      "body": {
+        "zh": "把 h=(1,2,3) 变成 h_loc=Qh。ℓ=1 时，轴向 y 属 m=0，横向 (x,z) 对应 |m|=1 的两个实分量。取 K(x,y,z)=(ax+bz,cy,az−bx)，其中 a=0.5、c=2；可调的 b 表示允许的面内混合。该二乘二横向块和任意绕 y 的旋转可交换。",
+        "en": "Transform h=(1,2,3) into h_loc=Qh. At ℓ=1, y is the m=0 component and transverse (x,z) span the real |m|=1 pair. Set K(x,y,z)=(ax+bz,cy,az−bx), with a=0.5 and c=2; b controls in-plane mixing. The transverse two-by-two block commutes with every rotation about local y."
+      }
+    },
+    {
+      "title": {
+        "zh": "回转与全局收缩逐分量比较",
+        "en": "Rotate back and compare with a global contraction"
+      },
+      "body": {
+        "zh": "先算单边 m=QᵀKQh。用另一条计算路径在全局框架直接求 ah+(c−a)(h·û)û+b(û×h)，两者的差给出一致性残差。这是一个 SO(3) 例子；若还要求空间反演，须按输入和输出宇称分别选择叉积路径。",
+        "en": "Compute m=QᵀKQh. Independently evaluate ah+(c−a)(h·û)û+b(û×h) in the global frame and report the discrepancy. This is an SO(3) example. With inversion symmetry, the cross-product path additionally requires compatible input and output parity."
+      }
+    },
+    {
+      "title": {
+        "zh": "检验横轴选择，再将多条边求和",
+        "en": "Test the transverse frame before pooling edges"
+      },
+      "body": {
+        "zh": "在相同全局边与输入下，比较 ψ 和 0 两种局部框架的回转结果。改变 ψ 时局部分量可以变，全局消息应保持。多边节点须先对每条边回转，再在公共坐标系相加。论文对比的 O(L⁶) 到 O(L³) 针对指定卷积的角阶复杂度；此单向量例不测整模型速度。",
+        "en": "Compare messages computed with ψ and zero roll for the same global edge and input. Local components can vary with ψ while the global message stays fixed. Multi-edge aggregation must sum after rotating each contribution back. The paper’s O(L⁶)-to-O(L³) comparison concerns angular complexity for its stated convolution; this single-vector example does not benchmark a full network."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认 θ=0、b=0.25 时，将 ψ 调到 90°。哪些读数变，哪些不变？",
+        "en": "At θ=0 and b=0.25 change ψ to 90°. What changes?"
+      },
+      "a": {
+        "zh": "局部横向坐标变；回转后的 (2,0.25,2) 保持，两条数值残差应接近舍入误差。",
+        "en": "Local transverse coordinates change; the returned (2,0.25,2) remains, and both residuals stay at round-off."
+      }
+    },
+    {
+      "q": {
+        "zh": "当 b=0 与 b≠0 时，哪一项产生绕边轴的方向混合？",
+        "en": "Which term creates a transverse directional mix when b changes from zero?"
+      },
+      "a": {
+        "zh": "b(û×h) 使两个横向分量耦合，a 给等比例缩放，c 只改轴向分量。",
+        "en": "b(û×h) mixes the two transverse components, a scales them equally, and c scales only the axial projection."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "边方向 θ（度）",
+        "en": "Edge angle θ (deg)"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "value": 0
+    },
+    {
+      "key": "roll",
+      "label": {
+        "zh": "局部横轴 ψ（度）",
+        "en": "Edge-frame roll ψ (deg)"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "value": 0
+    },
+    {
+      "key": "mix",
+      "label": {
+        "zh": "横向混合 b",
+        "en": "Transverse mixing b"
+      },
+      "min": -1,
+      "max": 1,
+      "step": 0.25,
+      "value": 0.25
+    }
+  ],
+  "outputs": [
+    {
+      "key": "localX",
+      "label": {
+        "zh": "h_loc,x",
+        "en": "h_loc,x"
+      }
+    },
+    {
+      "key": "axial",
+      "label": {
+        "zh": "m=0 输入",
+        "en": "Input m=0"
+      }
+    },
+    {
+      "key": "x",
+      "label": {
+        "zh": "全局消息 x",
+        "en": "Global message x"
+      }
+    },
+    {
+      "key": "y",
+      "label": {
+        "zh": "全局消息 y",
+        "en": "Global message y"
+      }
+    },
+    {
+      "key": "z",
+      "label": {
+        "zh": "全局消息 z",
+        "en": "Global message z"
+      }
+    },
+    {
+      "key": "gauge",
+      "label": {
+        "zh": "横轴选择残差",
+        "en": "Frame-roll residual"
+      }
+    },
+    {
+      "key": "residual",
+      "label": {
+        "zh": "全局收缩残差",
+        "en": "Global-contraction residual"
+      }
+    }
+  ],
+  "checks": {
+    "localX": -2,
+    "axial": 1,
+    "x": 2,
+    "y": 0.25,
+    "z": 2,
+    "gauge": 0,
+    "residual": 0
+  }
+}

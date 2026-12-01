@@ -1,0 +1,28 @@
+.studio-opening { margin: .65rem 0 1rem; }
+.br-prose .studio-opening p { margin: .28rem 0; }
+.studio-prereq { color: var(--muted); }
+.model-studio { margin: 1rem 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ms-controls-chart { display: grid; grid-template-columns: minmax(155px,.8fr) minmax(0,1.2fr); gap: 1rem; align-items: start; }
+.model-studio fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.model-studio legend { font-weight: 650; font-size: 1rem; margin-bottom: .5rem; }
+.model-studio label { font-size: .9rem; color: var(--ink); }
+.model-studio .ms-control { display:grid; grid-template-columns: 1fr auto; gap: 0 .5rem; align-items: baseline; margin: 0 0 .6rem; }
+.ms-control output { color: var(--book-link); }
+.ms-control input { grid-column: 1/-1; width:100%; margin: 3px 0; accent-color: var(--book-link); }
+.model-studio button { font-size: .86rem; }
+.br-prose .ms-response { margin: 0; border:1px solid var(--line); padding:.6rem; border-radius:6px; background:var(--panel); }
+.ms-selectors { display:flex; gap: .5rem; }
+.ms-selectors label { flex:1; min-width:0; display:grid; gap:.15rem; }
+.ms-selectors select { width:100%; max-width:100%; min-width:0; padding: .2rem; color:var(--ink); background:var(--panel); }
+.ms-response svg { width:100%; height:auto; display:block; overflow:visible; }
+.ms-response svg text { fill:var(--ink); font-size:12px; }
+.ms-response .ms-line { stroke:var(--book-link); stroke-width:2; }
+.ms-response .ms-point { fill:var(--book-link); }
+.ms-response .ms-cursor { fill:var(--panel); stroke:var(--book-link); stroke-width:2.4; }
+.ms-response .ms-grid { stroke:var(--line); }
+.br-prose .ms-response figcaption { color:var(--ink); font-size:.84rem; overflow-wrap:anywhere; }
+.br-prose .model-studio table { width:100%; display:table; table-layout:fixed; margin:.85rem 0 0; font-size: .9rem; white-space:normal; }
+.model-studio table th,.model-studio table td { padding:.36rem .5rem; overflow-wrap:anywhere; }
+.model-studio table tr>*:first-child { width:52%; text-align:left; }
+.model-studio table tr>*:nth-child(n+2) { text-align:right; }
+@media (max-width:750px) { .ms-controls-chart { grid-template-columns:1fr; } }

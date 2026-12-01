@@ -1,0 +1,159 @@
+{
+  "question": {
+    "zh": "从三个中心分别填槽，哪一部分能量会随键角改变？怎样由同一总能算出末端 H 的力？",
+    "en": "Fill slots at all three centers. Which energy contributions change with angle, and how does their sum give a terminal H force?"
+  },
+  "prereq": {
+    "zh": "熟悉邻居列表、余弦截断、点积和中心差分。长度用 Å，以一套给定的标量网络权重检查计算链。",
+    "en": "Use neighbor lists, a cosine cutoff, dot products and central differences. Work in Å and follow a fixed scalar readout through the calculation."
+  },
+  "source": {
+    "label": "Behler (2011); Behler & Parrinello (2007)",
+    "url": "https://doi.org/10.1063/1.3553717",
+    "location": {
+      "zh": "径向、角向对称函数 G²/G⁴；元素网络的原子能求和见本课参考文献。算例明确采用无序邻居对。",
+      "en": "Radial and angular symmetry functions G²/G⁴; see the chapter references for the atomic-energy sum. This example counts unordered neighbor pairs."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "每次换中心都重建几何",
+        "en": "Recompute geometry at every center"
+      },
+      "body": {
+        "zh": "用 O=(0,0)、H₁=(1,0)、H₂=(cos θ,sin θ) 创建坐标。O 看到两条单位键，H₁ 看见一条 O 键和一条 H—H 连线。后者长度 √(2−2cos θ)，即使 O 的径向槽不变，H 中心的槽也可能改变。",
+        "en": "Build O=(0,0), H₁=(1,0), H₂=(cos θ,sin θ). O sees two unit bonds. H₁ sees one O bond and an H–H displacement of length √(2−2cos θ). Thus an H-centered radial descriptor can change even if the O-centered radial descriptor stays fixed."
+      }
+    },
+    {
+      "title": {
+        "zh": "分元素填入几何槽",
+        "en": "Populate species-resolved features"
+      },
+      "body": {
+        "zh": "G₂ 将 exp[−(r−1)²] f_c(r) 按邻居元素求和。取 R_c=2 Å。G₄ 对每个无序邻居对累加 (1+cos θ)·2^(−Σr²) 乘三条边的截断。每个中心只有一个三元组；O 中心的角项进入 HH 槽，在 H 中心则进入 OH 槽。",
+        "en": "In G₂ sum exp[−(r−1)²] f_c(r) by neighbor species, with R_c=2 Å. Each unordered G₄ pair contributes (1+cos θ)·2^(−Σr²) times all three bond cutoffs. Each center has one triplet here. Its species slot is HH at O and OH at H."
+      }
+    },
+    {
+      "title": {
+        "zh": "共享 H 权重，累加构型能量",
+        "en": "Share H weights and sum structure energy"
+      },
+      "body": {
+        "zh": "取 O 分支 ε_O=0.2G₂(H)+wG₄(HH)，H 分支 ε_H=0.1G₂(O)+0.05G₂(H)+0.3G₄(OH)，读出单位 eV。两个 H 调用同一组参数。把 w 设为 0，比较弯曲前后总能量：H 分支仍能读取 H—H 距离。",
+        "en": "Use ε_O=0.2G₂(H)+wG₄(HH) at O and ε_H=0.1G₂(O)+0.05G₂(H)+0.3G₄(OH) at each H, in eV. The H atoms share parameters. Set w to zero and compare energies after bending: the H branches still read the H–H distance."
+      }
+    },
+    {
+      "title": {
+        "zh": "对总能量做坐标差分",
+        "en": "Differentiate the total energy in one coordinate"
+      },
+      "body": {
+        "zh": "固定其他坐标，分别将 H₂ 的 y 增减 10⁻⁵ Å，重新计算三个中心后取 −[E(y+h)−E(y−h)]/(2h)。移动 H₂ 同时改变它自己的描述符以及其他中心的邻居项，所得是整个构型对该原子的力分量。",
+        "en": "Perturb only the y coordinate of H₂ by ±10⁻⁵ Å, reevaluate all three centers and form −[E(y+h)−E(y−h)]/(2h). Moving H₂ affects its own descriptor and terms at other centers, so the result is a force component from the entire structure."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "在 60° 的等边构型中 G₂(H)、G₄(HH) 在 O 中心是多少？",
+        "en": "At 60° what are G₂(H) and G₄(HH) at O?"
+      },
+      "a": {
+        "zh": "两个径向项各为 0.5，总和 1。三角形三边均为 1，角槽=(1.5)(1/8)(1/2)³=0.0234375。",
+        "en": "Two radial terms each equal 0.5, giving 1. All three sides equal one, so the angular slot is (1.5)(1/8)(1/2)³=0.0234375."
+      }
+    },
+    {
+      "q": {
+        "zh": "把两个 H 的编号交换会改变总能吗？",
+        "en": "Does exchanging H labels change total energy?"
+      },
+      "a": {
+        "zh": "O 的同元素求和不变；两个 H 的分支值随标签交换，求和不变。单个被选标签的力会随原子对应关系交换。",
+        "en": "O retains the same species sums. The H branch outputs exchange labels and their sum stays invariant. A labeled force follows the corresponding atom."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "中心键角 / °",
+        "en": "Central bond angle / °"
+      },
+      "min": 45,
+      "max": 145,
+      "step": 1,
+      "value": 90
+    },
+    {
+      "key": "weight",
+      "label": {
+        "zh": "O 角槽读出权重 / eV",
+        "en": "O angular readout weight / eV"
+      },
+      "min": 0,
+      "max": 4,
+      "step": 0.1,
+      "value": 2
+    }
+  ],
+  "outputs": [
+    {
+      "key": "radial",
+      "label": {
+        "zh": "O 的 G₂(H)",
+        "en": "G₂(H) at O"
+      }
+    },
+    {
+      "key": "angular",
+      "label": {
+        "zh": "O 的 G₄(HH)",
+        "en": "G₄(HH) at O"
+      }
+    },
+    {
+      "key": "oxygen",
+      "label": {
+        "zh": "O 原子贡献",
+        "en": "O contribution"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "hydrogen",
+      "label": {
+        "zh": "两个 H 贡献之和",
+        "en": "Sum of H contributions"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "构型总能",
+        "en": "Structure energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "fy",
+      "label": {
+        "zh": "H₂ 的 F_y",
+        "en": "F_y on H₂"
+      },
+      "unit": "eV/Å"
+    }
+  ],
+  "checks": {
+    "radial": 1,
+    "angular": 0.00308046978844677,
+    "oxygen": 0.20616093957689355
+  }
+}

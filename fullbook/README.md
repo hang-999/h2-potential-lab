@@ -48,3 +48,7 @@ prepare.py 默认将本仓库的中文校订稿写入课程归档，再从英文
 五节基础讲义的编辑源为 ml-primer.txt，编译后的课文在 supplements/。model-catalog.json 定义 III、IV 篇的 19 个模型入口、论文图号及原课插入位置；model-lessons/ 按模型保存双语课文和 MathML。III 篇的可编辑推导另存于 model-manuscripts/invariant.txt，安装 fullbook/tools 的依赖后，以 node fullbook/model-manuscripts/compile-invariant.cjs 重新排出数学式。IV 篇直接编辑相应的 JSON 课文。14 篇独立成课，另 5 篇补充到 07a、07b、08a、09a、10b 的相应单元。data/ 和原始 Notebook 归档保留 MolSSI 的单元与输出。旧版模型书签可定位到新版对应内容。
 
 模型讲义的原论文、作者代码和相关课程或实验入口列在各课正文中。8 张原图的版本、图号和许可保存在 figures/credits.json。示例权重和单位在每一项计算中说明。
+
+## v5.8 模型课
+
+19 课的双语推导、输入、题解和论文位置来自 studios 中同名 JSON，JS/Python 分别实现可独立检验的算子。编辑后从仓库根目录运行 `python tools/model_notebooks.py`、`npm run build` 和 `python tools/model_notebooks.py --check`。本课 Notebook 位于 resources/model-notebooks，各课也可从 [模型 Notebook 合集](resources/model-notebooks.zip) 解压。原始档案仍分别提供两套保存输出。

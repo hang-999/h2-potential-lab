@@ -1,0 +1,177 @@
+{
+  "question": {
+    "zh": "晶胞复制两次，中心的消息、每原子形成能和整个超胞的能量如何变化？",
+    "en": "If the unit cell is doubled, what changes in the local message, formation energy per atom and supercell energy?"
+  },
+  "prereq": {
+    "zh": "周期镜像、半径图、sigmoid 门、softplus 和平均池化。",
+    "en": "Periodic images, radius graphs, sigmoid gates, softplus and mean pooling."
+  },
+  "source": {
+    "label": "Xie & Grossman · Crystal Graph Convolutional Neural Networks",
+    "url": "https://arxiv.org/abs/1710.10324",
+    "location": {
+      "zh": "图 1、式 (5) 与晶体池化段。作者实现 cgcnn/model.py 中 ConvLayer 在残差外另用 softplus。",
+      "en": "Figure 1, Eq. (5) and crystal pooling. ConvLayer in the authors’ cgcnn/model.py also applies softplus after the residual."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "1　用镜像标识构建晶体多重图",
+        "en": "1　Build a periodic multigraph"
+      },
+      "body": {
+        "zh": "沿 x 轴的 AB 晶胞长 2 Å，A、B 在 0、1 Å。复制 n 个晶胞后周期长 2n Å。对每个接收原子 i，枚举发送原子 j 及镜像整数 T，按 0 < |xⱼ+2nT−xᵢ| < 1.1 Å 建边。一个原胞中的 A 收到 (B,0)、(B,−1) 两条边。",
+        "en": "An AB cell of length 2 Å places A and B at 0 and 1 Å. For n cells the period is 2n Å. For each receiver i enumerate senders j and integer images T, keeping 0 < |xⱼ+2nT−xᵢ| < 1.1 Å. A in one primitive cell therefore receives both (B,0) and (B,−1)."
+      }
+    },
+    {
+      "title": {
+        "zh": "2　单通道也能检验门控",
+        "en": "2　Evaluate one gated edge"
+      },
+      "body": {
+        "zh": "式 (5) 拼接接收特征、发送特征和边特征。取一组可复现的参数，把滤波分支的仿射输出定为可调 g，核心分支的仿射输出定为 ln(exp(2)−1)。每条最近邻边的消息便是 σ(g)·softplus(ln(exp(2)−1))=2σ(g)。此处共享参数使两条等长镜像边的值相同。",
+        "en": "Equation (5) concatenates receiver, sender and bond features. Set the affine filter output to the adjustable g and the affine core output to ln(exp(2)−1). Every retained edge then sends σ(g)·softplus(ln(exp(2)−1))=2σ(g). Shared weights give the two image edges identical numerical messages."
+      }
+    },
+    {
+      "title": {
+        "zh": "3　对边求和，检查发送者去重",
+        "en": "3　Sum over edges and test sender deduplication"
+      },
+      "body": {
+        "zh": "令初始标量 hᵢ=1，式 (5) 的残差为 h′ᵢ=1+Σ₍ⱼ,ₜ₎2σ(g)。当 g=0，每条边贡献 1，每个原子得到 3。另显示丢掉镜像标识、按发送者编号去重后的读出；复制原胞会改变这种错误做法的结果，给出可复现的周期性检查。",
+        "en": "Starting from hᵢ=1, Eq. (5) gives h′ᵢ=1+Σ₍ⱼ,ₜ₎2σ(g). At g=0 each edge contributes 1 and every atom reaches 3. A second readout deliberately discards image identities and deduplicates sender indices. Replicating the cell reveals the resulting inconsistency."
+      }
+    },
+    {
+      "title": {
+        "zh": "4　从原子特征到形成能读数",
+        "en": "4　Pool a crystal property"
+      },
+      "body": {
+        "zh": "使用教学线性头 e=0.2·meanᵢ(h′ᵢ)−0.1，单位 eV/atom；若该量代表每原子形成能，相应超胞总形成能为 2n·e。原论文包含多种晶体性质任务。作者代码还加入批归一化和残差后 softplus；额外的 softplus(h′) 读数对应归一化取恒等映射时这一实现步骤。",
+        "en": "Use the illustrative head e=0.2·meanᵢ(h′ᵢ)−0.1 in eV/atom. For formation energy per atom the corresponding supercell total is 2n·e. The paper considers several crystal targets. The authors’ code adds batch normalization and a post-residual softplus. The extra softplus(h′) readout isolates this operation with identity normalization."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "一个原胞、g=0 时，只留一个 B 编号会少算多少每原子形成能？",
+        "en": "At one cell and g=0, how much per-atom formation energy is lost by retaining one B index?"
+      },
+      "a": {
+        "zh": "正确的 h′=3，去重后 h′=2，每原子由 0.5 变为 0.3 eV，少算 0.2 eV。",
+        "en": "The correct h′=3 falls to 2. The per-atom estimate drops from 0.5 to 0.3 eV, a 0.2 eV loss."
+      }
+    },
+    {
+      "q": {
+        "zh": "改为三个晶胞时，图中有多少条有向边？总形成能是多少？",
+        "en": "How many directed edges and how much total formation energy arise for three cells at g=0?"
+      },
+      "a": {
+        "zh": "6 个原子各收到 2 条边，共 12 条有向边。每原子仍为 0.5 eV，总量为 3 eV。",
+        "en": "Six atoms each receive two edges, giving twelve directed edges. At 0.5 eV/atom the total is 3 eV."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "cells",
+      "label": {
+        "zh": "复制的晶胞数",
+        "en": "Unit-cell repetitions"
+      },
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "value": 1
+    },
+    {
+      "key": "gate",
+      "label": {
+        "zh": "门分支仿射输出 g",
+        "en": "Gate preactivation g"
+      },
+      "min": -3,
+      "max": 3,
+      "step": 0.1,
+      "value": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "edges",
+      "label": {
+        "zh": "全图有向边数",
+        "en": "Directed edges"
+      }
+    },
+    {
+      "key": "senders",
+      "label": {
+        "zh": "中心的不同发送者编号数",
+        "en": "Distinct sender indices at the center"
+      }
+    },
+    {
+      "key": "message",
+      "label": {
+        "zh": "单边门控消息",
+        "en": "Message on one edge"
+      }
+    },
+    {
+      "key": "state",
+      "label": {
+        "zh": "式 (5) 更新后的中心特征",
+        "en": "Center after Eq. (5)"
+      }
+    },
+    {
+      "key": "postSoftplus",
+      "label": {
+        "zh": "作者代码的外层 softplus",
+        "en": "Post-residual softplus"
+      }
+    },
+    {
+      "key": "perAtom",
+      "label": {
+        "zh": "平均池化的形成能",
+        "en": "Mean-pooled formation energy"
+      },
+      "unit": "eV/atom"
+    },
+    {
+      "key": "wrong",
+      "label": {
+        "zh": "按编号去重后的形成能",
+        "en": "Result after sender deduplication"
+      },
+      "unit": "eV/atom"
+    },
+    {
+      "key": "total",
+      "label": {
+        "zh": "超胞总形成能",
+        "en": "Supercell formation energy"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "edges": 4,
+    "senders": 1,
+    "message": 1,
+    "state": 3,
+    "postSoftplus": 3.048587351573742,
+    "perAtom": 0.5,
+    "wrong": 0.3,
+    "total": 1
+  }
+}

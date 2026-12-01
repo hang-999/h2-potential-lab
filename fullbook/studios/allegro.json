@@ -1,0 +1,186 @@
+{
+  "question": {
+    "zh": "当 C 在 A 的截断球外时，A→B 与 B→A 两条有向对能量能否对移动 C 作出不同响应？",
+    "en": "Can moving C outside A’s cutoff change the directed pair energies for A→B and B→A differently?"
+  },
+  "prereq": {
+    "zh": "09a 的严格局域有向对、径向截止和标量收缩；三原子在一条直线上，长度用 Å。",
+    "en": "Prerequisites: strictly local ordered pairs in 09a, radial cutoffs and scalar contractions. Three atoms lie on a line with lengths in Å."
+  },
+  "source": {
+    "label": "Musaelian et al. · Allegro (2023)",
+    "url": "https://doi.org/10.1038/s41467-023-36329-y",
+    "location": {
+      "zh": "正文 Fig. 1、局域对嵌入与局域环境求和；本例保留最简方向收缩和标量递推。",
+      "en": "Fig. 1, local pair embeddings and environment pooling. This exercise retains a directional contraction and a scalar recurrence."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "分别建 A、B、C 的邻居表",
+        "en": "Build separate A-, B- and C-centered lists"
+      },
+      "body": {
+        "zh": "坐标为 (0,1,x_C) Å，均为同元素；只纳入距离小于 1.5 Å 的邻居。每条有向边保存独立标量 zᵢⱼ，初值为 1，方向 uᵢⱼ=sign(xⱼ−xᵢ)。默认 A 看见 B，B 看见 A 和 C。",
+        "en": "Use identical atoms at (0,1,x_C) Å. Keep all neighbors strictly inside 1.5 Å. Every directed edge has a scalar z_ij initialized to 1 and a direction u_ij=sign(x_j−x_i). By default A sees B and B sees both A and C."
+      }
+    },
+    {
+      "title": {
+        "zh": "从不变支路加权构造环境",
+        "en": "Construct an environment from invariant edge weights"
+      },
+      "body": {
+        "zh": "取平滑权 f(r)=[1−(r/1.5 Å)²]²（截断外为零）。对同一中心计算向量 Sᵢ=Σₖ zᵢₖ f(rᵢₖ) uᵢₖ。表中第一层的 S 分量在默认构型恰好沿 x。真实 Allegro 使用多个可学习通道及边方向的球谐。",
+        "en": "Set f(r)=[1−(r/1.5 Å)²]² inside the cutoff and zero outside. Pool the vector S_i=Σ_k z_ik f(r_ik) u_ik with one fixed center. The displayed first-layer components lie along x for this geometry. Allegro uses learned multichannel weights and spherical harmonics."
+      }
+    },
+    {
+      "title": {
+        "zh": "在目标有向对耦合，然后重复",
+        "en": "Couple on a target ordered pair and repeat"
+      },
+      "body": {
+        "zh": "用目标方向与环境的点积更新不变标量：z′ᵢⱼ=zᵢⱼ+0.5 uᵢⱼ·Sᵢ。各层重新使用本中心的一组 z；从不读取邻居作为另一中心算出的 zⱼₖ。改变层数可以增加环境的相关性，同时保持严格的中心截断。",
+        "en": "Contract the target direction with its environment: z′_ij=z_ij+0.5 u_ij·S_i. Each layer reuses the local ordered pairs attached to the same center; the update never fetches a z_jk computed with j as a different center. Repetition changes correlations within the fixed cutoff."
+      }
+    },
+    {
+      "title": {
+        "zh": "汇总有向对，分别检查局域与总能",
+        "en": "Sum ordered pairs and test local versus total energy"
+      },
+      "body": {
+        "zh": "分别计算 Eᵢⱼ=0.1 eV×f(rᵢⱼ)zᵢⱼ、中心和及总和。这里把读出系数配给有向对，之后不再除以 2。将 C 左右微移 0.0001 Å 检查 E_AB 对 C 的敏感性，同时观察反向对和总能。",
+        "en": "Compute each E_ij=0.1 eV×f(r_ij)z_ij and reduce to sites and the structure. The coefficient is defined for ordered pairs, so there is no extra division by two. Displace C by ±0.0001 Å to test sensitivity of E_AB; compare it with the reverse edge and total energy."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认位置上叠三层。E_AB 对 x_C 的数值导数是多少？",
+        "en": "Stack three layers at the default positions. What derivative does E_AB have with respect to x_C?"
+      },
+      "a": {
+        "zh": "仍为零。A 的邻居表只有 B，A 中心所有层只使用同一组局域变量。",
+        "en": "Zero: A has only B in its neighbor list, and every A-centered layer depends on the same local variables."
+      }
+    },
+    {
+      "q": {
+        "zh": "将 x_C 从 1.75 调到 1.35 Å，在哪个环节首次改变 A 中心的依赖？",
+        "en": "Move x_C from 1.75 to 1.35 Å. Where does the A-centered dependence first change?"
+      },
+      "a": {
+        "zh": "C 穿过 1.5 Å，成为 A 的邻居；第一层构造 S_A 时就加入 C 的方向与径向权，与是否多堆几层是两个独立因素。",
+        "en": "C enters A’s 1.5 Å ball. Its direction and radial weight enter S_A in the very first layer, independently of how many further layers are stacked."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "position",
+      "label": {
+        "zh": "C 的 x（Å）",
+        "en": "Position of C (Å)"
+      },
+      "min": 1.25,
+      "max": 2.35,
+      "step": 0.05,
+      "value": 1.75
+    },
+    {
+      "key": "depth",
+      "label": {
+        "zh": "局域层数",
+        "en": "Local layers"
+      },
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "value": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "neighborsA",
+      "label": {
+        "zh": "A 的邻居数",
+        "en": "Neighbors of A"
+      }
+    },
+    {
+      "key": "envA",
+      "label": {
+        "zh": "第一层 S_A,x",
+        "en": "First-layer S_A,x"
+      }
+    },
+    {
+      "key": "envB",
+      "label": {
+        "zh": "第一层 S_B,x",
+        "en": "First-layer S_B,x"
+      }
+    },
+    {
+      "key": "zAB",
+      "label": {
+        "zh": "末层 z_AB",
+        "en": "Final z_AB"
+      }
+    },
+    {
+      "key": "zBA",
+      "label": {
+        "zh": "末层 z_BA",
+        "en": "Final z_BA"
+      }
+    },
+    {
+      "key": "pairAB",
+      "label": {
+        "zh": "有向能量 E_AB",
+        "en": "Directed energy E_AB"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "siteA",
+      "label": {
+        "zh": "中心和 E_A",
+        "en": "Site sum E_A"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "total",
+      "label": {
+        "zh": "构型能量",
+        "en": "Structure energy"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "derivative",
+      "label": {
+        "zh": "∂E_AB/∂x_C",
+        "en": "∂E_AB/∂x_C"
+      },
+      "unit": "eV/Å"
+    }
+  ],
+  "checks": {
+    "neighborsA": 1,
+    "envA": 0.30864197530864196,
+    "envB": 0.25385802469135804,
+    "zAB": 1.154320987654321,
+    "zBA": 0.873070987654321,
+    "pairAB": 0.03562719097698521,
+    "siteA": 0.03562719097698521,
+    "total": 0.1980338958428593,
+    "derivative": 0
+  }
+}

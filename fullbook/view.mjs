@@ -2,24 +2,18 @@ import {gunzipSync} from 'fflate';
 import {formatMathText, cleanSourceTitle, leadMathML} from '../prep/math-format.mjs';
 import {mountExample} from '../reader/examples.mjs';
 import legacyEquations from '../reader/legacy-anchors.json';
-import paths from './supplement-paths.json';
 import {renderPaperFigure} from './figure-cards.mjs';
-import {canonicalBookParams, modelById, modelByChapter, modelChapters, retiredBooks} from './model-navigation.mjs';
+import {mountModelStudio} from './studio-ui.mjs';
+import course from './course-map.cjs';
+import references from './course-references.cjs';
+import {canonicalBookParams, modelById, modelByChapter, retiredBooks} from './model-navigation.mjs';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url = (id, cell) => '#/prep' + (id ? '?chapter=' + encodeURIComponent(id) + (cell ? '&cell=' + encodeURIComponent(cell) : '') : '');
 
-const parts = [
-  [{zh:'阅读指南', en:'Course Guide'}, ['intro','setup','how-to-use','curriculum']],
-  [{zh:'I　对称性与等变算子', en:'I · Symmetry & Equivariant Operators'}, ['01a','01b','02a','02b','03a','03b','04']],
-  [{zh:'II　从算子到原子图网络', en:'II · From Operators to Networks'}, ['05a','05b','06a','06b']],
-  [{zh:'III　不变基线与几何极限', en:'III · Invariant Baselines and Geometric Limits'}, modelChapters('III')],
-  [{zh:'IV　现代等变原子间势', en:'IV · Modern Equivariant Interatomic Potentials'}, modelChapters('IV')],
-  [{zh:'VI　高性能算子专题', en:'VI · GPU Acceleration'}, ['12a']],
-  [{zh:'参考与综合实践', en:'Reference & Capstone'}, ['capstone','further-reading','bibliography','style-guide']],
-  [{zh:'机器学习基础五讲', en:'Machine Learning Foundations'}, paths.foundations]
-];
+const parts = course.parts.map(part=>[part,part.ids]);
 const ids = parts.flatMap(([, chapters]) => chapters);
+const chapterNumber = id => course.getChapter(id)?.number || '';
 
 const labByLesson = {
   '01a':'symmetry','01b':'symmetry','02a':'harmonics','02b':'harmonics',
@@ -72,8 +66,9 @@ function navTitle(s, id) {
   const model=modelByChapter.get(id);
   if(model && !model.after) return model.id==='linear-ace' ? tr('线性 ACE', model.title) : model.title;
   if(meta(id)?.kind==='supplement')return title(id);
-  return lang === 'en' ? title(id, 'en') : (s.ctx.chapterName(id) || title(id, 'zh'));
+  return lang === 'en' ? course.baseTitle(title(id, 'en')) : (s.ctx.chapterName(id) || course.baseTitle(title(id, 'zh')));
 }
+function numberedTitle(s,id) { return [chapterNumber(id),navTitle(s,id)].filter(Boolean).join(' · '); }
 
 function bytes(encoded) {
   const raw = atob(encoded), out = new Uint8Array(raw.length);
@@ -128,6 +123,7 @@ function loadPlotly() {
 }
 
 function sourceName(id, cell) {
+  if(cell.studioCell)return tr('本站 Python 默认输入复算','Course Python output at default inputs');
   if (id === '12a') return tr('上游保存的 CUDA 输出', 'Upstream stored CUDA output');
   if (origin === 'local') {
     return cell.local === undefined
@@ -146,7 +142,7 @@ function outputs(s, cell) {
   const rawValues = origin === 'local' && s.id !== '12a' && cell.local !== undefined ? cell.local : cell.upstream;
   const values = rawValues?.map(o => o.reuseUpstream !== undefined ? {...cell.upstream[o.reuseUpstream],...o} : o);
   if (!values?.length) return '';
-  return '<div class="fb-output" data-origin="' + escape(origin) + '"><p>' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
+  return '<div class="fb-output" data-origin="' + escape(cell.studioCell?'course':origin) + '"><p>' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
     if (o.kind === 'png') {
       const alt = o.text || (title(s.id) + tr(' · 单元 ', ' · cell ') + cell.id);
       return '<figure class="fb-png-fig"><img decoding="async" loading="lazy" ' + pngSize(o.data) + ' src="data:image/png;base64,' + o.data + '" alt="' + escape(alt) + '"></figure>';
@@ -173,7 +169,7 @@ function cellHtml(s, c) {
   const note = lang === 'zh' ? s.ctx.guides[s.id]?.notesByCell?.[c.id] : null;
   return '<section class="fb-cell'+(c.modelAddition?' fb-model-addition':'')+'" data-cell="' + escape(c.id) + '"'+(c.modelAddition?' data-model-addition="'+escape(c.modelAddition)+'"':'')+' tabindex="-1">' +
     (c.startsAddition ? '<p class="fb-model-byline">'+tr('本站补充','Course supplement')+' · '+escape(modelById.get(c.modelAddition).title)+'</p>' : '') +
-    (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + c.html[lang] + '</div>') +
+    (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + references.readingHtml(s.id,c,lang) + '</div>') +
     (note ? '<details class="br-editor-note"><summary>中文编者校注</summary><p>' + formatMathText(note) + '</p></details>' : '') +
     a + '</section>';
 }
@@ -240,7 +236,6 @@ function guideTransferCard(s) {
 }
 
 function capstoneHtml(s) {
-  const done = s.ctx.progress.done.includes('capstone');
   if (lang === 'en') {
     return '<header class="br-title"><p>Capstone Synthesis</p><h1>From Atomic Coordinates to Energy and Conservative Forces</h1></header>' +
       '<p class="br-question">How do you verify numerically that a learned scalar energy is invariant to rigid motions while its negative coordinate gradient rotates covariantly as atomic forces?</p>' +
@@ -252,7 +247,7 @@ function capstoneHtml(s) {
         '<li>Contract to even scalars (0e) for total energy; compute analytical forces via negative coordinate gradients and verify all 9 components against central finite differences.</li>' +
         '<li>Apply translation, rotation, inversion, and identical-species permutation to confirm machine-precision energy invariance and force equivariance.</li>' +
       '</ol><a href="#/prep?view=resources">Download Notebook 06 (Equivariant Message Layer) →</a></section>' +
-      '<div class="br-actionrow"><button data-full-read aria-pressed="' + done + '">' + (done ? '✓ Completed' : 'Mark as completed') + '</button><a href="#/prep">Back to Course Home</a></div>';
+      '<p class="fb-note-muted">The ASE molecular dynamics lesson is planned upstream.</p>';
   }
   return '<header class="br-title"><p>综合毕业实践</p><h1>从原子坐标到不变能量与协变保守力</h1></header>' +
     '<p class="br-question">如何独立验证一层等变原子网络学到的标量能量与空间取向无关，而负梯度力严格随构型同步旋转？</p>' +
@@ -264,21 +259,22 @@ function capstoneHtml(s) {
       '<li>收缩到偶标量（0e）求和得到总能量；对核坐标求负梯度获得解析力，并用多步长中心有限差分逐分量核验。</li>' +
       '<li>对同一构型施加平移、旋转、空间反演与同种元素置换，检验能量不变残差与力协变残差是否达机器精度。</li>' +
     '</ol><a href="#/prep?view=resources">前往下载第 6 本编程练习《等变消息层》 →</a></section>' +
-    '<div class="br-actionrow"><button data-full-read aria-pressed="' + done + '">' + (done ? '✓ 已完成' : '标为已完成') + '</button><a href="#/prep">返回课程总目录</a></div>';
+    '<p class="fb-note-muted">ASE 分子动力学为上游规划单元。</p>';
 }
 
 function toc(s) {
   if (s.id === 'capstone') {
-    return '<a class="fb-l2" href="' + url('capstone') + '&amp;section=experiment">' + tr('逐项交互核验', 'Interactive Check') + '</a>' +
-           '<a class="fb-l2" href="' + url('capstone') + '&amp;section=implement">' + tr('独立编程清单', 'Implementation Checklist') + '</a>';
+    return '<a class="fb-l2" href="' + url('capstone') + '&amp;section=experiment">V.1.1 · ' + tr('逐项交互核验', 'Interactive Check') + '</a>' +
+           '<a class="fb-l2" href="' + url('capstone') + '&amp;section=implement">V.1.2 · ' + tr('独立编程清单', 'Implementation Checklist') + '</a>';
   }
   const guideLinks = (s.ctx.guides[s.id] && lang === 'zh')
     ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">★ 本章导读与算例</a>'
     : '';
   const items = (meta(s.id)?.outline || []).map(row => {
-    const cell = s.data?.cells.find(c => c.id === row.id);
-    const heading = cell?.html?.[lang].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1];
-    return '<a class="fb-l' + Number(row.level) + '" href="' + url(s.id, row.id) + '">' + (heading ? heading.replace(/<\/?a(?:\s[^>]*)?>/gi, '') : escape(row.title[lang])) + '</a>';
+    const cell=s.data?.cells.find(c=>c.id===row.cell);
+    const source=cell && [...references.readingHtml(s.id,cell,lang).matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi)][row.index]?.[2];
+    const raw=source ? course.baseTitle(source.replace(/<\/?a(?:\s[^>]*)?>/gi,'')) : escape(row.title[lang]);
+    return '<a class="fb-l'+row.level+'" href="'+url(s.id,row.id)+'">'+(row.number?'<span class="fb-outline-number">'+row.number+'</span> ':'')+raw+'</a>';
   }).join('');
   const tailLink = (s.ctx.guides[s.id] && lang === 'zh')
     ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=exercise">★ 迁移推演练习</a>'
@@ -293,7 +289,7 @@ function menu(s) {
       const items=chapters.map(id => {
         const model=modelByChapter.get(id);
         return '<a class="br-chapter" '+(model?'data-model-id="'+model.id+'" ':'')+(s.id===id?'aria-current="page" ':'')+'href="'+url(id)+'">'+
-          (/^\d/.test(id)?'<span>'+id+'</span>':'')+'<b>'+escape(navTitle(s,id))+'</b>'+
+          (chapterNumber(id)?'<span>'+chapterNumber(id)+'</span>':'')+'<b>'+escape(navTitle(s,id))+'</b>'+
           (s.ctx.progress.done.includes(id)?'<i aria-label="'+tr('已读','Read')+'">✓</i>':'')+'</a>';
       }).join('');
       if(chapters.some(id=>modelByChapter.has(id))) {
@@ -326,20 +322,22 @@ function resources() {
 function home(s) {
   const resume = s.ctx.progress.last;
   const resumedPart=retiredBooks.indexOf(resume);
-  const resumeHref=resumedPart<0 ? url(resume) : '#/prep?section=part-'+(resumedPart+3);
+  const resumedSection=resumedPart===0?'III':'IV';
+  const resumeHref=resumedPart<0 ? url(resume,s.ctx.progress.positions?.[resume]) : '#/prep?section=course-'+resumedSection;
   return '<header class="br-title"><p>MolSSI　/　e3nn 双语精校教材</p><h1>' + tr('等变图神经网络与机器学习原子间势', 'Equivariant Graph Neural Networks & ML Interatomic Potentials') + '</h1><p class="br-intro">' +
-    tr('完整中英文对照课程（22 课正文 + 7 篇指南 + 章节精读导览与交互算例）。从三维欧氏对称性、球谐函数与 Clebsch–Gordan 张量积出发，逐步完成 SchNet、DimeNet++、NequIP、Allegro 与 MACE 的数学推导、代码实现与误差核验。',
-       'Complete bilingual edition (22 notebook lessons + 7 companion guides). Follow Euclidean symmetry, spherical harmonics, and Clebsch–Gordan tensor products step by step into working implementations of SchNet, DimeNet++, NequIP, Allegro, and MACE.') +
+    tr('序篇五讲从监督学习和原子图起步。I、II 篇建立等变算子，III、IV 篇逐个推演 19 个原子模型，V、VI 篇衔接综合核验与高性能计算。正文保留 MolSSI 的 22 课与 7 篇随书资料。',
+       'Five introductory lessons lead from supervised learning to atomic graphs. Parts I and II develop equivariant operators, III and IV work through 19 atomistic models, and V and VI cover verification and high-performance computation. All 22 MolSSI lessons and seven companion pages are included.') +
     '</p></header>' +
     '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
-    (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?navTitle(s,resume):parts[resumedPart+3][0][lang]) + '</a>' : '<a href="' + url('01a') + '">' + tr('从 01a 开始学习', 'Start at Lesson 01a') + '</a>') +
+    (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang]) + '</a>' : '<a href="' + url('ml-1') + '">' + tr('从 0.1 开始学习', 'Start at 0.1') + '</a>') +
     '<a href="#/prep?view=handbook">' + tr('36 课数理先修手册', '36-Lesson Foundations') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
-    '<div class="br-outline">' + parts.map(([part, list], i) => '<section id="fb-part-' + i + '" data-sect="part-' + i + '"><h2>' + escape(part[lang]) + '</h2>' +
-      (s.ctx.progress.historyDone?.includes(retiredBooks[i-3])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
+    '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
+      (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
+      (part.key==='V'?'<p class="fb-note-muted">'+tr('ASE 分子动力学单元为 MolSSI 上游规划。','The ASE molecular dynamics lesson is planned by MolSSI.')+'</p>':'') +
       '<table><tbody>' + list.map(id => {
       const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
       const model=modelByChapter.get(id);
-      return '<tr><td>' + (/^\d/.test(id) ? id : '·') + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
+      return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>' +
     '<p class="fb-note-muted">' + tr('课程总览中的 10c、11、12b 为上游规划。H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', '10c, 11 and 12b are planned upstream. The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
     resources();
@@ -362,11 +360,12 @@ function supplement(s) {
 }
 
 function footer(s) {
-  const next = ids[ids.indexOf(s.id) + 1];
+  const position=ids.indexOf(s.id), previous=ids[position-1], next = ids[position + 1];
   const isDone = s.ctx.progress.done.includes(s.id);
   return guideTransferCard(s) +
-    '<div class="br-actionrow">' + (/^\d/.test(s.id)||meta(s.id)?.kind==='supplement' ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
-    (next ? '<a href="' + url(next) + '">' + tr('下一篇 · ', 'Next · ') + escape(navTitle(s, next)) + ' →</a>' : '<a href="#/prep">' + tr('返回全书目录', 'Back to Course Home') + '</a>') + '</div>' + supplement(s);
+    '<div class="br-actionrow">' + (chapterNumber(s.id) ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
+    (previous ? '<a rel="prev" href="'+url(previous)+'">← '+tr('上一篇 · ','Previous · ')+escape(numberedTitle(s,previous))+'</a>' : '') +
+    (next ? '<a rel="next" href="' + url(next) + '">' + tr('下一篇 · ', 'Next · ') + escape(numberedTitle(s, next)) + ' →</a>' : '<a href="#/prep">' + tr('返回全书目录', 'Back to Course Home') + '</a>') + '</div>' + supplement(s);
 }
 
 function mountWidgets(s) {
@@ -377,33 +376,85 @@ function mountWidgets(s) {
   }
 }
 
+function markHeading(node,text) {
+  if(!text || !node)return;
+  const badge=document.createElement('span');
+  badge.className='fb-heading-number';badge.textContent=text+' ';
+  node.prepend(badge);
+}
+
+function headReferences(s,article) {
+  const cells=new Map([...article.querySelectorAll('[data-cell]')].map(el=>[el.dataset.cell,el]));
+  for(const row of meta(s.id)?.outline || []){
+    const headings=cells.get(row.cell)?.querySelectorAll('.br-prose h1,.br-prose h2,.br-prose h3,.br-prose h4');
+    const heading=headings?.[row.index];
+    if(!heading)continue;
+    if(heading.matches('h1') && heading.firstChild?.nodeType===Node.TEXT_NODE)
+      heading.firstChild.textContent=course.baseTitle(heading.firstChild.textContent);
+    heading.dataset.fragment=row.id;
+    markHeading(heading,row.number);
+  }
+}
+
+function attachObject(s,el,r) {
+  if(!el)return;
+  el.dataset.fragment=r.id;
+  const a=document.createElement('a');
+  a.href=url(s.id,r.id);
+  const labels={eq:tr('式','Eq.'),fig:tr('图','Figure'),code:tr('代码例','Code example')};
+  a.className=r.kind==='eq'?'br-eq-number':'fb-object-number';
+  a.setAttribute('aria-label',labels[r.kind]+' '+r.number);
+  if(r.kind==='eq'){
+    const label=document.createElement('span');label.className='fb-eq-label';
+    label.textContent=labels.eq+' ';
+    a.append(label,'('+r.number+')');
+    if(el.dataset.equation){
+      const source=document.createElement('small');
+      source.textContent=tr('原式 ','Source ')+el.dataset.equation;
+      a.append(source);
+    }
+    el.append(a);
+  }else{
+    a.textContent=labels[r.kind]+' '+r.number;
+    if(r.kind==='code' && el.matches('.br-codeblock')) el.querySelector('.br-codelabel').prepend(a);
+    else el.before(a);
+  }
+}
+function objectReferences(s,article) {
+  const cells=new Map();
+  for(const cell of article.querySelectorAll('[data-cell]')){
+    cells.set(cell.dataset.cell,{
+      eq:cell.querySelectorAll('.book-equation'),
+      code:cell.querySelectorAll('.br-codeblock,.br-prose pre'),
+      fig:cell.querySelectorAll('figure,[data-model-studio]')
+    });
+  }
+  cells.set('guide',{eq:article.querySelectorAll('.fb-introduction>.br-equation'),fig:article.querySelectorAll('.fb-guide-card [data-experiment]'),code:[]});
+  for(const r of meta(s.id)?.objects||[])attachObject(s,cells.get(r.cell)?.[r.kind]?.[r.index-1],r);
+}
+
 function showChapter(s) {
   clearPlots(s);
   const article = s.root.querySelector('.br-article');
   if (s.id === 'capstone') {
-    article.innerHTML = capstoneHtml(s);
+    article.innerHTML = capstoneHtml(s)+footer(s);
+    markHeading(article.querySelector('h1'),'V.1');
+    markHeading(article.querySelector('[data-sect="experiment"] h2'),'V.1.1');
+    markHeading(article.querySelector('[data-sect="implement"] h2'),'V.1.2');
+    attachObject(s,article.querySelector('.br-equation'),{kind:'eq',id:'capstone.eq-1',number:'V.1.1'});
+    attachObject(s,article.querySelector('[data-experiment]'),{kind:'fig',id:'capstone.fig-1',number:'V.1.1'});
     mountWidgets(s);
   } else {
-    article.innerHTML = '<div class="fb-byline">' + escape(s.id) + (meta(s.id)?.kind==='supplement'?tr('　/　本站补充教材','　/　Lab supplement'):'　/　MolSSI e3nn') + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
+    const part=course.getPart(course.getChapter(s.id).part);
+    article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a> · ' + (meta(s.id)?.kind==='supplement'?tr('本站补充教材','Lab supplement'):'MolSSI e3nn'+(/^\d/.test(s.id)?' · '+tr('原课 ','Source lesson ')+escape(s.id):'')) + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
       (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
       s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
+    headReferences(s,article);
     article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
     for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
+    objectReferences(s,article);
+    void mountModelStudio(article,lang,getCatalog().assets);
     mountWidgets(s);
-    let equationNumber=0, supplementNumber=0;
-    for (const cell of article.querySelectorAll('[data-cell]')) {
-      cell.querySelectorAll('.book-equation').forEach((el, i) => {
-        const number=cell.dataset.modelAddition?'S'+(++supplementNumber):++equationNumber;
-        const key = cell.dataset.cell + '.eq-' + (i + 1);
-        el.dataset.fragment = key;
-        const a = document.createElement('a');
-        a.className = 'br-eq-number';
-        a.href = url(s.id, key);
-        a.textContent = '(' + (cell.dataset.modelAddition?number:el.dataset.equation||number) + ')';
-        a.setAttribute('aria-label', tr('公式 ', 'Equation ') + cell.dataset.cell + '.' + (i + 1));
-        el.append(a);
-      });
-    }
     attachPlots(s);
   }
   formatDisplayMath(article);
@@ -436,6 +487,12 @@ function formatDisplayMath(article){
     }
     if(host.querySelector(':scope>.fb-eq-scroll'))continue;
     const number=host.querySelector(':scope>.br-eq-number');host.classList.toggle('fb-numbered',!!number);
+    if(number){
+      const mirror=document.createElement('span');
+      mirror.className='fb-eq-spacer';mirror.setAttribute('aria-hidden','true');
+      for(const child of number.childNodes)mirror.append(child.cloneNode(true));
+      host.append(mirror);
+    }
     host.classList.add('fb-display');host.tabIndex=-1;
     const line=document.createElement('div');line.className='fb-eq-scroll';line.tabIndex=0;
     line.setAttribute('role','region');line.setAttribute('aria-label',tr('公式，可左右滚动','Equation; scroll horizontally'));
@@ -495,29 +552,59 @@ function findAnchor(s, key) {
 }
 
 function position(s, key, offset) {
+  s.unpin?.();
   const el = findAnchor(s, key);
   if (!el) return;
-  const align = () => {
-    if (active !== s || !el.isConnected || s.root.hidden) return;
-    if (offset == null) {
-      el.tabIndex = -1;
-      el.focus({preventScroll: true});
-      el.scrollIntoView({block: 'start', behavior: 'instant'});
-    } else {
-      window.scrollBy({top: el.getBoundingClientRect().top - offset, behavior: 'instant'});
-    }
+  const article=s.root.querySelector('.br-article'), hash=location.hash;
+  const controller=new AbortController();
+  let pending=0;
+  const ro=new ResizeObserver(schedule);
+  s.unpin=()=>{
+    controller.abort();ro.disconnect();cancelAnimationFrame(pending);s.unpin=null;
   };
-  align();
-  const y = window.scrollY, expectedHash = location.hash;
-  requestAnimationFrame(() => { if (location.hash === expectedHash && Math.abs(window.scrollY - y) < 2) align(); });
+  function schedule(){
+    if(!pending&&!controller.signal.aborted)pending=requestAnimationFrame(()=>{pending=0;align();});
+  }
+  function align(){
+    if (active!==s || !el.isConnected || s.root.hidden || location.hash!==hash || controller.signal.aborted)return;
+    const margin=parseFloat(getComputedStyle(el).scrollMarginTop)||8;
+    const distance=el.getBoundingClientRect().top-(offset??margin);
+    if(Math.abs(distance)>1)window.scrollBy({top:distance,behavior:'instant'});
+  }
+  if(offset==null){el.tabIndex=-1;el.focus({preventScroll:true});}
+  for(const event of ['wheel','pointerdown','touchstart','keydown']){
+    window.addEventListener(event,()=>s.unpin?.(),{capture:true,once:true,passive:true,signal:controller.signal});
+  }
+  if(article){
+    ro.observe(article);
+    for(const cell of article.querySelectorAll('[data-cell]')){
+      ro.observe(cell);
+      if(cell===el||cell.contains(el))break;
+    }
+    article.addEventListener('load',schedule,{capture:true,signal:controller.signal});
+  }
+  document.fonts?.ready.then(schedule);
+  align();schedule();
 }
 
 function bookmark(s) {
   const top = (s.root.querySelector('.fb-bar')?.getBoundingClientRect().bottom || 0) + 8;
-  const cells = [...s.root.querySelectorAll('[data-cell]')];
+  const current=s.anchor && [...s.root.querySelectorAll('[data-cell],[data-fragment],[data-sect]')].find(el=>[el.dataset.cell,el.dataset.fragment,el.dataset.sect].includes(s.anchor));
+  if(current){
+    const box=current.getBoundingClientRect();
+    if(Math.abs(box.top-top)<90)return {id:s.anchor,offset:box.top};
+  }
+  const cells = [...s.root.querySelectorAll('.fb-article [data-fragment],.fb-article [data-cell]')];
   const nearTop = cells.find(e => { const y = e.getBoundingClientRect().top; return y >= top - 6 && y <= top + 85; });
   const cell = nearTop || cells.find(e => e.getBoundingClientRect().bottom > top);
-  return cell ? {id: cell.dataset.cell, offset: cell.getBoundingClientRect().top} : null;
+  return cell ? {id: cell.dataset.fragment||cell.dataset.cell, offset: cell.getBoundingClientRect().top} : null;
+}
+
+function rememberPosition(s,key) {
+  if(!s.id || !key || !s.ctx.progress.positions || s.ctx.progress.last!==s.id)return;
+  if(s.ctx.progress.positions[s.id]===key)return;
+  s.ctx.progress.positions[s.id]=key;
+  s.ctx.save();
 }
 
 function switchPreference(s, key, value) {
@@ -528,7 +615,7 @@ function switchPreference(s, key, value) {
   events(s);
   if (s.id) {
     if (s.id === 'capstone' || s.data) showChapter(s);
-    document.title = navTitle(s, s.id) + ' · MLIP 方法实验室';
+    document.title = numberedTitle(s, s.id) + ' · MLIP 方法实验室';
   }
   if (old) position(s, old.id, old.offset);
   const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
@@ -658,7 +745,7 @@ async function copyCode(b) {
   }
 }
 
-const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[\s_\\{}^]/g, '').replace(/ℓ|ell/g, 'l');
+const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[\s_\\{}^()]/g, '').replace(/ℓ|ell/g, 'l').replace(/^(?:公式|eq\.|equation)/,'式').replace(/^figure/,'图').replace(/^codeexample/,'代码例');
 
 export function openOriginalSearch() {
   const s = active;
@@ -678,16 +765,23 @@ export function openOriginalSearch() {
       searchPromise ??= inflate('search').then(JSON.parse).then(rows => rows.map(r => ({...r, nt: normalize(r.title + ' ' + r.titleEn), nb: normalize(r.body)})));
       const rows = await searchPromise;
       if (change !== rev || active !== s || !dlg.open) return;
-      const matches = rows.map(r => {
+      const ranked = rows.map(r => {
         const cell=normalize(r.cell);
         const model=modelByChapter.get(r.id);
         const match=model && r.cell===model.id && (normalize(model.title)===q||cell.split('-').includes(q));
-        return [r,match?11:cell===q?10:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
+        const exact=r.reference && [r.reference,r.referenceEn].filter(Boolean).some(key=>normalize(key)===q);
+        return [r,exact?15:match?11:cell===q?10:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
       }).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
+      const destinations=new Set();
+      const matches=ranked.filter(([r])=>{
+        const key=r.id+'/'+r.cell;
+        if(destinations.has(key))return false;
+        destinations.add(key);return true;
+      });
       results.innerHTML = '<p>' + matches.length + tr(' 个单元匹配', ' matching cells') + (matches.length > 24 ? tr('，显示前 24 个', ', showing top 24') : '') + '</p>' +
         matches.slice(0, 24).map(([r]) => {
           const p = r.body.toLowerCase().indexOf(query.toLowerCase()), start = Math.max(0, p - 25);
-          return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(r.id) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.cell) + ' · ' + escape(r.body.slice(start, start + 100)) + '</span></a>';
+          return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(chapterNumber(r.id)||navTitle(s,r.id)) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.body.slice(start, start + 100)) + '</span></a>';
         }).join('') + '<a href="#/prep?view=lookup&amp;q=' + encodeURIComponent(query) + '">' + tr('在先修公式与术语中查找 →', 'Search the Foundation Glossary →') + '</a>';
     } catch (err) {
       results.textContent = err.message;
@@ -744,6 +838,9 @@ function events(s) {
 export function disposeFullBook(evict=true) {
   if(evict){chapterCache.clear();searchPromise=null;}
   if (!active) return;
+  active.unpin?.();
+  window.removeEventListener('scroll',active.onScroll);
+  clearTimeout(active.positionTimer);
   active.barObserver?.disconnect();
   clearPlots(active);
   const dlg = active.root.querySelector?.('.br-search');
@@ -772,6 +869,7 @@ export async function renderFullBook(root, params, ctx) {
 
   if (active?.id === id && root.dataset.readerId === 'original:' + id && root.querySelector('[data-full-book]')) {
     active.anchor = key;
+    if(key)rememberPosition(active,key);
     if (openGuide) {
       const det = root.querySelector('.fb-guide-card');
       if (det) det.open = true;
@@ -786,7 +884,15 @@ export async function renderFullBook(root, params, ctx) {
   const s = {root, id, ctx, anchor: key, openGuide, figures: []};
   active = s;
   if (/^\d/.test(id) || id === 'capstone' || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
-  document.title = (id ? navTitle(s, id) : tr('e3nn 双语课程', 'MolSSI e3nn Course')) + ' · MLIP 方法实验室';
+  if(key)rememberPosition(s,key);
+  s.onScroll=()=>{
+    clearTimeout(s.positionTimer);
+    s.positionTimer=setTimeout(()=>{
+      if(active===s && s.id && !s.root.hidden)rememberPosition(s,bookmark(s)?.id);
+    },220);
+  };
+  window.addEventListener('scroll',s.onScroll,{passive:true});
+  document.title = (id ? numberedTitle(s, id) : tr('e3nn 双语课程', 'MolSSI e3nn Course')) + ' · MLIP 方法实验室';
   shell(s);
   events(s);
   if (!id) {

@@ -1,0 +1,171 @@
+{
+  "question": {
+    "zh": "训练标签给出两种环境的局域能时，怎样从旋转不变功率谱得到一正一负的回归系数，再预测第三种环境？",
+    "en": "Given local-energy labels for two environments, how can invariant power spectra lead to coefficients of opposite signs and a prediction for a third environment?"
+  },
+  "prereq": {
+    "zh": "熟悉点积、球谐展开与二元线性方程。准备两条单位键及它们的夹角，中心 O 不计入环境密度。",
+    "en": "Use dot products, harmonic expansions and a two-variable linear system. The environment contains two unit bonds; omit the center O from the neighbor density."
+  },
+  "source": {
+    "label": "Bartók, Kondor & Csányi (2013)",
+    "url": "https://doi.org/10.1103/PhysRevB.87.184115",
+    "location": {
+      "zh": "“Smooth overlap of atomic positions” 部分的旋转平均与功率谱。本实验另显式求解两环境的核岭回归。",
+      "en": "The smooth-overlap section derives rotational averaging and the power spectrum. This experiment additionally solves a two-environment kernel ridge regression."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "zh": "固定可复算的投影约定",
+        "en": "Fix an explicit projection convention"
+      },
+      "body": {
+        "zh": "用两团相同的高斯邻居密度，截取一个径向壳层及 ℓ=0,1。将各阶共有的径向与球谐系数缩放成 1；标量系数为 2，一阶实系数为 u₁+u₂。绕任意轴转动时这三个一阶分量会混合，而它们的平方和不变。",
+        "en": "Use identical Gaussian neighbor densities, retaining one radial shell and ℓ=0,1. Rescale the common radial and harmonic factors within each degree to one. The scalar coefficient is 2 and the three real first-degree coefficients form u₁+u₂. A rigid rotation mixes the components while preserving their squared norm."
+      }
+    },
+    {
+      "title": {
+        "zh": "构造核矩阵并归一化",
+        "en": "Construct and normalize the kernel"
+      },
+      "body": {
+        "zh": "平方及收缩给出 p=(4,2+2cos θ)。参考 X₁=90°、X₂=60° 分别给 (4,2)、(4,3)。核 k=(p·p′)²/(|p|² |p′|²)。对角为 1，两非对角元素为 484/500=0.968。核只有在所有环境采用同一组径向和角向尺度时才可比较。",
+        "en": "Squaring and contracting gives p=(4,2+2cos θ). The references X₁=90° and X₂=60° give (4,2) and (4,3). Use k=(p·p′)²/(|p|² |p′|²). Both diagonal elements equal 1 and the off-diagonal is 484/500=0.968. Kernel comparisons assume the same radial and angular scaling for every environment."
+      }
+    },
+    {
+      "title": {
+        "zh": "由标签解出两个系数",
+        "en": "Solve the coefficients from labels"
+      },
+      "body": {
+        "zh": "给参考环境教学局域标签 y=(0.216,0.184) eV。求解 (K+λI)α=y，默认 λ=0.032。共同模式和差异模式的特征值分别为 2 和 0.064；标签的半和与半差为 0.200 和 0.016 eV，所以 α=(0.350,−0.150) eV。提高 λ 观察近似共线的差异模式如何被抑制。",
+        "en": "Assign local labels y=(0.216,0.184) eV and solve (K+λI)α=y with default λ=0.032. The common and difference modes have eigenvalues 2 and 0.064. The half-sum and half-difference of the labels are 0.200 and 0.016 eV, giving α=(0.350,−0.150) eV. Increase λ to see how regularization damps the near-collinear difference mode."
+      }
+    },
+    {
+      "title": {
+        "zh": "对新环境做贡献分解",
+        "en": "Decompose a new prediction"
+      },
+      "body": {
+        "zh": "依次算 q 到两个参考环境的核，显示 α₁k₁ 和 α₂k₂ 后求和。这里的训练标签直接属于局域环境；在 GAP 的能量与力训练中，构型能量对应各中心局域能的总和，力观测还作用于核的坐标导数。真实的局域能分解一般不能直接从电子结构输出读取。",
+        "en": "Compute the two query-to-reference kernels, inspect α₁k₁ and α₂k₂, then sum. The toy labels belong to individual environments. GAP fitted to structure energies instead observes sums over centers, and force labels act on coordinate derivatives of kernels. An electronic-structure calculation generally does not supply a unique local-energy decomposition."
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "q": {
+        "zh": "默认参数下查询 60°，为何预测不是训练标签 0.184 eV？",
+        "en": "Why does the 60° default prediction differ from its 0.184 eV training label?"
+      },
+      "a": {
+        "zh": "两个贡献是 0.3388、−0.1500 eV，和为 0.1888 eV。正则化方程满足 y−Kα=λα，第二个差为 −0.0048 eV。",
+        "en": "The contributions are 0.3388 and −0.1500 eV, totaling 0.1888 eV. The ridge equation gives y−Kα=λα, whose second component is −0.0048 eV."
+      }
+    },
+    {
+      "q": {
+        "zh": "仅取 ℓ=0 时会发生什么？",
+        "en": "What would retaining only ℓ=0 do?"
+      },
+      "a": {
+        "zh": "参考和查询都给同一归一化特征。K 的差异模态特征值为零，正规化后仍不能用共同特征解释两个不同的标签。",
+        "en": "All references and queries share a normalized feature. The difference mode of K has zero eigenvalue and a common feature cannot explain two different labels even with regularization."
+      }
+    }
+  ],
+  "controls": [
+    {
+      "key": "angle",
+      "label": {
+        "zh": "查询键角 / °",
+        "en": "Query angle / °"
+      },
+      "min": 40,
+      "max": 150,
+      "step": 1,
+      "value": 60
+    },
+    {
+      "key": "ridge",
+      "label": {
+        "zh": "正则系数 λ",
+        "en": "Ridge parameter λ"
+      },
+      "min": 0,
+      "max": 0.16,
+      "step": 0.002,
+      "value": 0.032
+    }
+  ],
+  "outputs": [
+    {
+      "key": "power",
+      "label": {
+        "zh": "查询的一阶功率谱",
+        "en": "First-degree query power"
+      }
+    },
+    {
+      "key": "cross",
+      "label": {
+        "zh": "参考核 K₁₂",
+        "en": "Reference kernel K₁₂"
+      }
+    },
+    {
+      "key": "alpha1",
+      "label": {
+        "zh": "α₁",
+        "en": "α₁"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "alpha2",
+      "label": {
+        "zh": "α₂",
+        "en": "α₂"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "first",
+      "label": {
+        "zh": "第一项贡献",
+        "en": "First contribution"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "second",
+      "label": {
+        "zh": "第二项贡献",
+        "en": "Second contribution"
+      },
+      "unit": "eV"
+    },
+    {
+      "key": "energy",
+      "label": {
+        "zh": "局域能预测",
+        "en": "Local prediction"
+      },
+      "unit": "eV"
+    }
+  ],
+  "checks": {
+    "power": 3,
+    "cross": 0.968,
+    "alpha1": 0.35,
+    "alpha2": -0.15,
+    "first": 0.3388,
+    "second": -0.15,
+    "energy": 0.1888
+  }
+}
