@@ -1,3 +1,4 @@
+import {renderReader} from '../reader/reader.mjs';
 import {lessons as early,labs as earlyLabs} from './early.mjs';
 import {lessons as middle,labs as middleLabs} from './middle.mjs';
 import {lessons as late,labs as lateLabs} from './late.mjs';
@@ -25,14 +26,14 @@ const notebookFiles=['01-geometry','02-force','03-training','04-harmonics','05-p
 const notebooks=['数组几何','坐标求力与差分','最小训练循环','球谐与换基','张量积与门控','等变消息层'];
 let embedded;
 function assets(){return embedded??=JSON.parse(document.getElementById('prep-assets').textContent);}
-function nav(){return '<nav class="fc-nav" aria-label="基础自学"><a href="#/prep">课程地图</a><a href="#/prep?view=lookup">公式与术语</a><a href="#/prep?view=diagnostic">基础诊断</a><a href="#/prep?view=resources">推导与练习册</a></nav>';}
+function nav(){return '<nav class="fc-nav" aria-label="基础自学"><a href="#/prep">精读讲义</a><a href="#/prep?view=handbook">先修手册</a><a href="#/prep?view=lookup">公式与术语</a><a href="#/prep?view=diagnostic">基础诊断</a><a href="#/prep?view=resources">推导与练习册</a></nav>';}
 function status(){return '<p class="fc-note">'+(persistent?'本机学习记录':'当前浏览器仅在本次打开期间保留记录')+' · 已完成 '+progress.done.length+' / 36 课 · 待复习 '+progress.wrong.length+' 课</p>';}
 function moduleCard(m){
  const sub=lessons.filter(l=>Number(l.id.split('.')[0])===m.id);
  return '<article class="fc-card"><h3>'+m.id+'　'+safe(m.title)+'</h3><p>'+(progress.diagnosed.includes(m.id+'.3')?'诊断已通过 · ':'')+safe(m.goal)+'</p><p class="fc-note">先修 '+(priorLessons(m.id+'.1').map(id=>ln(id,byId.get(id).title)).join('、')||'可从本模块起步')+'</p><ul>'+sub.map(l=>'<li>'+ln(l.id,l.id+'　'+l.title)+(progress.done.includes(l.id)?'　✓':'')+'</li>').join('')+'</ul><a class="fc-link" href="'+href('lab',m.id)+'">综合实验 · '+safe(labs.find(x=>x.module==m.id)?.title)+'</a></article>';
 }
 function home(){
- return '<header class="fc-hero"><h1>机器学习势基础自学</h1><p>从读懂一个原子坐标，学到亲手验证一层等变网络。</p><div class="fc-links">'+ln(progress.last??'1.1',progress.last?'继续上次学习 →':'开始完整自学 →')+'<a href="#/prep?view=lookup">我想读懂某个公式</a><a href="#/prep?view=diagnostic">先测我的基础</a></div>'+status()+'</header>'+
+ return '<header class="fc-hero"><h1>机器学习势先修手册</h1><p>从读懂一个原子坐标，学到亲手验证一层等变网络。</p><div class="fc-links">'+ln(progress.last??'1.1',progress.last?'继续上次学习 →':'开始完整自学 →')+'<a href="#/prep?view=lookup">我想读懂某个公式</a><a href="#/prep?view=diagnostic">先测我的基础</a></div>'+status()+'</header>'+
  '<h2>按先修关系学习</h2><p>从符号与单位起步。几何通向群表示和球谐，微积分通向能量与力，数组索引通向原子图。每课设计用时 20–30 分钟，包含纸笔推演和迁移题。</p>'+detail('按已有背景选择起点','<p>熟悉分子结构，想理解模型如何学习？先做 '+ln('5.2','数据划分')+'、'+ln('6.3','一次参数更新')+' 和 '+ln('7.3','自动微分')+'。</p><p>熟悉编程，想理解等变层？从 '+ln('2.3','换基')+' 到 '+ln('8.3','表示分块')+'，再用 '+ln('9.1','函数的投影')+' 进入球谐与张量积。</p>')+'<div class="fc-grid">'+modules.map(moduleCard).join('')+'</div>';
 }
 function sourceLinks(l){
@@ -54,7 +55,7 @@ function lessonPage(l){
  return '<header class="fc-title"><p>'+safe(m.title)+' / '+l.id+'</p><h1>'+safe(l.title)+'</h1><p>'+safe(l.goal)+'</p></header>'+
  '<div class="fc-split"><section><h2>先作预测</h2><p>'+safe(l.intro)+'</p><div data-activity></div></section><section class="fc-paper"><h2>从定义到计算</h2>'+list(l.derivation)+'<h3>纸笔验算</h3>'+list(l.worked)+'</section></div>'+
  '<h2>换个条件再试</h2>'+quiz(l.quiz)+detail('先修课、术语与对应资料','<p>'+prerequisites(l.id)+'</p><p>'+l.terms.map(t=>'<a href="'+href('view','lookup')+'&amp;q='+encodeURIComponent(t.split(' ')[0])+'">'+safe(t)+'</a>').join(' · ')+'</p><p>读懂讲稿 '+(pages.length?pages.map(p=>'<a href="#/prep?view=lookup&amp;q='+p+'">'+p+'</a>').join('、'):'本课提供通用基础，可按主题反查')+'</p>'+(citations?'<ul>'+citations+'</ul>':''))+
- '<div class="fc-links">'+(i>0?ln(lessons[i-1].id,'← 上一课'):'')+'<a href="'+href('lab',m.id)+'">本模块综合实验</a>'+(i<35?ln(lessons[i+1].id,'下一课 →'):'<a href="#/prep">返回课程地图</a>')+'</div>';
+ '<div class="fc-links">'+(i>0?ln(lessons[i-1].id,'← 上一课'):'')+'<a href="'+href('lab',m.id)+'">本模块综合实验</a>'+(i<35?ln(lessons[i+1].id,'下一课 →'):'<a href="#/prep">返回精读讲义</a><a href="#/prep?view=handbook">先修手册</a>')+'</div>';
 }
 function activity(container,a) {
  const values=Object.fromEntries(a.controls.map(c=>[c.key,c.value]));
@@ -102,6 +103,8 @@ function download(name,bytes,type){
  const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function renderFoundations(root,params){
+ if(!params.has('lesson')&&!params.has('lab')&&!params.has('view')){renderReader(root,params);return;}
+ root.onclick=null;delete root.dataset.readerId;
  root.innerHTML=nav()+'<div class="fc-body"></div>';
  const body=root.querySelector('.fc-body'),id=params.get('lesson'),lab=labs.find(l=>String(l.module)===params.get('lab')),l=byId.get(id),view=params.get('view');
  if(l){progress.last=l.id;save();body.innerHTML=lessonPage(l);activity(body.querySelector('[data-activity]'),l.activity);wireQuiz(body,l);}

@@ -8,7 +8,7 @@ assert(!/margin-right\s*:\s*286px/.test(css),'removed navigation spacer must not
 for(const media of ['min-width:1200px','min-width:900px','max-width:899px'])assert(css.includes(media));
 assert(/<details id="more-nav"/.test(html)&&/<summary>更多<\/summary>/.test(html));
 assert(/id="share-url"[^>]*readonly/.test(html));
-assert(html.includes('METHODS LAB · v5.3')&&html.includes('INTERACTIVE METHODS / v5.3'));
+assert(html.includes('METHODS LAB · v5.4')&&html.includes('INTERACTIVE METHODS / v5.4'));
 const scene=read('scene.js');assert(scene.includes('二维投影：拖动旋转视角'));assert(scene.includes("setEdit(false);const observer=new ResizeObserver"));
 // Bundle from source without rewriting tracked artifacts. Catches missing imports,
 // duplicate lexical declarations and accidental browser imports of Node modules.

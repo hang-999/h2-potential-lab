@@ -2,11 +2,125 @@
 from pathlib import Path
 from textwrap import dedent
 import json
+import sys
 
 OUT = Path(__file__).parent / "notebooks"
 OUT.mkdir(exist_ok=True)
 
+def graduation_cells():
+    """Worked e3nn model shared with the reader's 06a and graduation experiments."""
+    return [
+        ("markdown", """## 毕业实验 · 独立实现一个能验算的点卷积势
+        单元格中的 R 以 Å 计，输出 E 以 eV 计。教学构型含一个中心和两个等价邻居。沿用 06a 的边约定，i 接收、j 发送，方向 dᵢⱼ 从 i 指向 j。第一步先手写邻接表，在 1.65 Å 截断下数出有向边及图平均度。随后用 e3nn 0.6.0 和 PyTorch 复核三个阶段。
+
+        原书锚点：02b / 58191ec3（单位方向与实心谐多项式），03a / 5b1169e6（正交换基），06a / 3c56f9c9、d8b0c8ab（路径权重与向接收端求和）。书中的 Bessel 基与径向网络在本题中简化为三条显式径向函数。"""),
+        ("code", """import math
+        import e3nn
+        assert e3nn.__version__ == '0.6.0'
+        torch.set_default_dtype(torch.float64)
+        positions = torch.tensor([[0., 0., 0.], [1.25, 0., 0.], [-.24, .98, .3]])
+        h_atom = torch.tensor([1., .8, .8])
+        cutoff = 1.65
+        irreps = '0e + 1o + 2e'
+        tp = o3.FullyConnectedTensorProduct(
+            '0e', irreps, irreps, internal_weights=False, shared_weights=False
+        ).double()
+        assert tp.weight_numel == 3
+        # 练习：用一条边预测三个输出块的宽度、奇偶性和截断因子。
+        print('输入 0e × 方向块 → 输出', tp.irreps_out, '；每条边的权重数', tp.weight_numel)"""),
+        ("markdown", """### 第一关 · 追踪一条边
+        权重 wℓ(d) = cℓ exp(−d/Å)，c = (0.75, 1, −0.5)。包络 u(d) = [1 + cos(πd/r꜀)]/2，在邻域外为零。每条消息的形状为 1 + 3 + 5。对 1 → 0 这条边，先单独算出一阶消息的 x 分量，再与打印值比对。"""),
+        ("code", """def point_convolution(pos, features, rc, reference_degree=None):
+            i, j = torch.where(~torch.eye(len(pos), dtype=torch.bool, device=pos.device))
+            potential_edges = pos[j] - pos[i]
+            keep = potential_edges.norm(dim=-1) < rc
+            i, j = i[keep], j[keep]
+            delta = pos[j] - pos[i]
+            distance = delta.norm(dim=1)
+            if torch.any(distance < 1e-12):
+                raise ValueError('重合原子没有唯一边方向')
+            harmonics = o3.spherical_harmonics([0, 1, 2], delta, normalize=True,
+                                               normalization='component')
+            radial_weights = torch.exp(-distance[:, None]) * pos.new_tensor([.75, 1., -.5])
+            envelope = (1 + torch.cos(torch.pi * distance / rc)) / 2
+            product = tp(features[j, None], harmonics, radial_weights)
+            messages = product * envelope[:, None]
+            summed = pos.new_zeros((len(pos), 9)).index_add(0, i, messages)
+            degree = len(i) / len(pos) if reference_degree is None else reference_degree
+            return summed / math.sqrt(degree or 1), (i, j, distance, harmonics, radial_weights, messages)
+
+        aggregate, (i, j, distance, harmonics, weights, messages) = point_convolution(positions, h_atom, cutoff)
+        edge = torch.where((i == 0) & (j == 1))[0].item()
+        expected_x = .8 * math.sqrt(3) * math.exp(-1.25) * (1 + math.cos(math.pi*1.25/cutoff)) / 2
+        print('发送→接收', list(zip(j.tolist(), i.tolist())), '；特征数组形状', tuple(aggregate.shape))
+        print('方向分块', harmonics[edge], '；径向权重', weights[edge], '；消息', messages[edge])
+        assert abs(messages[edge, 1] - expected_x) < 2e-12
+        assert torch.allclose(aggregate[0], messages[i == 0].sum(0) / math.sqrt(len(i) / len(positions)))
+        """),
+        ("markdown", """### 第二关 · 从偶标量求三原子的力
+        固定训练参考图平均度为 2，以相同尺度处理所有新构型。取聚合的 1o 向量 vᵢ，收缩得到教学能量 E = (1 eV) Σᵢ vᵢ · vᵢ。对全部坐标求导，输出的力有 3 × 3 个分量。用能量差分别检验每个分量，比较两种步长的误差。
+        """),
+        ("code", """def potential(pos, features):
+            aggregate, _ = point_convolution(pos, features, cutoff, reference_degree=2.)
+            vectors = aggregate[:, 1:4]
+            return vectors.square().sum(), vectors
+
+        def energy_force(pos, features):
+            x = pos.detach().clone().requires_grad_(True)
+            energy, vectors = potential(x, features)
+            force = -torch.autograd.grad(energy, x)[0]
+            return energy.detach(), force.detach(), vectors.detach()
+
+        def central_difference(pos, step):
+            result = torch.zeros_like(pos)
+            for atom in range(len(pos)):
+                for axis in range(3):
+                    shift = torch.zeros_like(pos)
+                    shift[atom, axis] = step
+                    e_plus = potential(pos + shift, h_atom)[0]
+                    e_minus = potential(pos - shift, h_atom)[0]
+                    result[atom, axis] = -(e_plus - e_minus) / (2*step)
+            return result
+
+        e0, f0, v0 = energy_force(positions, h_atom)
+        print('E / eV', e0.item(), '；F / (eV/Å)', f0)
+        for step in (1e-3, 1e-5):
+            error = (central_difference(positions, step) - f0).abs().max().item()
+            print('h / Å', step, '；九分量最大误差 / (eV/Å)', error)
+        assert error < 2e-8
+        assert f0.sum(0).abs().max() < 2e-12"""),
+        ("markdown", """### 第三关 · 独立检验四种变换
+        逐项预测变换后的 E、vᵢ、Fᵢ。PyTorch 中的行坐标需右乘 Rᵀ；同元素置换同时更换索引。半径图在每次变换后重新构造。"""),
+        ("code", """eye = torch.eye(3)
+        order = torch.arange(3)
+        axis = torch.tensor([1., 2., 3.])
+        rot = o3.axis_angle_to_matrix(axis/axis.norm(), torch.tensor(.73))
+        transformations = [
+            ('平移', eye, positions.new_tensor([2., -1., .3]), order),
+            ('旋转', rot, torch.zeros(3), order),
+            ('反演', -eye, torch.zeros(3), order),
+            ('同元素置换', eye, torch.zeros(3), torch.tensor([0, 2, 1])),
+        ]
+        for name, matrix, shift, order in transformations:
+            e, force, vec = energy_force(positions[order] @ matrix.T + shift, h_atom[order])
+            residuals = [(e-e0).abs().item(),
+                         (vec - v0[order] @ matrix.T).abs().max().item(),
+                         (force - f0[order] @ matrix.T).abs().max().item()]
+            print(name, '能量、向量、力的最大分量误差', residuals)
+            assert max(residuals) < 2e-12"""),
+        ("markdown", """### 反例与迁移
+        把所有边方向同时反过来，此处向量整体变号，平方读出能量仍相同。根据输出能量相等，能否断言边方向实现正确？请重跑第一关的单边分量检查。再在向量求模前逐分量使用 ReLU，找出使能量旋转检验失败的构型。"""),
+        ("code", """# 刻意破坏等变性的读出，作为诊断的阳性对照。
+        bad_original = torch.relu(v0).square().sum()
+        bad_rotated = torch.relu(v0 @ rot.T).square().sum()
+        gap = (bad_original - bad_rotated).abs().item()
+        print('逐分量 ReLU 后，同构型转动导致的能量差', gap)
+        assert gap > 1e-5"""),
+    ]
+
 def lesson(slug, title, prerequisite, steps, starter, solution, check, extension):
+    if len(sys.argv) > 1 and slug != sys.argv[1]:
+        return
     def cell(kind, text, ix):
         item = dict(cell_type=kind, metadata={}, id=f"course-{ix:02d}",
                     source=dedent(text).strip().splitlines(keepends=True))
@@ -20,6 +134,14 @@ def lesson(slug, title, prerequisite, steps, starter, solution, check, extension
         cell("markdown", "## 参考解与解释\n把你写的表达式与下方实现逐项比较。", 5),
         cell("code", solution, 6), cell("markdown", "## 用独立条件核验", 7),
         cell("code", check, 8), cell("markdown", extension, 9)]
+    if slug == "06-message":
+        for ix, (kind, text) in enumerate(graduation_cells(), start=len(cells)+1):
+            # The first line starts immediately after the quotes. Strip the common
+            # indent from subsequent lines while preserving Python block offsets.
+            first, _, tail = text.partition("\n")
+            rest = "\n".join(line[8:] if line.startswith("        ") else line
+                             for line in tail.splitlines())
+            cells.append(cell(kind, first+"\n"+rest, ix))
     data = dict(nbformat=4, nbformat_minor=5, metadata=dict(
         kernelspec=dict(name="python3", display_name="Python (e3nn course)", language="python"),
         language_info=dict(name="python")), cells=cells)

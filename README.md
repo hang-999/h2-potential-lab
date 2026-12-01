@@ -1,8 +1,8 @@
-# MLIP 方法交互实验室 v5.3 · 基础自学
+# MLIP 方法交互实验室 v5.4 · e3nn 中文精读讲义
 
 [在线演示](https://hang-999.github.io/h2-potential-lab/) · [源码](https://github.com/hang-999/h2-potential-lab) · [保留的 v4](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)
 
-**[进入基础自学](https://hang-999.github.io/h2-potential-lab/#/prep)**。36 节课按先修关系组织，配套 12 个综合实验、6 篇推导和 6 本可下载的编程练习。可按公式、术语及讲稿页码查课，再进入 H₂ 或方法实验。见[学生与教师使用说明](FOUNDATIONS.md)及[50 页讲稿索引](TEACHER-FOUNDATIONS.md)。
+**[进入中文精读讲义](https://hang-999.github.io/h2-potential-lab/#/prep)**。前 11 章推导和实现等变层，后 11 章精读模型和训练案例。可搜索源单元、代码与公式，并从毕业实验下载完整的等变层练习。[讲义使用与复现](READER.md) · [36 节先修手册](https://hang-999.github.io/h2-potential-lab/#/prep?view=handbook) · [讲稿页码索引](TEACHER-FOUNDATIONS.md)。
 
 面向研究生方法课的交互网站：从手工描述符到等变图神经网络。每章可切换“原理观察”和“真实训练实验”，同时查看原子构型、公式、预测与一次参数更新。原 H₂ 训练实验室独立保留。
 

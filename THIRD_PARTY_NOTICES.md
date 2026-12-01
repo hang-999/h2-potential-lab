@@ -23,3 +23,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## MolSSI e3nn Course
+
+The offline reader contains adapted course text, selected code and saved numerical outputs from Mohammad Mostafanejad’s Equivariant Graph Neural Networks with e3nn, The Molecular Sciences Software Institute (2026), MIT. Copyright and permission notice: prep/LICENSE-MolSSI.txt, also embedded in the standalone reader. The MathML is generated at authoring time.
