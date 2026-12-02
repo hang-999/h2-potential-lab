@@ -109,7 +109,10 @@ body.prep-route #main{min-width:0;padding:0}
 .br-article .re-example dl{grid-template-columns:minmax(4em,min(32%,10em)) minmax(0,1fr)}
 .br-article .re-example label,.br-article .re-controls>*,.br-article .re-example figcaption{min-width:0;overflow-wrap:anywhere}
 
-.book-inline-math{display:inline-block;max-width:100%;box-sizing:border-box;vertical-align:middle;overflow-x:auto;overflow-y:hidden;padding:0 .16em;scrollbar-width:thin}.book-inline-math math{white-space:nowrap}.book-equation{min-width:0}.br-section blockquote{margin:7px 0;padding-left:10px;border-left:2px solid var(--line)}
+.book-inline-math{display:inline-block;max-inline-size:100%;box-sizing:border-box;vertical-align:baseline;line-height:inherit;padding-inline:.03em;white-space:nowrap}
+.book-inline-math>math{font-family:"Cambria Math","STIX Two Math",math;font-size:1em;color:inherit;white-space:nowrap}
+.book-inline-math.book-inline-scroll{vertical-align:middle;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.book-equation{min-width:0}.br-section blockquote{margin:7px 0;padding-left:10px;border-left:2px solid var(--line)}
 .fb-article h1{font:680 clamp(24px,2.4vw,34px)/1.24 var(--sans);letter-spacing:-.025em;margin:4px 0 12px}
 .fb-bar{position:sticky;top:54px;z-index:3;background:var(--panel);display:flex;flex-wrap:wrap;min-height:36px;padding:4px 0;gap:4px 9px}
 .fb-controls,.fb-switch{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}

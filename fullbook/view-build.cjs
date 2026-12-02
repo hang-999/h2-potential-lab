@@ -5,6 +5,7 @@ const {isDeepStrictEqual} = require('node:util');
 const {gzipSync} = require('fflate');
 const supplementPaths = require('./supplement-paths.json');
 const models = require('./model-catalog.json');
+const {typesetProse}=require('./inline-typeset.cjs');
 const {readingHtml,references} = require('./course-references.cjs');
 const {referenceIndex,numberedProse} = require('./numbered-prose.cjs');
 const {attachStudio,studioScripts} = require('./studio-build.cjs');
@@ -68,7 +69,8 @@ function createAssets(root) {
   const index=referenceIndex(items);
   for(const {meta:chapter,doc} of items){
     for(const c of doc.cells.filter(c=>c.html))for(const lang of ['zh','en']){
-      const html=numberedProse(doc.id,c.id,lang,readingHtml(doc.id,c,lang),index);
+      const numberedHtml=numberedProse(doc.id,c.id,lang,readingHtml(doc.id,c,lang),index);
+      const html=typesetProse(numberedHtml,{chapter:doc.id,cell:c.id,lang});
       if(html!==c.html[lang]) (c.presentation??={})[lang]=html;
     }
     const {outline,objects}=chapter;

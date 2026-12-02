@@ -29,7 +29,7 @@ function normalizedHeading(doc,cell,lang,html){
   return html.replace(/<(h[1-4])([^>]*)>([\s\S]*?)<\/\1>/gi,(_,tag,attrs,inner)=>{
     let title=baseTitle(inner);
     if(doc==='curriculum' && curriculumParts[cell])title=getPart(curriculumParts[cell])[lang];
-    if(doc==='curriculum' && cell==='curriculum-6')title=lang==='en'?'Planned upstream · Molecular dynamics with ASE':'上游规划 · 使用 ASE 做分子动力学';
+    if(doc==='curriculum' && cell==='curriculum-6')title=lang==='en'?'Molecular dynamics with ASE · Not in this edition':'本版未收录 · 使用 ASE 做分子动力学';
     if(/^(schnet|dimenet|cgcnn|m3gnet)-derive-\d+$/.test(cell))title=title.replace(/^\s*\d+(?:[.．、)]\s*|\s+)/,'');
     return '<'+tag+attrs+'>'+title+'</'+tag+'>';
   });

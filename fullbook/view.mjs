@@ -5,6 +5,7 @@ import legacyEquations from '../reader/legacy-anchors.json';
 import {renderPaperFigure} from './figure-cards.mjs';
 import {mountModelStudio} from './studio-ui.mjs';
 import {sourcePanel,formatProseCode} from './code-panel.mjs';
+import {watchInlineMath} from './inline-layout.mjs';
 import course from './course-map.cjs';
 import references from './course-references.cjs';
 import {canonicalBookParams, modelById, modelByChapter, retiredBooks} from './model-navigation.mjs';
@@ -35,7 +36,7 @@ const shortTitle = {
   'how-to-use': {zh:'如何使用本书', en:'How to Use This Book'},
   curriculum: {zh:'课程总览', en:'Curriculum at a Glance'},
   'further-reading': {zh:'延伸阅读', en:'Further Reading'},
-  bibliography: {zh:'参考文献', en:'Bibliography'},
+  bibliography: {zh:'文献与说明', en:'References and credits'},
   'style-guide': {zh:'写作规范', en:'Style Guide'}
 };
 
@@ -124,13 +125,13 @@ function loadPlotly() {
 
 function sourceName(id, cell) {
   if(cell.studioCell)return tr('本站 Python 默认输入复算','Course Python output at default inputs');
-  if (id === '12a') return tr('上游保存的 CUDA 输出', 'Upstream stored CUDA output');
+  if (id === '12a') return tr('保存的 CUDA 输出', 'Saved CUDA output');
   if (origin === 'local') {
     return cell.local === undefined
-      ? tr('本地 CPU 复算结果 · 与上游一致', 'Local CPU output · identical to upstream')
+      ? tr('本地 CPU 复算结果 · 与保存值一致', 'Local CPU output · matches the saved run')
       : tr('本地 CPU 复算结果', 'Local CPU re-executed output');
   }
-  return tr('上游保存结果', 'Upstream stored output');
+  return tr('保存的运行结果', 'Saved output');
 }
 function pngSize(encoded) {
   const head = bytes(encoded.slice(0, 32)), v = new DataView(head.buffer);
@@ -176,7 +177,7 @@ function guideFocusCard(s) {
   if (!g) return '';
   const hasWidget = ['02b', '03a', '06a'].includes(s.id);
   const openAttr = s.openGuide ? ' open' : '';
-  const priorLinks = g.prior.map(p => '<a href="#/prep?lesson=' + escape(p) + '">先修 ' + escape(p) + '</a>').join(' · ');
+  const priorLinks = '<a href="#/prep?view=handbook">课件导学</a>';
   const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">进入对应方法实验室 →</a>' : '';
   return '<details class="fb-guide-card" data-sect="focus"' + openAttr + '>' +
       '<summary><span>' + tr('本章导读与算例 · ', 'Study notes in Chinese · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
@@ -248,7 +249,7 @@ function toc(s) {
 }
 
 function menu(s) {
-  return '<div class="br-tools"><a class="br-book-home" href="#/prep">' + tr('e3nn 双语课程', 'MolSSI e3nn Course') + '</a><button type="button" data-full-search>' + tr('全文搜索', 'Search') + ' <kbd>Ctrl K</kbd></button></div>' +
+  return '<div class="br-tools"><a class="br-book-home" href="#/prep">' + 'MLIP双语交互课程' + '</a><button type="button" data-full-search>' + tr('全文搜索', 'Search') + ' <kbd>Ctrl K</kbd></button></div>' +
     parts.map(([part, chapters]) => {
       const heading='<h2>'+escape(part[lang])+'</h2>';
       const items=chapters.map(id => {
@@ -263,26 +264,31 @@ function menu(s) {
       return '<section>'+heading+items+'</section>';
     }).join('') +
     '<section class="br-more">' +
-      '<a href="#/prep?view=handbook">' + tr('先修手册 · 36 课', 'Foundations · 36 Lessons') + '</a>' +
-      '<a href="#/prep?view=diagnostic">' + tr('课前基础诊断', 'Prerequisite Diagnostic') + '</a>' +
-      '<a href="#/prep?view=lookup">' + tr('公式与术语检索', 'Formula and Term Index') + '</a>' +
-      '<a href="#/prep?view=resources">' + tr('练习与资源', 'Exercises & Resources') + '</a>' +
+      '<a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a>' +
+      '<a href="#/prep?chapter=bibliography">' + tr('文献与说明', 'References and credits') + '</a>' +
     '</section>';
 }
 
-function resources() {
-  const items = getCatalog().downloads.map(d => {
-    const label = typeof d.label === 'object' ? d.label[lang] : d.label;
-    const sizeMB = d.bytes ? ' (' + (d.bytes / 1048576).toFixed(1) + ' MB)' : '';
-    return '<li><a class="fb-download-link" download href="' + escape(d.path) + '">↓ ' + escape(label + sizeMB) + '</a></li>';
-  }).join('');
-  return '<section class="fb-resources"><h2>' + tr('课程归档包与教学资料', 'Course Archives & Teaching Materials') + '</h2><ul>' +
-    items +
-    '<li><a href="COURSE-REVIEW.html">' + tr('24 节新增课程逐课诊断（中文）','Teaching review of 24 course additions (Chinese)') + '</a></li>' +
-    '<li><a href="fullbook/COVERAGE.md">' + tr('逐课来源与覆盖核对','Per-chapter coverage and provenance') + '</a></li>' +
-    (location.protocol === 'https:' ? '<li><a download href="downloads/mlip-course-offline.zip">' + tr('整站离线包','Complete offline website') + '</a> · <a download href="downloads/mlip-course-source.zip">' + tr('可编辑源码包','Editable website source') + '</a></li>' : '') +
-    '<li><a href="#/prep?view=resources">' + tr('下载 6 本先修编程练习 Notebook（01–06）', 'Download 6 Foundation Exercise Notebooks (01–06)') + '</a></li>' +
-    '</ul><details><summary>' + tr('课程原作者、固定提交版本与开源许可', 'Course Authorship, Pinned Commit & Licenses') + '</summary><p>Mohammad Mostafanejad · The Molecular Sciences Software Institute (MolSSI)。' + tr('上游固定提交 ', 'Pinned upstream commit ') + '<a href="https://github.com/molssi-ai/e3nn-course/tree/' + escape(getCatalog().commit) + '" target="_blank" rel="noopener">' + escape(getCatalog().commit.slice(0, 8)) + '</a>（MIT License）。</p><pre>' + escape(getCatalog().plotlyLicense) + '</pre></details></section>';
+function downloadRows(items){
+  return items.map(d=>'<li><a class="fb-download-link" download href="'+escape(d.path)+'">'+escape(d.label[lang])+'</a></li>').join('');
+}
+function creditsPanel(){
+  const cat=getCatalog(), archived=cat.downloads.filter(d=>d.path.includes('/molssi-'));
+  return '<section class="fb-resources" aria-label="'+tr('版本与许可','Versions and licenses')+'"><h2>'+tr('课程版本与署名','Edition and attribution')+'</h2><p>'+
+    tr('本课程改编的等变网络教学单元出自 Mohammad Mostafanejad 的 Equivariant Graph Neural Networks with e3nn: A Hands-On Course（MolSSI，2026）。',
+       'The adapted equivariant-network lessons are based on Equivariant Graph Neural Networks with e3nn: A Hands-On Course, by Mohammad Mostafanejad (MolSSI, 2026).')+
+    ' DOI 10.34974/BDKQ-0J86 · <code>'+escape(cat.commit.slice(0,8))+'</code>.</p><p>Copyright © 2026 MolSSI AI · MIT. <a href="prep/LICENSE-MolSSI.txt">'+
+    tr('完整版权与许可文本','Full copyright and license')+'</a> · <a href="THIRD_PARTY_NOTICES.md">'+tr('第三方软件与图形许可','Third-party notices')+'</a></p><p>'+
+    tr('归档保留原作者署名、单元编号与保存输出。GPU 章节引用归档中的 CUDA 运行结果。中文包同时提供本地 CPU 复算记录。',
+       'The archives retain author credits, source cell IDs and saved outputs. The GPU chapter uses stored CUDA results. The Chinese archive also includes locally recomputed CPU outputs.')+
+    '</p><ul>'+downloadRows(archived)+'<li><a href="fullbook/COVERAGE.md">'+tr('章节、图形与输出来源','Chapter and output provenance')+'</a></li></ul></section>';
+}
+function resources(){
+  const notebooks=getCatalog().downloads.filter(d=>d.path.endsWith('/model-notebooks.zip'));
+  return '<section class="fb-resources"><h2>'+tr('练习与下载','Exercises and downloads')+'</h2><ul>'+
+    downloadRows(notebooks)+'<li><a href="COURSE-REVIEW.html">'+tr('24 节教材逐课诊断（中文）','Teaching review of 24 lessons (Chinese)')+'</a></li>'+
+    (location.protocol==='https:'?'<li><a download href="downloads/mlip-course-offline.zip">'+tr('整站离线包','Offline course')+'</a> · <a download href="downloads/mlip-course-source.zip">'+tr('完整源码','Full source')+'</a></li>':'')+
+    '<li><a href="#/prep?chapter=bibliography">'+tr('文献与说明','References and credits')+'</a></li></ul></section>';
 }
 
 function home(s) {
@@ -290,13 +296,10 @@ function home(s) {
   const resumedPart=retiredBooks.indexOf(resume);
   const resumedSection=resumedPart===0?'III':'IV';
   const resumeHref=resumedPart<0 ? url(resume,s.ctx.progress.positions?.[resume]) : '#/prep?section=course-'+resumedSection;
-  return '<header class="br-title"><p>MolSSI　/　e3nn 双语精校教材</p><h1>' + tr('等变图神经网络与机器学习原子间势', 'Equivariant Graph Neural Networks & ML Interatomic Potentials') + '</h1><p class="br-intro">' +
-    tr('序篇五讲从监督学习和原子图起步。I、II 篇建立等变算子，III、IV 篇逐个推演 19 个原子模型，V 篇通过 cuEquivariance 讨论高性能算子。正文保留 MolSSI 的 22 课与 7 篇随书资料。',
-       'Five introductory lessons lead from supervised learning to atomic graphs. Parts I and II develop equivariant operators, III and IV work through 19 atomistic models, and V studies high-performance operators with cuEquivariance. All 22 MolSSI lessons and seven companion pages are included.') +
-    '</p></header>' +
+  return '<header class="br-title"><h1>MLIP双语交互课程</h1><p class="br-intro">'+tr('从监督学习和原子图出发，用可执行算例理解 19 个原子模型，并在本地实验室里检验预测与训练过程。','Start with supervised learning and atomic graphs. Work through 19 atomistic models and test predictions and training in the interactive labs.')+'</p></header>' +
     '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
     (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang]) + '</a>' : '<a href="' + url('ml-1') + '">' + tr('从 0.1 开始学习', 'Start at 0.1') + '</a>') +
-    '<a href="#/prep?view=handbook">' + tr('36 课数理先修手册', '36-Lesson Foundations') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
+    '<a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
     '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
       (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
       '<table><tbody>' + list.map(id => {
@@ -304,20 +307,20 @@ function home(s) {
       const model=modelByChapter.get(id);
       return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>' +
-    '<p class="fb-note-muted">' + tr('课程总览中的 10c、11、12b 为上游规划。H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', '10c, 11 and 12b are planned upstream. The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
+    '<p class="fb-note-muted">' + tr('H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', 'The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
     resources();
 }
 
 function tools(s) {
   const b = (attr, on, text) => '<button type="button" ' + attr + ' aria-pressed="' + on + '">' + text + '</button>';
   return '<div class="fb-controls"><span class="fb-switch" role="group" aria-label="' + tr('正文语言', 'Language') + '">' + b('data-lang="zh"', lang === 'zh', '中文') + b('data-lang="en"', lang === 'en', 'English') + '</span>' +
-    (meta(s.id)?.kind === 'lesson' ? '<label>' + tr('输出 ', 'Output ') + '<select aria-label="' + tr('运行结果来源', 'Output source') + '" data-full-origin><option value="upstream"' + (origin === 'upstream' || s.id === '12a' ? ' selected' : '') + '>' + tr('上游保存结果', 'Upstream stored') + '</option><option value="local"' + (origin === 'local' && s.id !== '12a' ? ' selected' : '') + (s.id === '12a' ? ' disabled' : '') + '>' + tr('本地复算结果', 'Local CPU re-run') + '</option></select></label>' : '') + '</div>';
+    (meta(s.id)?.kind === 'lesson' ? '<label>' + tr('输出 ', 'Output ') + '<select aria-label="' + tr('运行结果来源', 'Output source') + '" data-full-origin><option value="upstream"' + (origin === 'upstream' || s.id === '12a' ? ' selected' : '') + '>' + tr('保存的运行结果', 'Saved run') + '</option><option value="local"' + (origin === 'local' && s.id !== '12a' ? ' selected' : '') + (s.id === '12a' ? ' disabled' : '') + '>' + tr('本地复算结果', 'Local CPU re-run') + '</option></select></label>' : '') + '</div>';
 }
 
 function supplement(s) {
   const g = s.ctx.guides[s.id];
   if (!g) return '';
-  const links = g.prior.map(p => '<a href="#/prep?lesson=' + p + '">' + tr('先修 ', 'Prep ') + p + '</a>');
+  const links = ['<a href="#/prep?view=handbook">'+tr('课件导学','Course guide')+'</a>'];
   if (labByLesson[s.id]) links.push('<a href="#/' + labByLesson[s.id] + '">' + tr('对应的 MLIP 方法实验 →', 'Open Matching MLIP Lab →') + '</a>');
   const model=modelById.get(modelSections[s.id]);
   if(model)links.push('<a href="'+url(model.chapter,model.id)+'">'+escape(model.title)+' · '+tr('模型推导与算例 →','Derivation and worked example →')+'</a>');
@@ -401,10 +404,11 @@ function showChapter(s) {
   clearPlots(s);
   const article = s.root.querySelector('.br-article');
   const part=course.getPart(course.getChapter(s.id).part);
-  article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a> · ' + (meta(s.id)?.kind==='supplement'?tr('本站补充教材','Lab supplement'):'MolSSI e3nn'+(/^\d/.test(s.id)?' · '+tr('原课 ','Source lesson ')+escape(s.id):'')) + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
+  article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a></div>' +
     (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
     s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
   headReferences(s,article);
+  if(s.id==='bibliography')article.querySelector('h1')?.insertAdjacentHTML('afterend',creditsPanel());
   article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
   for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
   objectReferences(s,article);
@@ -412,6 +416,8 @@ function showChapter(s) {
   mountWidgets(s);
   attachPlots(s);
   formatDisplayMath(article);
+  s.stopInlineLayout?.();
+  s.stopInlineLayout=watchInlineMath(article,lang);
   for(const p of article.querySelectorAll('.fb-cell .br-prose>p')){
     const first=p.firstElementChild?.matches('strong')?p.firstElementChild.firstChild:p.firstChild;
     if(first?.nodeType!==Node.TEXT_NODE)continue;
@@ -470,10 +476,10 @@ function formatDisplayMath(article){
 function shell(s) {
   const outline = s.id ? toc(s) : '';
   s.root.innerHTML = '<div class="br-layout' + (s.ctx.progress.collapsed ? ' br-collapsed' : '') + '" data-full-book><aside class="br-left" aria-label="' + tr('全书目录', 'Course table of contents') + '">' + menu(s) + '</aside>' +
-    '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('先修手册', 'Foundations') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
+    '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
     (s.id ? '<details class="br-localtoc"><summary>' + tr('本页小节', 'On this page') + '</summary><nav>' + outline + '</nav></details>' : '') +
     '<article class="br-article fb-article">' + (s.id ? ('<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
-    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('36 课先修手册', '36-Lesson Foundations') + '</a><a href="#/prep?view=resources">' + tr('练习与资源', 'Exercises & Resources') + '</a>') + '</aside></div>' +
+    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a><a href="#/prep?chapter=bibliography">' + tr('文献与说明', 'References and credits') + '</a>') + '</aside></div>' +
     '<dialog class="br-search"><div><label>' + tr('搜索中英文全文、公式、代码或单元 ID', 'Search bilingual text, equations, code, or cell ID') + '<input type="search" placeholder="' + tr('例如 chirality、0812677b、index_add、球谐', 'e.g. chirality, 0812677b, index_add') + '"/></label><button type="button" data-close-search>' + tr('关闭', 'Close') + '</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
   s.root.dataset.readerId = 'original:' + s.id;
   const bar=s.root.querySelector('.fb-bar');
@@ -574,7 +580,7 @@ function switchPreference(s, key, value) {
   events(s);
   if (s.id) {
     if (s.data) showChapter(s);
-    document.title = numberedTitle(s, s.id) + ' · MLIP 方法实验室';
+    document.title = numberedTitle(s, s.id) + ' · MLIP双语交互课程';
   }
   if (old) position(s, old.id, old.offset);
   const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
@@ -752,7 +758,7 @@ export function openOriginalSearch() {
         matches.slice(0, 24).map(([r]) => {
           const p = r.body.toLowerCase().indexOf(query.toLowerCase()), start = Math.max(0, p - 25);
           return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(chapterNumber(r.id)||navTitle(s,r.id)) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.body.slice(start, start + 100)) + '</span></a>';
-        }).join('') + '<a href="#/prep?view=lookup&amp;q=' + encodeURIComponent(query) + '">' + tr('在先修公式与术语中查找 →', 'Search the Foundation Glossary →') + '</a>';
+        }).join('') + '<a href="#/prep?view=handbook">' + tr('查看课件导学 →', 'Open course guide →') + '</a>';
     } catch (err) {
       results.textContent = err.message;
     }
@@ -822,6 +828,7 @@ export function disposeFullBook(evict=true) {
   window.removeEventListener('scroll',active.onScroll);
   clearTimeout(active.positionTimer);
   active.barObserver?.disconnect();
+  active.stopInlineLayout?.();
   clearPlots(active);
   const dlg = active.root.querySelector?.('.br-search');
   if (dlg?.open) dlg.close();
@@ -835,6 +842,7 @@ export function disposeFullBook(evict=true) {
 }
 
 export async function renderFullBook(root, params, ctx) {
+  if (!active) lang=preference('language',lang);
   const canonical=canonicalBookParams(params);
   if(canonical!==params){
     params=canonical;
@@ -872,7 +880,7 @@ export async function renderFullBook(root, params, ctx) {
     },220);
   };
   window.addEventListener('scroll',s.onScroll,{passive:true});
-  document.title = (id ? numberedTitle(s, id) : tr('e3nn 双语课程', 'MolSSI e3nn Course')) + ' · MLIP 方法实验室';
+  document.title = id ? numberedTitle(s,id)+' · MLIP双语交互课程' : 'MLIP双语交互课程';
   shell(s);
   events(s);
   if (!id) {

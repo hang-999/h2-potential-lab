@@ -65,7 +65,7 @@ export const advanced = [
 ];
 
 export const readings=[
- ['MolSSI · 本课程数理原典','https://molssi-ai.github.io/e3nn-course/book/intro.html'],
+ ['文献与说明','#/prep?chapter=bibliography'],
  ['MIT · 线性代数','https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/'],
  ['MIT · 多元微积分','https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/'],
  ['动手学深度学习 · 预备知识','https://d2l.ai/chapter_preliminaries/index.html'],

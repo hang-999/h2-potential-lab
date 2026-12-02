@@ -52,6 +52,18 @@ const supplements=catalog.chapters.filter(c=>c.kind==='supplement');
 assert.equal(supplements.length,19); // five ML foundations and fourteen new model chapters
 assert(reused>0);assert.equal(files.size,69);
 const search=unpack('search');
+const redirected=/molssi-ai(?:\.github\.io|\/e3nn-course)|10\.34974\/bdkq|resources\/molssi-(?:original|zh)/i;
+for(const item of catalog.chapters){
+  const d=unpack('chapter-'+item.id);
+  for(const c of d.cells.filter(c=>c.html))for(const lang of ['zh','en']){
+    const visible=c.presentation?.[lang]??c.html[lang];
+    for(const a of visible.matchAll(/href="([^"]+)"/g))assert(!redirected.test(a[1]),item.id+'/'+c.id+' '+a[1]);
+    assert(!/Open in Colab|molssi-ai\.github\.io|github\.com\/molssi-ai\/e3nn-course/i.test(visible),c.id);
+  }
+}
+assert(!search.some(r=>/molssi-ai\.github\.io|github\.com\/molssi-ai\/e3nn-course/i.test(r.body)));
+assert(catalog.downloads.filter(d=>/resources\/molssi-/.test(d.path)).length===2);
+assert(fs.readFileSync(path.join(root,'prep','LICENSE-MolSSI.txt'),'utf8').includes('Copyright (c) 2026 MolSSI AI'));
 for(const [id,q] of [['06b','loss.backward('],['08c','torch.save'],['02b','0812677b']]){
   assert(search.some(r=>r.id===id&&(r.cell===q||r.body.includes(q))),id);
 }

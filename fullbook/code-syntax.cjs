@@ -58,8 +58,11 @@ function chapterSyntax(doc) {
   const result={};
   for(const cell of doc.cells){
     if(cell.kind==='code') result[cell.id]=highlight(cell.source);
-    else if(/<pre\b/i.test(cell.html.en+cell.html.zh)){
-      result[cell.id]={en:snippets(cell.id,cell.html.en),zh:snippets(cell.id,cell.html.zh)};
+    else{
+      const english=cell.presentation?.en??cell.html.en,chinese=cell.presentation?.zh??cell.html.zh;
+      if(!/<pre\b/i.test(english+chinese))continue;
+      const key=cell.id==='setup-2' && cell.presentation?'setup-python':cell.id;
+      result[cell.id]={en:snippets(key,english),zh:snippets(key,chinese)};
     }
   }
   return result;

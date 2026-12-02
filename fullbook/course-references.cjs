@@ -1,5 +1,6 @@
 const {getChapter,baseTitle} = require('./course-map.cjs');
 
+const {studentHtml}=require('./student-edition.cjs');
 const {normalizedHeading} = require('./numbered-prose.cjs');
 
 const headings = html => [...html.matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi)];
@@ -11,7 +12,7 @@ const prefix = (number,n) => number ? number+'.'+n : String(n);
 // merges its two BOTNet headings; restore the second boundary in the view.
 function readingHtml(id,cell,lang){
   if(cell.presentation?.[lang])return cell.presentation[lang];
-  const html=normalizedHeading(id,cell.id,lang,cell.html?.[lang] || '');
+  const html=normalizedHeading(id,cell.id,lang,studentHtml(id,cell.id,lang,cell.html?.[lang] || ''));
   if(id==='10b' && cell.id==='233bd1e5' && lang==='zh'){
     return html.replace('每层的偶标量特征都可读出','</p><h3>BOTNet 按体阶分解的能量</h3><p>每层的偶标量特征都可读出');
   }

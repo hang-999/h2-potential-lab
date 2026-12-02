@@ -18,7 +18,7 @@ export const lessons = [
     caution: '不变能量模型同样可以通过坐标求导得到等变力。教学能量不是所示分子的量化势能面；潜在向量不是物理力。',
     refs: [
       {label: 'Kim 等：Figure 6，能量不变与力等变', url: 'https://doi.org/10.1021/acs.chemrev.5c00728'},
-      {label: 'MolSSI：等变网络课程', url: 'https://molssi-ai.github.io/e3nn-course/book/intro.html'}
+      {label: '对称性与等变性', url: '#/prep?chapter=01a'}
     ]
   },
   {
@@ -143,8 +143,8 @@ export const lessons = [
     ],
     caution: '上面的叉积展示完整的两极向量分解。训练实验只保留自然宇称 0e、1o、2e；其中没有 1e 轴向量通道。球谐基的符号和分量顺序依约定而定，测试与绘图使用同一套约定。',
     refs: [
-      {label: 'e3nn：张量积与类型', url: 'https://docs.e3nn.org/en/latest/api/o3/o3_tp.html'},
-      {label: 'MolSSI：球谐交互课程', url: 'https://molssi-ai.github.io/e3nn-course/notebooks/02b_spherical_harmonics.html'},
+
+      {label: '球谐函数与方向嵌入', url: '#/prep?chapter=02b'},
       {label: 'NequIP 官方实现', url: 'https://github.com/mir-group/nequip'}
     ]
   },
@@ -184,7 +184,7 @@ export const methodCards = [
 
 export const resources = [
   {name: 'Distill · GNN Introduction', url: 'https://distill.pub/2021/gnn-intro/', use: '参考节点选择、聚合过程与感受野的交互组织；本网站图文原创。'},
-  {name: 'MolSSI · e3nn Course', url: 'https://github.com/molssi-ai/e3nn-course', use: '参考表示类型、球谐、张量积及数值等变性检验。'},
+  {name: '文献与说明', url: '#/prep?chapter=bibliography', use: '参考表示类型、球谐、张量积及数值等变性检验。'},
   {name: 'Three.js', url: 'https://github.com/mrdoob/three.js', use: '实际使用的三维绘图库，随页面本地打包；MIT 许可。'},
   {name: 'D3', url: 'https://github.com/d3/d3', use: '参考清晰比例尺与联动图表；图表采用原生 SVG。'},
   {name: 'Motion', url: 'https://github.com/motiondivision/motion', use: '参考界面过渡节奏；未引入 Motion+ 或其他付费示例。'},
