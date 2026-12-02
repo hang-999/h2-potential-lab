@@ -13,7 +13,7 @@ SOURCE_DIRS = {".github", "fixtures", "fullbook", "h2", "prep", "reader",
 SOURCE_EXTENSIONS = {".md", ".js", ".cjs", ".json", ".html", ".css", ".py"}
 IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
                ".pytest_cache", ".venv", "_site", "qa"}
-OFFLINE_FILES = ("index.html", "TEACHING-ML10.html",
+OFFLINE_FILES = ("index.html", "COURSE-REVIEW.html", "TEACHING-ML10.html",
                  "fullbook/COVERAGE.md", "fullbook/coverage.json", "fullbook/README.md",
                  "COURSE-ACCEPTANCE.md", "READER.md",
                  "README.md", "THIRD_PARTY_NOTICES.md",

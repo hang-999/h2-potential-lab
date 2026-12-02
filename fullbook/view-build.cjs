@@ -5,9 +5,10 @@ const {isDeepStrictEqual} = require('node:util');
 const {gzipSync} = require('fflate');
 const supplementPaths = require('./supplement-paths.json');
 const models = require('./model-catalog.json');
-const {references} = require('./course-references.cjs');
-const {getChapter} = require('./course-map.cjs');
+const {readingHtml,references} = require('./course-references.cjs');
+const {referenceIndex,numberedProse} = require('./numbered-prose.cjs');
 const {attachStudio,studioScripts} = require('./studio-build.cjs');
+const {chapterSyntax} = require('./code-syntax.cjs');
 
 const strip = html => String(html).replace(/<annotation\b[^>]*>([\s\S]*?)<\/annotation>/gi, ' $1 ')
   .replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
@@ -62,18 +63,27 @@ function createAssets(root) {
     else supplements.push(standalone(lesson));
   }
   catalog.chapters.push(...supplements.map(item=>item.meta));
-  for(const {meta:chapter,doc} of [...originals,...supplements]){
-    const {outline,objects}=references(doc,strip);
-    chapter.outline=outline;
-    chapter.objects=objects;
-    payload('chapter-'+chapter.id,compact(doc));
+  const items=[...originals,...supplements];
+  for(const {meta,doc} of items)Object.assign(meta,references(doc,strip));
+  const index=referenceIndex(items);
+  for(const {meta:chapter,doc} of items){
+    for(const c of doc.cells.filter(c=>c.html))for(const lang of ['zh','en']){
+      const html=numberedProse(doc.id,c.id,lang,readingHtml(doc.id,c,lang),index);
+      if(html!==c.html[lang]) (c.presentation??={})[lang]=html;
+    }
+    const {outline,objects}=chapter;
+    for(const h of outline){
+      const c=doc.cells.find(x=>x.id===h.cell);
+      for(const lang of ['zh','en'])h.title[lang]=strip([...readingHtml(doc.id,c,lang).matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi)][h.index][2]);
+    }
+    payload('chapter-'+chapter.id,{...compact(doc),syntax:chapterSyntax(doc)});
     let title=chapter.title.zh,titleEn=chapter.title.en;
     for(const c of doc.cells){
-      const heading=c.html?.zh.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i);
+      const heading=readingHtml(doc.id,c,"zh").match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i);
       if(heading)title=strip(heading[1]);
-      const english=c.html?.en.match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i);
+      const english=readingHtml(doc.id,c,"en").match(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i);
       if(english)titleEn=strip(english[1]);
-      let body=c.kind==='code'?c.source:strip(c.html.zh)+'\n'+strip(c.html.en);
+      let body=c.kind==='code'?c.source:strip(readingHtml(doc.id,c,'zh'))+'\n'+strip(readingHtml(doc.id,c,'en'));
       if(c.kind==='markdown'){
         const ids=[...c.html.zh.matchAll(/data-paper-figure="([^"]+)"/g)].map(match=>match[1]);
         for(const figure of figures.filter(item=>ids.includes(item.id))){
@@ -88,13 +98,10 @@ function createAssets(root) {
     const names={eq:['式','Equation'],fig:['图','Figure'],code:['代码例','Code example']};
     for(const o of objects){
       const [zh,en]=names[o.kind];
-      rows.push({id:chapter.id,cell:o.id,title:zh+' '+o.number,titleEn:en+' '+o.number,
+      rows.push({id:chapter.id,cell:o.id,title:o.kind==='eq'?'('+o.number+')':zh+' '+o.number,titleEn:o.kind==='eq'?'('+o.number+')':en+' '+o.number,
         body:chapter.title.zh+' · '+chapter.title.en,reference:zh+' '+o.number,referenceEn:en+' '+o.number});
     }
   }
-  rows.push({id:'capstone',cell:'experiment',title:'综合实践 · 逐项交互核验',titleEn:'Capstone · Interactive check',body:'等变性 能量与力 equivariance energy forces',reference:getChapter('capstone').number});
-  for(const [cell,title,titleEn] of [['capstone.eq-1','式 V.1.1','Equation V.1.1'],['capstone.fig-1','图 V.1.1','Figure V.1.1']])
-    rows.push({id:'capstone',cell,title,titleEn,body:'能量与力核验 · Energy and force checks',reference:title,referenceEn:titleEn});
   payload('search',rows);
   const plotly=require.resolve('plotly.js-gl3d-dist-min');
   asset('plotly',fs.readFileSync(plotly));

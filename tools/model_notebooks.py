@@ -44,6 +44,10 @@ def notebook(model, title):
                   + "\n\n" + bilingual(data["question"]) + "\n\n" + bilingual(data["prereq"]) + "\n\n[课程原位 / Course section](" + lesson_url + ")"),
              cell("source", "[" + src["label"] + "](" + src["url"] + ")\n\n" + bilingual(src["location"]))]
     equations=dict(read_json(BOOK/"studio-equations.json")[key])
+    if data["steps"][0].get("fragment"):
+        from worked_notebooks import worked_cells
+        cells.extend(worked_cells(data, implementation, defaults, equations, cell, bilingual))
+        return as_notebook(cells, model)
     for i,s in enumerate(data["steps"]):
         cells.append(cell("derive-" + str(i+1), "### " + s["title"]["zh"] + " / " + s["title"]["en"] + "\n\n" + bilingual(s["body"]) + ("\n\n$"+equations[i]+"$" if i in equations else "")))
     cells.append(cell("inputs-guide", "## 输入与单位 / Inputs and units\n\n" + "\n".join(
@@ -71,6 +75,11 @@ def notebook(model, title):
         cells.append(cell("task-"+str(i), "### " +str(i)+". "+bilingual(e["q"])))
         cells.append(cell("try-"+str(i), "# 修改构型或系数，在这里检验你的预测。\n# Change the geometry or coefficients here to test your prediction.",True))
         cells.append(cell("answer-"+str(i), "<details><summary>核对答案 / Check your answer</summary>\n\n"+bilingual(e["a"])+"\n\n</details>"))
+    return as_notebook(cells, model)
+
+
+def as_notebook(cells, model):
+    key = model["id"]
     return {"cells":cells,"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"},
             "language_info":{"name":"python"},"mlip":{"model":key,"chapter":model["chapter"]}},
             "nbformat":4,"nbformat_minor":5}
@@ -116,6 +125,9 @@ def main():
                     raise ValueError("Notebook source is stale: "+m["id"]+"/"+a["id"])
                 # Rerun the distributed cells, including independent analytic assertions.
             execute(saved)
+            if any(c["id"] == "observe-1" for c in saved["cells"]):
+                from worked_notebooks import verify_exercises
+                verify_exercises(saved, read_json(BOOK / "studios" / (m["id"] + ".json")))
         else:
             path.write_bytes((json.dumps(doc,ensure_ascii=False,indent=1)+"\n").encode("utf-8"))
         members[path.name]=path.read_bytes()

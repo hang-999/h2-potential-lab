@@ -26,3 +26,6 @@
 .model-studio table tr>*:first-child { width:52%; text-align:left; }
 .model-studio table tr>*:nth-child(n+2) { text-align:right; }
 @media (max-width:750px) { .ms-controls-chart { grid-template-columns:1fr; } }
+
+.fb-article .fb-heading-link{display:inline-block;margin-inline-start:.35em;padding-inline:.2em;font:inherit;font-size:.72em;font-weight:500;vertical-align:middle;text-decoration:none;color:var(--muted,currentColor)}
+.fb-heading-link:hover,.fb-heading-link:focus-visible{text-decoration:underline}

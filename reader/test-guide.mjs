@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {capstoneLinks, formulaIndex, guides} from './guide.mjs';
+import {formulaIndex, guides} from './guide.mjs';
 
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const manifest = json(new URL('../prep/course-sources.json', import.meta.url));
 assert.deepEqual(Object.keys(guides), Object.keys(manifest));
 assert.deepEqual(formulaIndex.map(x => x.id), Object.keys(guides));
-assert.deepEqual(capstoneLinks.map(x => x.id), Object.keys(guides).slice(11));
 
 let links = 0;
 for (const [id, guide] of Object.entries(guides)) {
@@ -17,7 +16,7 @@ for (const [id, guide] of Object.entries(guides)) {
     ...Object.keys(guide.notesByCell ?? {})
   ])];
   assert(guide.sources.length >= 3, id);
-  assert(guide.steps.length >= 3 && guide.capstone.length > 15, id);
+  assert(guide.steps.length >= 3, id);
   for (const cell of anchors) assert(Object.hasOwn(manifest[id].cells, cell), id + ' ' + cell);
   links += anchors.length;
   // Optional direct check against both licensed originals supplied by the user.
@@ -60,4 +59,4 @@ for (const l of levels) {
 assert.deepEqual(slices, [[0,4],[48,52],[116,120]]);
 assert.equal(offset, 140);
 for (const [a,b] of slices) assert(guides['09a'].notesByCell.b79c3ec3.includes('['+a+':'+b+']'));
-console.log('22 guides, 11 capstone links, ' + links + ' chapter anchors; worked numbers and irregular scalar offsets verified.');
+console.log('22 guides, ' + links + ' chapter anchors; worked numbers and irregular scalar offsets verified.');

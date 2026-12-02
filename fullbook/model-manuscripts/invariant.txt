@@ -53,10 +53,10 @@
 @p 行为 s(r)(1,ûₓ,ûᵧ,û𝓏)。开关函数 s 在近区为 1/r，在外层平滑降为零。本节以 Å 为长度单位，距离以数值代入，省略数据标准化。图中从局域描述符进入拟合网络的线，对应上式输出 D 的展平。 || Each row is s(r)(1,ûₓ,ûᵧ,û𝓏). The switching function equals 1/r in the inner region and decays smoothly to zero in the outer shell. In this numerical example lengths are measured in Å and data normalization is omitted. The diagram’s connection from local descriptor to fitting network corresponds to flattening D.
 @figure deepmd-kit-v2-fig1
 @cell worked 手写两行矩阵再读出能量 || Write two rows and evaluate the readout
-@p 两个 H 在 O 周围，键长均为 1 Å。只留一个嵌入和一个轴通道，嵌入值都取 1，N_c=2。直接写出环境矩阵和求和后的行。 || Place two H neighbors at 1 Å from O. Retain one embedding and one axis channel, set both embedding values to one and use N_c=2. Write the matrix and its pooled row explicitly.
+@p 令两条键长均为 1 Å。在下面的手算式中，先单独取 G 的第一列，记这一列为 G，得到完整 B 的第零行。若把 θ 从直角改成锐角，点积中的哪一项会增加？ || Take two bonds of 1 Å. For the following hand calculation, take column zero of the embedding matrix and denote that column by G. The pooled row below is then row zero of the full B. Which term in the dot product increases when the right angle becomes acute?
 @math \widetilde R=\begin{pmatrix}1&1&0&0\\1&\cos\theta&\sin\theta&0\end{pmatrix},\quad G^\mathsf T\widetilde R=(2,1+\cos\theta,\sin\theta,0)
 @math D=\tfrac14[4+(1+\cos\theta)^2+\sin^2\theta]=1.5+0.5\cos\theta
-@p 90° 给 D=1.50，60° 给 D=1.75。取教学拟合读出 ε_O=(2D−1) eV，O 贡献从 2.0 变为 2.5 eV。在完整势中还要在两个 H 中心上计算贡献；训练过程调整距离嵌入和拟合网络的参数。 || The descriptor is 1.50 at 90° and 1.75 at 60°. A teaching readout ε_O=(2D−1) eV changes the O contribution from 2.0 to 2.5 eV. A complete potential also evaluates both H centers. Training adjusts the distance embeddings and fitting network.
+@p 这里的 D 就是 D₀₀。回到两通道后，用同一个教学读出 ε_O=(D₀₀+0.5D₁₀) eV 算本章所有能量。正式模型训练距离嵌入和拟合网络，并汇总各中心的能量。 || Here D is D₀₀. Restore the second channel and use ε_O=(D₀₀+0.5D₁₀) eV for every energy in this chapter. A full model learns the distance embedding and fitting network and sums site energies over the structure.
 @cell check 检查矩阵中的对称性 || Check the symmetries in the matrix
 @p 将 90° 构型绕 z 轴再转 90°，或者把两个 H 行对调。写出旋转后的聚合行并计算 D。 || Rotate the right-angle structure through another 90° about z, or exchange the two H rows. What are the rotated pooled row and D?
 @answer 方向 (1,0,0)、(0,1,0) 变为 (0,1,0)、(−1,0,0)，聚合行为 (2,−1,1,0)，D=(4+1+1)/4=1.50。置换时环境行和嵌入行同步置换，所以乘积保持。 || The directions become (0,1,0) and (−1,0,0), giving the pooled row (2,−1,1,0) and D=(4+1+1)/4=1.50. Relabeling permutes the paired environment and embedding rows together, preserving the product.

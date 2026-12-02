@@ -1,6 +1,6 @@
 import {norm, dot, scale, sub, add} from '../prep/late-math.mjs';
 import {applyMatrix, rotation, coupledComponents, cgBasis, changeBasis, harmonicRotation,
-        referencePositions, elementFeatures, edgeDetail, convolution, energyForces, centralForces}
+        referencePositions, elementFeatures, edgeDetail, convolution}
         from './example-operators.mjs';
 
 export * from './example-operators.mjs';
@@ -123,27 +123,7 @@ const convExample={
     '<p>教学层取 0e ⊗ Yℓ → ℓ，h = (1, 0.8, 0.8)，wℓ(d) = (0.75, 1, −0.5)ℓ exp(−d/Å)，余弦包络 u 在截断处归零。接收端除以 √(边数/原子数)。讲义的径向网络学习每条路径的权重。</p>';
   }
 };
-const finalExample={
-  title:'毕业实验：从三原子坐标得到能量与力',question:'给两个等价邻居换编号，或对构型作刚体变换。先写下能量和力应满足的关系，再用坐标差分核对九个力分量。',
-  controls:[makeControl('r','伸缩一条键 / Å',.75,1.8,.05,1.25),
-    choice('g','检验操作',['旋转 63°','平移','反演','交换同元素邻居'],'旋转 63°'),
-    choice('h','差分步长 / Å',['1e-2','1e-4','1e-6','1e-8'],'1e-4'),choice('atom','读取原子',['0','1','2'],'1')],
-  view(s){
-    const p=referencePositions.map(a=>a.slice());p[1][0]=s.r;
-    const R=s.g==='旋转 63°'?rotation(63*Math.PI/180):s.g==='反演'?[[-1,0,0],[0,-1,0],[0,0,-1]]:rotation(0);
-    const perm=s.g==='交换同元素邻居'?[0,2,1]:[0,1,2],shift=s.g==='平移'?[2,-1,.3]:[0,0,0];
-    const transformed=perm.map(i=>add(applyMatrix(R,p[i]),shift)), atom=+s.atom, rc=1.65;
-    const a=energyForces(p,rc), b=energyForces(transformed,rc), fd=centralForces(transformed,rc,elementFeatures,+s.h);
-    const max=(u,v)=>Math.max(...u.flatMap((row,i)=>row.map((value,j)=>Math.abs(value-v[i][j]))));
-    return fig('变换后的构型与三个力；xy 投影，同一箭长比例。',geometry(transformed,null,null,b.forces))+
-    readouts([['模型能量',f(a.energy,7)+' → '+f(b.energy,7)+' eV；|ΔE| = '+sci(Math.abs(b.energy-a.energy))+' eV'],
-      ['解析力 F'+atom,vr(b.forces[atom],6)+' eV/Å'],['中心差分力',vr(fd[atom],6)+' eV/Å'],
-      ['九分量最大差分误差',sci(max(b.forces,fd))+' eV/Å'],['力的变换残差',sci(max(perm.map(i=>applyMatrix(R,a.forces[i])),b.forces))+' eV/Å'],
-      ['净力',vr(b.forces.reduce(add,[0,0,0]),7)+' eV/Å']])+
-    '<p>沿用上一实验的 1o 消息，取参考图平均度 2 作为固定归一化，vᵢ = Σⱼ mᵢⱼ / √2。教学能量 E = (1 eV) Σᵢ‖vᵢ‖²。解析力 −∂E/∂R 与中心差分使用相同参数和相同构型。改变步长可观察离散误差与浮点误差。</p>';
-  }
-};
-const activities={'02b':harmonicExample,'03a':cgExample,'06a':convExample,capstone:finalExample,graduate:finalExample,final:finalExample};
+const activities={'02b':harmonicExample,'03a':cgExample,'06a':convExample};
 export function mountExample(container,id){
   const example=activities[id];
   if(!example)return false;

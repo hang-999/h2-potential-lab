@@ -55,6 +55,28 @@ function attachStudio(root,lesson,model) {
   cells.push(md('experiment',l=>'<h3>'+(l==='zh'?'改变输入，核对中间量':'Change an input and check the intermediates')+'</h3><div data-model-studio="'+model.id+'"></div><p><a download href="fullbook/resources/model-notebooks/'+model.id+'.ipynb">'+(l==='zh'?'下载本课双语 Python Notebook':'Download this bilingual Python notebook')+'</a> · <a download href="fullbook/resources/model-notebooks.zip">'+(l==='zh'?'全部 19 课':'All 19 notebooks')+'</a></p>'));
   const nbPath=path.join(root,'fullbook','resources','model-notebooks',model.id+'.ipynb');
   const notebook=JSON.parse(fs.readFileSync(nbPath,'utf8'));
+  if (def.steps[0].fragment) {
+    const [opening, worked, closing] = lesson.cells;
+    const [paper, experiment] = cells.slice(-2);
+    function code(id, suffix) {
+      const c = notebook.cells.find(item => item.id === id);
+      if (c?.cell_type !== 'code') throw Error(model.id + ': missing executable cell ' + id);
+      return {id:model.id+'-'+suffix, kind:'code', studioCell:true, source:c.source.join(''),
+        upstream:c.outputs.map(o=>({kind:'text',name:o.name,text:o.text.join('')}))};
+    }
+    const path = [opening, code('inputs', 'inputs')];
+    for (const [i, step] of def.steps.entries()) {
+      if (i === 2) path.push(worked);
+      path.push(cells[i], code('operator-'+(i+1), 'step-'+(i+1)+'-code'),
+                md('observe-'+(i+1), l => paragraph(step.observe[l])));
+    }
+    const tasks = md('problems', l => '<h3>'+(l==='zh'?'纸笔、代码与迁移练习':'Calculation, code and transfer')+'</h3>'+
+      def.exercises.map((e,i)=>'<p><strong>'+(i+1)+'.</strong> '+esc(e.q[l])+'</p><details class="full-solution"><summary>'+
+        (l==='zh'?'核对计算与解释':'Check your work')+'</summary>'+paragraph(e.a[l])+'</details>').join(''));
+    path.push(paper, experiment, code('evaluate', 'python'), tasks, closing);
+    lesson.cells = path;
+    return lesson;
+  }
   const input=notebook.cells.find(c=>c.id==='inputs'), run=notebook.cells.find(c=>c.id==='evaluate');
   const source=python+'\n\n'+input.source.join('')+'\n'+run.source.join('');
   cells.push({id:model.id+'-python',kind:'code',studioCell:true,source,upstream:run.outputs.map(o=>({kind:'text',name:'stdout',text:o.text.join('')}))});

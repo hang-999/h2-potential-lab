@@ -28,6 +28,8 @@ THE SOFTWARE.
 
 ## MolSSI e3nn Course
 
+Python and shell source highlighting is generated at build time with [Prism 1.30.0](https://github.com/PrismJS/prism/tree/v1.30.0), MIT, copyright Lea Verou and contributors. The offline chapter files contain static colored text.
+
 The offline reader contains adapted course text, selected code and saved numerical outputs from Mohammad Mostafanejad’s Equivariant Graph Neural Networks with e3nn, The Molecular Sciences Software Institute (2026), MIT. Copyright and permission notice: prep/LICENSE-MolSSI.txt, also embedded in the standalone reader. The MathML is generated at authoring time.
 
 ## Research figures in the model lessons

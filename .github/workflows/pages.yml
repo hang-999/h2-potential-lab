@@ -36,7 +36,7 @@ jobs:
       - name: Reproducible offline build
         run: |
           node test-reading.cjs
-          git diff --exit-code -- index.html h2/index.html reading fullbook/assets
+          git diff --exit-code -- index.html h2/index.html COURSE-REVIEW.html reading fullbook/assets
           test -z "$(git ls-files --others --exclude-standard fullbook/assets)"
           python3 tools/package_course.py _site --pages
       - uses: actions/configure-pages@v5

@@ -1,7 +1,7 @@
 {
   "question": {
-    "zh": "两条键的距离嵌入相同，为什么弯曲仍能改变原子能？让第二个邻居穿过截断，能量和力各怎样变化？",
-    "en": "If two distances have the same embedding, how can bending change atomic energy? What happens to energy and force as the second neighbor crosses the cutoff?"
+    "zh": "两条中心键都长 1 Å，弯曲时是哪一项改变了 O 的描述符？",
+    "en": "Both central bonds are 1 Å long. Which term changes the O descriptor as they bend?"
   },
   "prereq": {
     "zh": "需会矩阵乘法和链式法则。读完后可从有向邻居行重建描述符的两个通道，并计算一个局域能量项对键长的导数。",
@@ -22,8 +22,14 @@
         "en": "Write the geometry as two rows"
       },
       "body": {
-        "zh": "O 位于原点，第一条 O—H 键沿 x 轴长 1 Å；第二条长 r，与它夹角 θ。把方向写为 u₁、u₂，每行 Rⱼ=sⱼ(1,uⱼ)。在 1.5 Å 内 s=1/r，在 1.5–2.5 Å 乘五次平滑开关，之后为零。此例以 Å 的数值作输入；正式模型还会按训练数据约定标准化。",
-        "en": "O sits at the origin. The first H lies 1 Å along x; the second bond has length r and angle θ to the first. With directions u₁,u₂, each geometry row is Rⱼ=sⱼ(1,uⱼ). Use s=1/r inside 1.5 Å, a quintic switch up to 2.5 Å, and zero beyond. Lengths here enter numerically in Å; production models also apply their training-data normalization."
+        "zh": "把 O 放在原点，固定第一条键长为 1 Å。第二条键由长度 r 和夹角 θ 决定，φ 表示整个构型绕 z 轴转过的角度。每个邻居贡献四列 sⱼ(1, ûₓ, ûᵧ, û𝓏)，其中 û 从 O 指向 H。将长度按 Å 代入。1.5 Å 以内取 s=1/r；到 2.5 Å 的过渡区用五次开关将 s 平滑降为零。",
+        "en": "Place O at the origin and fix the first bond at 1 Å. The second bond has length r and included angle θ. The whole configuration can rotate by φ about z. Each neighbor supplies four columns sⱼ(1, ûₓ, ûᵧ, û𝓏), with û pointing from O to H. Insert numerical distances in Å. Use s=1/r up to 1.5 Å, then a quintic switch that brings s smoothly to zero at 2.5 Å."
+      },
+      "fragment": "geometry",
+      "demo": "rows = environment(inputs['r'], inputs['angle'], inputs['rotation'])\nfor j, row in enumerate(rows, 1):\n    print(f'H{j}:', tuple(round(x, 6) for x in row))",
+      "observe": {
+        "zh": "默认两行分别为 (1,1,0,0) 和 (1,0,1,0)。将 θ 从 90° 改为 60°，先在纸上改写第二行。第一列是否改变？区分描述距离的第一列与描述方向的后三列，才能跟踪下一次乘法。",
+        "en": "The default rows are (1,1,0,0) and (1,0,1,0). Before running the 60° case, write its second row. Does the first column change? Keep the radial entry separate from the three directional entries when tracing the next multiplication."
       }
     },
     {
@@ -34,6 +40,12 @@
       "body": {
         "zh": "教学嵌入取 Gⱼ=(1,sⱼ)，轴通道取第一列。R 是 2×4，G 是 2×2，G_axis 是 2×1。先计算 B=GᵀR，得到两行四分量，再将 B 的每行与第一行点乘并除以固定槽数 2 的平方。这给出 D₀₀、D₁₀ 两个标量。",
         "en": "Set the teaching embeddings to Gⱼ=(1,sⱼ) and retain column zero as the axis channel. R is 2×4, G is 2×2 and G_axis is 2×1. B=GᵀR has two four-component rows. Dot each with the first and divide by the square of the fixed slot count, two, to get the scalars D₀₀,D₁₀."
+      },
+      "fragment": "embedding",
+      "demo": "B = embed(rows)\nfor k, row in enumerate(B):\n    print(f'B[{k}]:', tuple(round(x, 6) for x in row))",
+      "observe": {
+        "zh": "两条键等长时 s₁=s₂=1，两行 B 都是 (2,1,1,0)。这只是对称输入导致的相等。把第二键改成 1.2 Å，第一行的第二邻居权重为 s₂，第二行为 s₂²；逐行核对二者为何分开。",
+        "en": "For equal bonds s₁=s₂=1, so both rows of B equal (2,1,1,0). Stretch only bond 2 to 1.2 Å. Its weights in the two sums become s₂ and s₂². Recompute one entry in each row to see why these two channels now differ."
       }
     },
     {
@@ -44,6 +56,12 @@
       "body": {
         "zh": "取 ε_O=(D₀₀+0.5D₁₀) eV。r=1 Å 时两行嵌入相同，D₀₀=D₁₀=1.5+0.5cos θ。于是从 90° 弯到 60°，ε_O 从 2.25 增到 2.625 eV。试把 r 改成 1.2 Å，观察两个通道开始分离。这里读出的是 O 中心的一项；体系能量还要累加其他中心。",
         "en": "Read ε_O=(D₀₀+0.5D₁₀) eV. At r=1 Å the embeddings coincide and both contractions equal 1.5+0.5cos θ. Bending from 90° to 60° raises ε_O from 2.25 to 2.625 eV. Set r=1.2 Å and watch the channels separate. A structure energy would also include the other centers."
+      },
+      "fragment": "contraction",
+      "demo": "for theta in (90, 60):\n    D = descriptor(environment(1, theta))\n    print(f'{theta} deg: D = {tuple(round(x, 6) for x in D)}, E_site = {energy(1, theta):.6f} eV')\nrotated = environment(1, 90, 90)\nprint('rotated B[0]:', tuple(round(x, 6) for x in embed(rotated)[0]))\nassert all(abs(x-y) < 1e-12 for x, y in zip(descriptor(rotated), descriptor(rotated[::-1])))",
+      "observe": {
+        "zh": "夹角进入两行方向分量的交叉项 û₁·û₂。弯曲使 D₀₀ 从 1.50 变为 1.75；整体转动则把默认的 B₀ 改成 (2,−1,1,0)，自点积仍为 6。这里的 ε_O 只计 O 中心贡献，需再对其他中心求和才构成结构总能量。",
+        "en": "The bend enters through the cross term û₁·û₂. It changes D₀₀ from 1.50 to 1.75. A rigid quarter-turn changes B₀ to (2,−1,1,0) while preserving its squared norm of 6. The readout ε_O is one site contribution; a structure energy sums over all centers."
       }
     },
     {
@@ -54,29 +72,54 @@
       "body": {
         "zh": "固定 θ，沿第二条键移动 H。既要对 R 的 s 求导，也要对 G 的第二列求导。令 b=s(r)、q=1+cos θ，则 4D₁₀=2+2b³+(b+b²)q。把此式和 D₀₀ 的导数乘以 ds/dr 得到 −dε_O/dr。邻居离开时仍用相同的两个槽归一化，可直接检验截断处的连续性。",
         "en": "Move the second H along its bond at fixed θ. Differentiate s in both the geometry and the second embedding channel. For b=s(r) and q=1+cos θ, 4D₁₀=2+2b³+(b+b²)q. Combine its derivative with the D₀₀ derivative and ds/dr to obtain −dε_O/dr. The same two-slot normalization applies when a neighbor leaves, so continuity is testable across the cutoff."
+      },
+      "fragment": "derivative",
+      "demo": "r, theta = inputs['r'], inputs['angle']\nprint(f'analytic force: {radial_force(r, theta):.8f} eV/Å')\nfor h in (1e-2, 1e-3, 1e-4):\n    fd = difference_force(r, theta, h)\n    print(f'h={h:g} Å, finite difference={fd:.8f}, error={abs(fd-radial_force(r, theta)):.2e}')",
+      "observe": {
+        "zh": "差分只移动第二个 H，固定角度和第一键。默认 ε_O 沿该坐标下降，因此力的正号表示增加 r 的方向。将 r 改为 2.6 Å，第二键的导数为零，第一键留下 0.75 eV 的 O 中心贡献。",
+        "en": "The finite difference moves only H₂, holding the angle and the first bond fixed. At the default geometry ε_O decreases along this coordinate, so the force points toward increasing r. At r=2.6 Å the derivative from H₂ vanishes and H₁ leaves a 0.75 eV site contribution."
       }
     }
   ],
   "exercises": [
     {
       "q": {
-        "zh": "θ=90°、r=1 Å 时径向力是多少？",
-        "en": "What is the radial force at θ=90°, r=1 Å?"
+        "zh": "手算。两键长 1 Å、夹角 60°。预测 D₀₀，明确分母为何是 4。",
+        "en": "Hand calculation. Both bonds are 1 Å at 60°. Predict D₀₀ and explain the denominator of four."
       },
       "a": {
-        "zh": "ds/dr=−1。D₀₀ 对 b 的导数是 1.5，D₁₀ 的导数是 2.25，所以 F=2.625 eV/Å。",
-        "en": "Here ds/dr=−1. The derivatives of D₀₀ and D₁₀ with respect to b are 1.5 and 2.25, giving F=2.625 eV/Å."
-      }
+        "zh": "B₀=(2,1.5,√3/2,0)。其平方和为 7；两个槽的归一化给 2²=4，因此 D₀₀=1.75。",
+        "en": "B₀=(2,1.5,√3/2,0), whose squared norm is seven. Two slots give 2²=4, so D₀₀=1.75."
+      },
+      "expression": "descriptor(environment(1, 60))[0]",
+      "expected": 1.75,
+      "hint": "Expand the four entries of B[0], then divide the squared norm by 4."
     },
     {
       "q": {
-        "zh": "当 r 大于 2.5 Å 时，是否还有 O 中心能量？",
-        "en": "Does any O-centered energy remain beyond 2.5 Å?"
+        "zh": "改代码。将第二键拉到 1.2 Å，固定 90°。先由能量差分编写自己的力估计，再和解析值核对，单位 eV/Å。",
+        "en": "Modify the code. Stretch the second bond to 1.2 Å at 90°. Implement your own force estimate from two energies, then compare with the analytic value in eV/Å."
       },
       "a": {
-        "zh": "仍有第一条键。D₀₀=D₁₀=0.5，所以 ε_O=0.75 eV；第二条键的径向力为零。",
-        "en": "The first bond remains. Both contractions equal 0.5, so ε_O=0.75 eV while the radial force on the second bond vanishes."
-      }
+        "zh": "可填 -(energy(1.20001,90)-energy(1.19999,90))/0.00002。所得约 1.51909722 eV/Å。改变步长，检查误差是否减小。",
+        "en": "Try -(energy(1.20001,90)-energy(1.19999,90))/0.00002. The force is about 1.51909722 eV/Å. Change the step and check how the error behaves."
+      },
+      "expression": "radial_force(1.2, 90)",
+      "expected": 1.519097222222222,
+      "hint": "Hold θ fixed, use two energies at r ± h, and include the minus sign."
+    },
+    {
+      "q": {
+        "zh": "迁移。第二键已越过 2.5 Å 截断。把构型转 90°，预测 ε_O 和改变第二键长时的力，并给出理由。作答格填 ε_O。",
+        "en": "Transfer. Bond 2 lies beyond the 2.5 Å cutoff. Rotate by 90°. Predict the site energy and radial force. Enter the energy in the answer cell."
+      },
+      "a": {
+        "zh": "第一键独自留下两个 0.5 的描述符通道和 0.75 eV；改变第二键长度产生的力为零。转动仍保持点积。",
+        "en": "Bond 1 supplies two descriptors of 0.5 and a site energy of 0.75 eV. The second bond gives zero radial force. Rotation preserves the dot products."
+      },
+      "expression": "energy(2.6, 90, 90)",
+      "expected": 0.75,
+      "hint": "Keep the first neighbor and the fixed two-slot denominator."
     }
   ],
   "controls": [
@@ -101,14 +144,53 @@
       "max": 2.8,
       "step": 0.01,
       "value": 1
+    },
+    {
+      "key": "rotation",
+      "label": {
+        "zh": "绕 z 刚体转角 φ / °",
+        "en": "Rigid rotation about z, φ / °"
+      },
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "value": 0
     }
   ],
   "outputs": [
     {
       "key": "s",
       "label": {
-        "zh": "第二键的开关值 s",
-        "en": "Switch on bond 2"
+        "zh": "径向权重 s₂",
+        "en": "Radial weight s₂"
+      }
+    },
+    {
+      "key": "r2x",
+      "label": {
+        "zh": "环境行 H₂ · x",
+        "en": "H₂ environment row · x"
+      }
+    },
+    {
+      "key": "r2y",
+      "label": {
+        "zh": "环境行 H₂ · y",
+        "en": "H₂ environment row · y"
+      }
+    },
+    {
+      "key": "b0x",
+      "label": {
+        "zh": "B₀ · x",
+        "en": "B₀ · x"
+      }
+    },
+    {
+      "key": "b0y",
+      "label": {
+        "zh": "B₀ · y",
+        "en": "B₀ · y"
       }
     },
     {
@@ -140,6 +222,14 @@
         "en": "−∂ε_O/∂r"
       },
       "unit": "eV/Å"
+    },
+    {
+      "key": "forceFD",
+      "label": {
+        "zh": "中心差分径向力",
+        "en": "Finite-difference radial force"
+      },
+      "unit": "eV/Å"
     }
   ],
   "checks": {
@@ -147,6 +237,11 @@
     "d00": 1.5,
     "d10": 1.5,
     "energy": 2.25,
-    "force": 2.625
+    "force": 2.625,
+    "r2x": 0,
+    "r2y": 1,
+    "b0x": 1,
+    "b0y": 1,
+    "forceFD": 2.625
   }
 }

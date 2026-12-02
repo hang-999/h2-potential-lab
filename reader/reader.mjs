@@ -3,7 +3,7 @@ import {renderFullBook, disposeFullBook, openOriginalSearch} from '../fullbook/v
 import paths from '../fullbook/supplement-paths.json';
 import {modelByChapter, retiredBooks} from '../fullbook/model-navigation.mjs';
 
-const order = new Set([...Object.keys(guides),...paths.foundations,...modelByChapter.keys(),'capstone']);
+const order = new Set([...Object.keys(guides),...paths.foundations,...modelByChapter.keys()]);
 const titles = {
   '01a':'01a · 对称性与等变性',
   '01b':'01b · 群表示论基础',
@@ -30,7 +30,6 @@ const titles = {
 };
 
 export const chapterName = id => {
-  if (id === 'capstone') return '毕业实验 · 能量与力核验';
   return titles[id] ? titles[id].replace(/^[0-9a-z]+\s*·\s*/i, '') : id;
 };
 

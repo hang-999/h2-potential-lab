@@ -27,6 +27,10 @@ export function canonicalBookParams(params) {
   const key = params.get('cell') || params.get('section') || '';
   const result = new URLSearchParams(params);
   const legacyPart=!book && key.match(/^part-(\d+)$/);
+  if (book === 'capstone' || (!book && (key === 'course-V' || key === 'part-6'))) return new URLSearchParams();
+  if (!book && (key === 'course-VI' || key === 'part-5')) {
+    result.delete('cell'); result.delete('section'); result.set('chapter','12a'); return result;
+  }
   if (legacyPart && course.legacyParts[Number(legacyPart[1])]) {
     result.delete('cell'); result.set('section','course-'+course.legacyParts[Number(legacyPart[1])]);
     return result;

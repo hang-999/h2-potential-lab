@@ -4,6 +4,7 @@ import {mountExample} from '../reader/examples.mjs';
 import legacyEquations from '../reader/legacy-anchors.json';
 import {renderPaperFigure} from './figure-cards.mjs';
 import {mountModelStudio} from './studio-ui.mjs';
+import {sourcePanel,formatProseCode} from './code-panel.mjs';
 import course from './course-map.cjs';
 import references from './course-references.cjs';
 import {canonicalBookParams, modelById, modelByChapter, retiredBooks} from './model-navigation.mjs';
@@ -33,7 +34,6 @@ const shortTitle = {
   setup: {zh:'环境配置', en:'Environment Setup'},
   'how-to-use': {zh:'如何使用本书', en:'How to Use This Book'},
   curriculum: {zh:'课程总览', en:'Curriculum at a Glance'},
-  capstone: {zh:'毕业实验 · 能量与力核验', en:'Capstone Lab · Energy & Forces'},
   'further-reading': {zh:'延伸阅读', en:'Further Reading'},
   bibliography: {zh:'参考文献', en:'Bibliography'},
   'style-guide': {zh:'写作规范', en:'Style Guide'}
@@ -142,7 +142,7 @@ function outputs(s, cell) {
   const rawValues = origin === 'local' && s.id !== '12a' && cell.local !== undefined ? cell.local : cell.upstream;
   const values = rawValues?.map(o => o.reuseUpstream !== undefined ? {...cell.upstream[o.reuseUpstream],...o} : o);
   if (!values?.length) return '';
-  return '<div class="fb-output" data-origin="' + escape(cell.studioCell?'course':origin) + '"><p>' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
+  return '<div class="fb-output" data-origin="' + escape(cell.studioCell?'course':origin) + '"><p><strong>'+tr('输出','Output')+'</strong> · ' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
     if (o.kind === 'png') {
       const alt = o.text || (title(s.id) + tr(' · 单元 ', ' · cell ') + cell.id);
       return '<figure class="fb-png-fig"><img decoding="async" loading="lazy" ' + pngSize(o.data) + ' src="data:image/png;base64,' + o.data + '" alt="' + escape(alt) + '"></figure>';
@@ -159,19 +159,16 @@ function outputs(s, cell) {
 
 function codeCell(s, c) {
   const lines = c.source.split('\n').length;
-  const lineLabel = tr('Python · ' + lines + ' 行', 'Python · ' + lines + ' lines');
-  const code = '<div class="br-codeblock"><div class="br-codelabel"><span>' + lineLabel + '</span><button data-full-copy type="button">' + tr('复制代码', 'Copy') + '</button></div><pre tabindex="0"><code>' + escape(c.source) + '</code></pre></div>';
-  return (lines > 24 ? '<details class="br-fold"><summary>' + tr('展开完整代码 · ' + lines + ' 行', 'Expand code · ' + lines + ' lines') + '</summary>' + code + '</details>' : code) + outputs(s, c);
+  return sourcePanel(c.id,'Python',lines,s.data.syntax?.[c.id]??escape(c.source),lang)+outputs(s,c);
 }
 
 function cellHtml(s, c) {
-  const a = '<a class="fb-cell-link" href="' + url(s.id, c.id) + '" aria-label="' + tr('单元 ', 'Cell ') + escape(c.id) + '">§ ' + escape(c.id) + '</a>';
   const note = lang === 'zh' ? s.ctx.guides[s.id]?.notesByCell?.[c.id] : null;
   return '<section class="fb-cell'+(c.modelAddition?' fb-model-addition':'')+'" data-cell="' + escape(c.id) + '"'+(c.modelAddition?' data-model-addition="'+escape(c.modelAddition)+'"':'')+' tabindex="-1">' +
     (c.startsAddition ? '<p class="fb-model-byline">'+tr('本站补充','Course supplement')+' · '+escape(modelById.get(c.modelAddition).title)+'</p>' : '') +
-    (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + references.readingHtml(s.id,c,lang) + '</div>') +
+    (c.kind === 'code' ? codeCell(s, c) : '<div class="br-prose">' + formatProseCode(references.readingHtml(s.id,c,lang),c.id,s.data.syntax?.[c.id]?.[lang],lang) + '</div>') +
     (note ? '<details class="br-editor-note"><summary>中文编者校注</summary><p>' + formatMathText(note) + '</p></details>' : '') +
-    a + '</section>';
+    '</section>';
 }
 
 function guideFocusCard(s) {
@@ -228,45 +225,13 @@ function guideTransferCard(s) {
   if (!g) return '';
   const english=lang==='en';
   return (english ? '<details class="fb-transfer-card" data-sect="exercise"><summary>Additional application exercise (Chinese)</summary><div lang="zh-CN">' : '<section class="fb-transfer-card" data-sect="exercise">') +
-    '<h2>迁移推演与毕业衔接</h2>' +
+    '<h2>迁移推演练习</h2>' +
     '<p>' + formatMathText(g.exercise) + '</p>' +
     '<details class="br-fold"><summary>核对参考解法</summary><p>' + formatMathText(g.answer) + '</p></details>' +
-    '<p class="fb-capstone-bridge"><strong>毕业实现检查点：</strong>' + formatMathText(g.capstone) + ' <a href="' + url('capstone') + '">前往毕业实验 →</a></p>' +
   (english ? '</div></details>' : '</section>');
 }
 
-function capstoneHtml(s) {
-  if (lang === 'en') {
-    return '<header class="br-title"><p>Capstone Synthesis</p><h1>From Atomic Coordinates to Energy and Conservative Forces</h1></header>' +
-      '<p class="br-question">How do you verify numerically that a learned scalar energy is invariant to rigid motions while its negative coordinate gradient rotates covariantly as atomic forces?</p>' +
-      '<div class="br-equation" tabindex="0"><math display="block">' + leadMathML.capstone + '</math></div>' +
-      '<section data-sect="experiment"><h2>Interactive Equivariance & Finite-Difference Check</h2><div data-experiment="capstone"></div></section>' +
-      '<section data-sect="implement"><h2>Independent Implementation Checklist</h2><ol>' +
-        '<li>Assign scalar species embeddings and build directed edges from relative displacements, separating bond lengths and unit directions.</li>' +
-        '<li>Construct equivariant messages from radial weights and spherical harmonics, then aggregate onto receiver nodes and verify each block shape and parity.</li>' +
-        '<li>Contract to even scalars (0e) for total energy; compute analytical forces via negative coordinate gradients and verify all 9 components against central finite differences.</li>' +
-        '<li>Apply translation, rotation, inversion, and identical-species permutation to confirm machine-precision energy invariance and force equivariance.</li>' +
-      '</ol><a href="#/prep?view=resources">Download Notebook 06 (Equivariant Message Layer) →</a></section>' +
-      '<p class="fb-note-muted">The ASE molecular dynamics lesson is planned upstream.</p>';
-  }
-  return '<header class="br-title"><p>综合毕业实践</p><h1>从原子坐标到不变能量与协变保守力</h1></header>' +
-    '<p class="br-question">如何独立验证一层等变原子网络学到的标量能量与空间取向无关，而负梯度力严格随构型同步旋转？</p>' +
-    '<div class="br-equation" tabindex="0"><math display="block">' + leadMathML.capstone + '</math></div>' +
-    '<section data-sect="experiment"><h2>逐项交互核验</h2><div data-experiment="capstone"></div></section>' +
-    '<section data-sect="implement"><h2>独立编程实现清单</h2><ol>' +
-      '<li>为原子分配标量元素嵌入，由相对位移构造有向边并分离键长与单位方向向量。</li>' +
-      '<li>用径向权重与方向球谐函数构造等变消息并聚合到接收端，逐块核对形状与 O(3) 宇称。</li>' +
-      '<li>收缩到偶标量（0e）求和得到总能量；对核坐标求负梯度获得解析力，并用多步长中心有限差分逐分量核验。</li>' +
-      '<li>对同一构型施加平移、旋转、空间反演与同种元素置换，检验能量不变残差与力协变残差是否达机器精度。</li>' +
-    '</ol><a href="#/prep?view=resources">前往下载第 6 本编程练习《等变消息层》 →</a></section>' +
-    '<p class="fb-note-muted">ASE 分子动力学为上游规划单元。</p>';
-}
-
 function toc(s) {
-  if (s.id === 'capstone') {
-    return '<a class="fb-l2" href="' + url('capstone') + '&amp;section=experiment">V.1.1 · ' + tr('逐项交互核验', 'Interactive Check') + '</a>' +
-           '<a class="fb-l2" href="' + url('capstone') + '&amp;section=implement">V.1.2 · ' + tr('独立编程清单', 'Implementation Checklist') + '</a>';
-  }
   const guideLinks = (s.ctx.guides[s.id] && lang === 'zh')
     ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">★ 本章导读与算例</a>'
     : '';
@@ -313,6 +278,7 @@ function resources() {
   }).join('');
   return '<section class="fb-resources"><h2>' + tr('课程归档包与教学资料', 'Course Archives & Teaching Materials') + '</h2><ul>' +
     items +
+    '<li><a href="COURSE-REVIEW.html">' + tr('24 节新增课程逐课诊断（中文）','Teaching review of 24 course additions (Chinese)') + '</a></li>' +
     '<li><a href="fullbook/COVERAGE.md">' + tr('逐课来源与覆盖核对','Per-chapter coverage and provenance') + '</a></li>' +
     (location.protocol === 'https:' ? '<li><a download href="downloads/mlip-course-offline.zip">' + tr('整站离线包','Complete offline website') + '</a> · <a download href="downloads/mlip-course-source.zip">' + tr('可编辑源码包','Editable website source') + '</a></li>' : '') +
     '<li><a href="#/prep?view=resources">' + tr('下载 6 本先修编程练习 Notebook（01–06）', 'Download 6 Foundation Exercise Notebooks (01–06)') + '</a></li>' +
@@ -325,15 +291,14 @@ function home(s) {
   const resumedSection=resumedPart===0?'III':'IV';
   const resumeHref=resumedPart<0 ? url(resume,s.ctx.progress.positions?.[resume]) : '#/prep?section=course-'+resumedSection;
   return '<header class="br-title"><p>MolSSI　/　e3nn 双语精校教材</p><h1>' + tr('等变图神经网络与机器学习原子间势', 'Equivariant Graph Neural Networks & ML Interatomic Potentials') + '</h1><p class="br-intro">' +
-    tr('序篇五讲从监督学习和原子图起步。I、II 篇建立等变算子，III、IV 篇逐个推演 19 个原子模型，V、VI 篇衔接综合核验与高性能计算。正文保留 MolSSI 的 22 课与 7 篇随书资料。',
-       'Five introductory lessons lead from supervised learning to atomic graphs. Parts I and II develop equivariant operators, III and IV work through 19 atomistic models, and V and VI cover verification and high-performance computation. All 22 MolSSI lessons and seven companion pages are included.') +
+    tr('序篇五讲从监督学习和原子图起步。I、II 篇建立等变算子，III、IV 篇逐个推演 19 个原子模型，V 篇通过 cuEquivariance 讨论高性能算子。正文保留 MolSSI 的 22 课与 7 篇随书资料。',
+       'Five introductory lessons lead from supervised learning to atomic graphs. Parts I and II develop equivariant operators, III and IV work through 19 atomistic models, and V studies high-performance operators with cuEquivariance. All 22 MolSSI lessons and seven companion pages are included.') +
     '</p></header>' +
     '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
     (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang]) + '</a>' : '<a href="' + url('ml-1') + '">' + tr('从 0.1 开始学习', 'Start at 0.1') + '</a>') +
     '<a href="#/prep?view=handbook">' + tr('36 课数理先修手册', '36-Lesson Foundations') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
     '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
       (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
-      (part.key==='V'?'<p class="fb-note-muted">'+tr('ASE 分子动力学单元为 MolSSI 上游规划。','The ASE molecular dynamics lesson is planned by MolSSI.')+'</p>':'') +
       '<table><tbody>' + list.map(id => {
       const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
       const model=modelByChapter.get(id);
@@ -393,6 +358,12 @@ function headReferences(s,article) {
       heading.firstChild.textContent=course.baseTitle(heading.firstChild.textContent);
     heading.dataset.fragment=row.id;
     markHeading(heading,row.number);
+    const permalink=document.createElement('a');
+    permalink.className='fb-heading-link';permalink.href=url(s.id,row.id);
+    permalink.textContent='#';
+    permalink.title=tr('复制本节链接','Copy section link');
+    permalink.setAttribute('aria-label',permalink.title+' · '+(row.number||row.title[lang]));
+    heading.append(' ',permalink);
   }
 }
 
@@ -405,14 +376,7 @@ function attachObject(s,el,r) {
   a.className=r.kind==='eq'?'br-eq-number':'fb-object-number';
   a.setAttribute('aria-label',labels[r.kind]+' '+r.number);
   if(r.kind==='eq'){
-    const label=document.createElement('span');label.className='fb-eq-label';
-    label.textContent=labels.eq+' ';
-    a.append(label,'('+r.number+')');
-    if(el.dataset.equation){
-      const source=document.createElement('small');
-      source.textContent=tr('原式 ','Source ')+el.dataset.equation;
-      a.append(source);
-    }
+    a.textContent='('+r.number+')';
     el.append(a);
   }else{
     a.textContent=labels[r.kind]+' '+r.number;
@@ -425,7 +389,7 @@ function objectReferences(s,article) {
   for(const cell of article.querySelectorAll('[data-cell]')){
     cells.set(cell.dataset.cell,{
       eq:cell.querySelectorAll('.book-equation'),
-      code:cell.querySelectorAll('.br-codeblock,.br-prose pre'),
+      code:cell.querySelectorAll('.br-codeblock,.br-prose pre:not(.br-codeblock pre)'),
       fig:cell.querySelectorAll('figure,[data-model-studio]')
     });
   }
@@ -436,27 +400,17 @@ function objectReferences(s,article) {
 function showChapter(s) {
   clearPlots(s);
   const article = s.root.querySelector('.br-article');
-  if (s.id === 'capstone') {
-    article.innerHTML = capstoneHtml(s)+footer(s);
-    markHeading(article.querySelector('h1'),'V.1');
-    markHeading(article.querySelector('[data-sect="experiment"] h2'),'V.1.1');
-    markHeading(article.querySelector('[data-sect="implement"] h2'),'V.1.2');
-    attachObject(s,article.querySelector('.br-equation'),{kind:'eq',id:'capstone.eq-1',number:'V.1.1'});
-    attachObject(s,article.querySelector('[data-experiment]'),{kind:'fig',id:'capstone.fig-1',number:'V.1.1'});
-    mountWidgets(s);
-  } else {
-    const part=course.getPart(course.getChapter(s.id).part);
-    article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a> · ' + (meta(s.id)?.kind==='supplement'?tr('本站补充教材','Lab supplement'):'MolSSI e3nn'+(/^\d/.test(s.id)?' · '+tr('原课 ','Source lesson ')+escape(s.id):'')) + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
-      (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
-      s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
-    headReferences(s,article);
-    article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
-    for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
-    objectReferences(s,article);
-    void mountModelStudio(article,lang,getCatalog().assets);
-    mountWidgets(s);
-    attachPlots(s);
-  }
+  const part=course.getPart(course.getChapter(s.id).part);
+  article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a> · ' + (meta(s.id)?.kind==='supplement'?tr('本站补充教材','Lab supplement'):'MolSSI e3nn'+(/^\d/.test(s.id)?' · '+tr('原课 ','Source lesson ')+escape(s.id):'')) + (s.id === '12a' ? tr(' · CUDA 数值采用上游保存结果', ' · Stored upstream CUDA outputs') : '') + '</div>' +
+    (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
+    s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
+  headReferences(s,article);
+  article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
+  for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
+  objectReferences(s,article);
+  void mountModelStudio(article,lang,getCatalog().assets);
+  mountWidgets(s);
+  attachPlots(s);
   formatDisplayMath(article);
   for(const p of article.querySelectorAll('.fb-cell .br-prose>p')){
     const first=p.firstElementChild?.matches('strong')?p.firstElementChild.firstChild:p.firstChild;
@@ -518,7 +472,7 @@ function shell(s) {
   s.root.innerHTML = '<div class="br-layout' + (s.ctx.progress.collapsed ? ' br-collapsed' : '') + '" data-full-book><aside class="br-left" aria-label="' + tr('全书目录', 'Course table of contents') + '">' + menu(s) + '</aside>' +
     '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('先修手册', 'Foundations') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
     (s.id ? '<details class="br-localtoc"><summary>' + tr('本页小节', 'On this page') + '</summary><nav>' + outline + '</nav></details>' : '') +
-    '<article class="br-article fb-article">' + (s.id ? (s.id === 'capstone' ? '' : '<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
+    '<article class="br-article fb-article">' + (s.id ? ('<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
     '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('36 课先修手册', '36-Lesson Foundations') + '</a><a href="#/prep?view=resources">' + tr('练习与资源', 'Exercises & Resources') + '</a>') + '</aside></div>' +
     '<dialog class="br-search"><div><label>' + tr('搜索中英文全文、公式、代码或单元 ID', 'Search bilingual text, equations, code, or cell ID') + '<input type="search" placeholder="' + tr('例如 chirality、0812677b、index_add、球谐', 'e.g. chirality, 0812677b, index_add') + '"/></label><button type="button" data-close-search>' + tr('关闭', 'Close') + '</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
   s.root.dataset.readerId = 'original:' + s.id;
@@ -544,9 +498,14 @@ function findAnchor(s, key) {
     if (det) det.open = true;
     return det;
   }
-  const target=[...s.root.querySelectorAll('[data-cell],[data-fragment],[data-sect],.br-article [id]')].find(n =>
+  let target=[...s.root.querySelectorAll('[data-cell],[data-fragment],[data-sect],.br-article [id]')].find(n =>
     n.dataset.cell === key || n.dataset.fragment === key || n.dataset.sect === key || n.id === key || n.id === 'fb-' + key
   );
+  if(target?.matches('[data-cell]')){
+    target=target.querySelector(':scope > .br-codeblock') ??
+      [...target.querySelectorAll('.br-prose [data-fragment]')].find(el=>el.dataset.fragment===key) ?? target;
+  }
+  if(target?.matches('.br-codeblock'))setCodeExpanded(target,true);
   for(let parent=target;parent&&parent!==s.root;parent=parent.parentElement)if(parent.matches('details'))parent.open=true;
   return target;
 }
@@ -614,7 +573,7 @@ function switchPreference(s, key, value) {
   shell(s);
   events(s);
   if (s.id) {
-    if (s.id === 'capstone' || s.data) showChapter(s);
+    if (s.data) showChapter(s);
     document.title = numberedTitle(s, s.id) + ' · MLIP 方法实验室';
   }
   if (old) position(s, old.id, old.offset);
@@ -730,18 +689,29 @@ function attachPlots(s) {
   themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 }
 
+function setCodeExpanded(panel,expanded){
+  const button=panel.querySelector('[data-code-toggle]');
+  if(!button)return;
+  panel.querySelector('pre').hidden=!expanded;
+  button.setAttribute('aria-expanded',String(expanded));
+  button.textContent=expanded?tr('收起','Collapse'):tr('展开','Expand');
+}
+
 async function copyCode(b) {
   const code = b.closest('.br-codeblock').querySelector('code');
   try {
     await navigator.clipboard.writeText(code.textContent);
     b.textContent = tr('已复制', 'Copied');
   } catch {
+    setCodeExpanded(b.closest('.br-codeblock'),true);
     const r = document.createRange();
     r.selectNodeContents(code);
     const sel = getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
-    b.textContent = tr('已选中', 'Selected');
+    let copied=false;
+    try{copied=document.execCommand('copy');}catch{}
+    b.textContent = copied?tr('已复制','Copied'):tr('已选中','Selected');
   }
 }
 
@@ -798,6 +768,15 @@ export function openOriginalSearch() {
 
 function events(s) {
   s.root.onclick = e => {
+    const headingLink=e.target.closest('.fb-heading-link');
+    if(headingLink&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+      navigator.clipboard?.writeText(headingLink.href).then(()=>{
+        headingLink.textContent='✓';
+        setTimeout(()=>{headingLink.textContent='#';},1300);
+      }).catch(()=>{}); // The anchor still navigates and supports native Copy link.
+    }
+    const codeLink=e.target.closest('.br-codelabel .fb-object-number');
+    if(codeLink)setCodeExpanded(codeLink.closest('.br-codeblock'),true);
     const b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-full-nav')) {
@@ -808,6 +787,7 @@ function events(s) {
     } else if (b.hasAttribute('data-lang')) switchPreference(s, 'language', b.dataset.lang);
     else if (b.hasAttribute('data-full-search')) openOriginalSearch();
     else if (b.hasAttribute('data-full-copy')) void copyCode(b);
+    else if (b.hasAttribute('data-code-toggle')) setCodeExpanded(b.closest('.br-codeblock'),b.getAttribute('aria-expanded')!=='true');
     else if (b.hasAttribute('data-full-read')) {
       const p = s.ctx.progress, was = p.done.includes(s.id);
       p.done = was ? p.done.filter(x => x !== s.id) : [...p.done, s.id];
@@ -858,7 +838,7 @@ export async function renderFullBook(root, params, ctx) {
   const canonical=canonicalBookParams(params);
   if(canonical!==params){
     params=canonical;
-    history.replaceState(history.state,'','#/prep?'+params.toString());
+    history.replaceState(history.state,'','#/prep'+(params.size ? '?'+params.toString() : ''));
   }
   const rawId = params.get('chapter') || '';
   const id = ids.includes(rawId) ? rawId : '';
@@ -876,14 +856,14 @@ export async function renderFullBook(root, params, ctx) {
     }
     const localToc = root.querySelector('.br-localtoc');
     if (localToc) localToc.open = false;
-    if (key && (id === 'capstone' || !id || active.data)) position(active, key);
+    if (key && (!id || active.data)) position(active, key);
     return;
   }
 
   disposeFullBook(false);
   const s = {root, id, ctx, anchor: key, openGuide, figures: []};
   active = s;
-  if (/^\d/.test(id) || id === 'capstone' || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
+  if (/^\d/.test(id) || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
   if(key)rememberPosition(s,key);
   s.onScroll=()=>{
     clearTimeout(s.positionTimer);
@@ -896,11 +876,6 @@ export async function renderFullBook(root, params, ctx) {
   shell(s);
   events(s);
   if (!id) {
-    if (key) position(s, key);
-    return;
-  }
-  if (id === 'capstone') {
-    showChapter(s);
     if (key) position(s, key);
     return;
   }

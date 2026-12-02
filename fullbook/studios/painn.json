@@ -24,6 +24,12 @@
       "body": {
         "zh": "以 O 为接收端，两条 O→H 单位方向分别为 (1,0,0)、(cos θ,sin θ,0)。一般形状为 s:[N,C]、v:[N,C,3]。PaiNN 通过距离滤波和邻居标量生成标量门，从而保持方向项的等变性。这里 C=1，两个邻居的 v 都为零，方向门同为 g。",
         "en": "At receiver O the two unit directions are (1,0,0) and (cos θ,sin θ,0). In general s has shape [N,C] and v has shape [N,C,3]. Radial filters and neighbor scalars give scalar gates, preserving equivariance of the directional terms. Here C=1, both neighbor vectors start at zero and the directional gates equal g."
+      },
+      "fragment": "edges",
+      "demo": "messages = edge_messages(inputs['angle'], inputs['rotation'], inputs['gate'])\nfor j, vector in enumerate(messages, 1):\n    print(f'H{j} -> O:', tuple(round(x, 6) for x in vector))",
+      "observe": {
+        "zh": "图 2b 的方向支路把标量系数乘单位键向量。门为 1 时，第一条消息沿 x，第二条沿 y；邻居起始向量为零只会抹去传递旧向量的另一支路。把消息的发送方向和基向量的取向分别写在纸上。",
+        "en": "In Fig. 2b the directional branch multiplies a scalar coefficient by a unit bond vector. With unit gates, one message points along x and one along y. A zero initial neighbor vector suppresses only the branch that transports an existing vector. Label the message sender separately from the orientation of the geometric basis."
       }
     },
     {
@@ -34,6 +40,12 @@
       "body": {
         "zh": "每条 H→O 边贡献标量 0.25 和向量 gû，聚合后标量为 1+0.25+0.25=1.5。初始 O 向量为零，因此中间向量 v=g(û₁+û₂)。转动构型时先转单位方向，再求和，便能直接检验 v 的变换。",
         "en": "Each H→O edge contributes 0.25 to the scalar and gû to the vector. Their sum raises the initial O scalar of 1 to 1.5. Its previously zero vector becomes v=g(û₁+û₂). Rotate directions before summing to test its transformation directly."
+      },
+      "fragment": "aggregate",
+      "demo": "s, v = aggregate(messages)\nprint('scalar after messages:', s)\nprint('vector after messages:', tuple(round(x, 6) for x in v))\nassert aggregate(messages[::-1]) == (s, v)",
+      "observe": {
+        "zh": "默认 v=(1,1,0)，其长度为 √2；同时收到的标量为 1.5。交换两个 H 编号，入边的次序改变，和保持。把键角改为 180° 时两支向量趋于相消，标量路径仍然存在。",
+        "en": "At the default geometry v=(1,1,0) has length √2 and the scalar is 1.5. Swapping H labels exchanges the incoming edges and preserves their sum. Near 180° the two directions cancel while the scalar path remains active."
       }
     },
     {
@@ -44,6 +56,12 @@
       "body": {
         "zh": "取通道线性映射 Uv=v、Vv=2v，二者只改变通道尺度。原论文将 ‖Vv‖ 与 s 交给门控网络，另用 (Uv)·(Vv) 作标量收缩。本例把门具体取为 aₛₛ=‖Vv‖/2、aₛᵥ=1/4、aᵥᵥ=−1/4，仍保留了两条向标量反馈的路径。",
         "en": "Set the channel maps to Uv=v and Vv=2v. The paper sends ‖Vv‖ and s to a gate network and separately contracts (Uv)·(Vv). Choose a_ss=‖Vv‖/2, a_sv=1/4 and a_vv=−1/4 for a transparent example with both scalar feedback paths."
+      },
+      "fragment": "mix",
+      "demo": "norm, dot, s_out, v_out = mix(s, v)\nprint(f'||Vv||={norm:.6f}, Uv·Vv={dot:.6f}')\nprint(f's_out={s_out:.6f}, v_out={tuple(round(x, 6) for x in v_out)}')",
+      "observe": {
+        "zh": "在原论文图 2c 中分别沿范数线和内积线追踪输入。两条反馈对应无量纲数 2√2 和 4；前者经 1/2，后者经 1/4。更新后标量 1.5+√2+1，向量更新则保留原方向、缩短至 3/4。通道映射 U、V 允许混合同类型的通道，三个笛卡尔轴共享系数。",
+        "en": "Trace the norm and dot-product branches of Fig. 2c separately. They carry dimensionless values 2√2 and 4, with coefficients 1/2 and 1/4. The updated scalar is 1.5+√2+1. The updated vector retains its direction at 3/4 of its length. Channel maps U,V can mix like feature channels, using the same coefficients on the three Cartesian axes."
       }
     },
     {
@@ -54,29 +72,54 @@
       "body": {
         "zh": "更新后的标量为 1.5+aₛₛ+aₛᵥ(Uv·Vv)，向量为 v+aᵥᵥUv。用 0.2 eV 乘中心标量作为示例读出。旋转前后的向量一般不同；比较的是旋转后重算的向量与原向量旋转后的差。构型物理能量须汇总所有原子能。",
         "en": "The updated scalar is 1.5+a_ss+a_sv(Uv·Vv) and the vector is v+a_vv Uv. A readout of 0.2 eV times the center scalar gives an illustrative site contribution. Compare a vector recomputed on the rotated structure with the rotated original vector. A physical structure energy also sums other atomic contributions."
+      },
+      "fragment": "rotate",
+      "demo": "for theta, phi in ((90, 0), (90, 90), (60, 0)):\n    _, vector = aggregate(edge_messages(theta, phi))\n    print(theta, phi, tuple(round(x, 6) for x in vector), f'{readout(theta, phi):.7f} eV')\nbase = aggregate(edge_messages(90))[1]\nrotated = aggregate(edge_messages(90, 90))[1]\nassert all(abs(a-b)<1e-12 for a,b in zip(rotated, rotate_z(base, 90)))",
+      "observe": {
+        "zh": "只旋转时 v 从 (1,1,0) 变为 (−1,1,0)，中心能量仍为 0.7828427 eV。只弯曲时向量长度从 √2 变为 √3，内积从 4 变为 6，能量随之变化。隐向量是内部特征；报告物理力需要对所有中心的总能量求坐标负梯度。",
+        "en": "Rigid rotation takes v from (1,1,0) to (−1,1,0) at the same site energy, 0.7828427 eV. Bending alone changes the vector length from √2 to √3 and the dot product from 4 to 6, so the site energy changes. A hidden vector is an internal feature. Physical forces require the negative gradient of the total energy over all centers."
       }
     }
   ],
   "exercises": [
     {
       "q": {
-        "zh": "默认 90° 的两条键夹成 180°，为什么能量项还没有变为零？",
-        "en": "At 180° why does the default energy contribution remain nonzero?"
+        "zh": "手算。90°、单位门，先算 Uv 和 Vv，再预测它们的点积。",
+        "en": "Hand calculation. At 90° with unit gates, form Uv and Vv. Predict their dot product."
       },
       "a": {
-        "zh": "两条方向消息相消，范数与点积归零；标量路径仍有 1.5，中心项为 0.3 eV。",
-        "en": "The two directional messages cancel, leaving zero norm and dot product. The scalar path retains 1.5, for a center contribution of 0.3 eV."
-      }
+        "zh": "Uv=(1,1,0)，Vv=(2,2,0)。点积等于 4，更新标量时该支路贡献 1。",
+        "en": "Uv=(1,1,0) and Vv=(2,2,0). Their dot product is 4, contributing 1 to the scalar update."
+      },
+      "expression": "mix(*aggregate(edge_messages(90)))[1]",
+      "expected": 4,
+      "hint": "Multiply matching Cartesian components, sum once, then apply the gate."
     },
     {
       "q": {
-        "zh": "将 g 从 1 加倍，点积反馈和范数反馈分别怎样变化？",
-        "en": "Double g from 1. How do the two scalar feedback terms scale?"
+        "zh": "改代码。把 90° 构型整体绕 z 轴旋转 90°。用你写的边消息求和填入旋转后的 x 分量，并比较读出能量。",
+        "en": "Modify the code. Rotate the 90° geometry by a quarter-turn about z. Sum the rotated edge messages in your own expression, enter the resulting x component and compare site energies."
       },
       "a": {
-        "zh": "Uv·Vv 随 g² 放大四倍，‖Vv‖ 随 |g| 加倍，标量消息的 0.5 增量不变。",
-        "en": "Uv·Vv grows fourfold with g², while ‖Vv‖ doubles with |g| and the scalar message increment stays at 0.5."
-      }
+        "zh": "可填 sum(edge[0] for edge in edge_messages(90,90))。向量变为 (−1,1,0)，读出仍为 0.7828427 eV。",
+        "en": "Use sum(edge[0] for edge in edge_messages(90,90)). The vector becomes (−1,1,0) and the energy remains 0.7828427 eV."
+      },
+      "expression": "aggregate(edge_messages(90, 90))[1][0]",
+      "expected": -1,
+      "hint": "Rotate the two directions first; project the sum onto x."
+    },
+    {
+      "q": {
+        "zh": "迁移。保持单位门，但把两键拉直到 180°。预测中心能量，并解释哪些标量反馈仍存在。",
+        "en": "Transfer. Keep unit gates and straighten the bonds to 180°. Predict the site energy and identify which scalar contributions survive."
+      },
+      "a": {
+        "zh": "方向项相消，范数与点积趋于零。标量路径仍保留 1.5，乘 0.2 eV 得到 0.30 eV。",
+        "en": "Directional messages cancel, so both feedback terms vanish. The scalar path retains 1.5, giving 0.30 eV after readout."
+      },
+      "expression": "readout(180)",
+      "expected": 0.3,
+      "hint": "Separate the scalar edge messages from the vector feedback."
     }
   ],
   "controls": [
@@ -116,6 +159,34 @@
   ],
   "outputs": [
     {
+      "key": "edge1x",
+      "label": {
+        "zh": "H1→O 消息 · x",
+        "en": "H1→O message · x"
+      }
+    },
+    {
+      "key": "edge1y",
+      "label": {
+        "zh": "H1→O 消息 · y",
+        "en": "H1→O message · y"
+      }
+    },
+    {
+      "key": "edge2x",
+      "label": {
+        "zh": "H2→O 消息 · x",
+        "en": "H2→O message · x"
+      }
+    },
+    {
+      "key": "edge2y",
+      "label": {
+        "zh": "H2→O 消息 · y",
+        "en": "H2→O message · y"
+      }
+    },
+    {
       "key": "vx",
       "label": {
         "zh": "聚合向量 x",
@@ -151,6 +222,13 @@
       }
     },
     {
+      "key": "updatedY",
+      "label": {
+        "zh": "更新后向量 y",
+        "en": "Updated vector y"
+      }
+    },
+    {
       "key": "scalar",
       "label": {
         "zh": "更新后标量",
@@ -181,6 +259,11 @@
     "updatedX": 0.75,
     "scalar": 3.914213562373095,
     "energy": 0.782842712474619,
-    "residual": 0
+    "residual": 0,
+    "edge1x": 1,
+    "edge1y": 0,
+    "edge2x": 0,
+    "edge2y": 1,
+    "updatedY": 0.75
   }
 }

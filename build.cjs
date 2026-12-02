@@ -7,6 +7,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 cp.execFileSync(process.execPath, [path.join(root, 'h2/build.cjs')], {stdio:'inherit'});
 cp.execFileSync(process.execPath, [path.join(root, 'build-reading.cjs')], {stdio:'inherit'});
 const app = esbuild.buildSync({entryPoints:[path.join(root,'app.js')],bundle:true,write:false,format:'iife',target:['chrome110','edge110'],minify:true,legalComments:'inline'}).outputFiles[0].text;
+require('./tools/course-review.cjs')(root);
 const h2 = read('h2/index.html');
 const safe = text => text.replace(/<\/script/gi,'<\\/script');
 const data = JSON.stringify({h2}).replace(/</g,'\\u003c');

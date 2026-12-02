@@ -44,3 +44,26 @@ for(const model of models.filter(m=>!focus.length||focus.includes(m.id))){
 }
 if(process.argv.includes('--json'))process.stdout.write(JSON.stringify(all));
 else console.log(Object.keys(all).length+' bilingual model studios, '+Object.values(all).flat().length+' input cases; finite outputs, analytic checkpoints and executed notebooks.');
+// The two pilot lessons vary geometry independently of the global coordinate frame.
+if (!process.argv.includes('--json')) {
+  const get = id => runInNewContext(readStudio(root,id).js + ';calculate',{});
+  const near = (x, y, tol=1e-10) => assert.ok(Math.abs(x-y)<tol, `${x} vs ${y}`);
+  const deep = get('deeppot'), vec = get('painn');
+  const d = (r, angle, rotation=0) => deep({r, angle, rotation});
+  near(d(1,90).d00, 1.5);
+  near(d(1,60).d00, 1.75);
+  near(d(1,90,90).b0x, -1);
+  near(d(1,90,90).b0y, 1);
+  for (const r of [1,1.2,1.7,2.1,2.51]) for (const angle of [60,90,120]) {
+    const original = d(r,angle), rotated = d(r,angle,45);
+    near(original.d10,rotated.d10);
+    near(original.energy,rotated.energy);
+    near(rotated.force,rotated.forceFD,2e-8);
+  }
+  const a = vec({angle:90,rotation:0,gate:1}), b = vec({angle:90,rotation:90,gate:1});
+  near(a.vx,1); near(a.vy,1); near(b.vx,-1); near(b.vy,1);
+  near(b.energy,0.2*(2.5+Math.sqrt(2)));
+  near(a.energy,b.energy); near(b.residual,0);
+  const bent = vec({angle:60,rotation:0,gate:1});
+  near(bent.inner,6); near(bent.energy,0.2*(3+Math.sqrt(3)));
+}

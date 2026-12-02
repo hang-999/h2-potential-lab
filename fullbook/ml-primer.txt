@@ -91,7 +91,7 @@ print((loss(.2+h)-loss(.2-h))/(2*h))
 @p 固定原子编号 0=O、1=Hₐ、2=Hᵦ。怎样从 R:[3,3] 构造能输入图网络的整数索引和几何数据？使用截断半径 r꜀=1.4 Å，排除自环，并为每个满足条件的原子对建立两个方向的消息边。 || Fix the indices 0=O, 1=Hₐ and 2=Hᵦ. How do we obtain integer indices and edge geometry for a graph network from R:[3,3]? Use a 1.4 Å cutoff, exclude self-loops and create two directed message edges for each neighbour pair.
 @cell edges
 @h2 两个索引对应哪两个原子？ || Which atoms do the two indices identify?
-@p 本课规定第一个索引 j 是发送原子，第二个索引 i 是接收原子。几何向量 dⱼ→ᵢ 取箭尾指向箭头，即 Rᵢ−Rⱼ。若某库使用接收中心指向邻居的约定，向量符号正好相反，而距离相同。 || Here the first index j denotes the sender and the second i the receiver. The displacement dⱼ→ᵢ points from tail to head and equals Rᵢ−Rⱼ. A library using centre-to-neighbour displacements has the opposite sign for the same message; the length is unchanged.
+@p 本课规定第一个索引 j 是发送原子，第二个索引 i 是接收原子。几何向量 dⱼ→ᵢ 取箭尾指向箭头，即 Rᵢ−Rⱼ。在 II.1（MolSSI 05a），边索引第一行是接收者，第二行是发送者，几何向量从中心指向邻居。同一条 H₁→O₀ 消息在本课记作 (1,0)，位移是 (−0.8,0,0) Å；在 II.1 记作 (0,1)，位移是 (+0.8,0,0) Å。两处的消息都进入 O，距离都是 0.8 Å。 || Here the first index j denotes the sender and the second i the receiver. The displacement dⱼ→ᵢ points from tail to head and equals Rᵢ−Rⱼ. In II.1 (MolSSI 05a), the first index row is the receiver, the second the sender, and the displacement points from centre to neighbour. For the same H₁→O₀ message, this lesson records (1,0) and (−0.8,0,0) Å; II.1 records (0,1) and (+0.8,0,0) Å. Both messages arrive at O, at distance 0.8 Å.
 @eq \mathcal E=\{(j,i):j\ne i,\ 0<\|\mathbf R_i-\mathbf R_j\|<r_c\},\qquad \Phi(d)=\left[\frac{\max(0,r_c-d)}{\ell}\right]^2,\quad \ell=0.2\,\text{Å}.
 @table j→i ; dⱼ→ᵢ (Å) ; d (Å) ; Φ(d)
 1→0 ; (−0.8, 0, 0) ; 0.8 ; 9

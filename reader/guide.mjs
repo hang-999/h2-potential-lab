@@ -13,7 +13,6 @@ export const guides = {
     exercise: '若再在原点加入一个 +e，将全体系沿 x 平移 3 Å，原来的平移检验会多出哪一项？',
     answer: '总电荷从零变为 +e，多出 (3,0,0) eÅ。应在比较式中加入 tΣq，或明确给体系选取怎样的原点。',
     prior: ['2.2','8.1','8.2'], sources: [source('e7e0c055','不变性与等变性'),source('12207e9b','点电荷两种残差'),source('be22b817','数据增强比较')],
-    capstone: '给最终模型增加两个独立的单元检查，分别返回能量不变残差与向量变换残差。'
   },
   '01b': {
     title: '用表示矩阵追踪一组特征', part: '理论精读',
@@ -25,7 +24,6 @@ export const guides = {
     exercise: '若一次测量只施加纯旋转，可用它判定一个三分量输出是 1o 还是 1e 吗？设计一个追加测量。',
     answer: '两种表示在 SO(3) 上行为相同。追加反演 P = −I；在相同的非零输入下，1o 对应的变换是 −I₃，1e 对应 +I₃。',
     prior: ['2.2','2.3','8.3'], sources: [source('74c81f2c','张量表示复合'),source('10c23bd9','Schur 正交关系'),source('7f58cd1a','反演的作用')],
-    capstone: '为最终模型的每类输出写出 D(R) 与 D(P)，据此选择正确的误差公式。'
   },
   '02a': {
     title: '读懂类型串与张量最后一维', part: '理论精读',
@@ -37,7 +35,6 @@ export const guides = {
     exercise: '把 (a×b)·c 声明为 0e，旋转测试均通过。为什么加入反演后出现误差？',
     answer: 'a,b,c 为极向量，反演时各变号。叉积保持，再点乘 c 得到负号；目标类型应为 0o。',
     prior: ['1.2','7.2','8.3'], sources: [source('759ca72f','类型与维数'),source('44d11689','展平张量切片'),source('cf4f0495','宇称标错的检验')],
-    capstone: '在原子、边和预测值之间加上类型和形状检查，先定位误接的张量轴。'
   },
   '02b': {
     title: '从一条键的方向读出整组球谐', part: '理论精读',
@@ -50,7 +47,6 @@ export const guides = {
     answer: '二阶多项式各分量乘 2²=4，组范数平方为 4²×5=80。反演保持二阶各分量，三阶每个分量变号。若重新启用输入归一化，二阶组范数平方回到 5。',
     prior: ['2.2','8.3','9.1','9.2','9.3'], sources: [source('cdf4e5b9','单位方向的完整分量'),source('58191ec3','输入尺度实验'),source('949727e5','三种归一化'),source('cdfeb7b0','球面积分'),source('31295e8e','正反两种变换')],
     keySections: ['cdf4e5b9','58191ec3','949727e5','cdfeb7b0','31295e8e','3d2d7690'],
-    capstone: '为每条边保存长度与单位方向，分别构造径向输入和球谐；用一条已知方向的边验证归一化。'
   },
   '03a': {
     title: '把外积的九个数拆为 1 + 3 + 5', part: '理论精读',
@@ -66,7 +62,6 @@ export const guides = {
     notesByCell: {
       '2939315d': '此处注释标了 (y,z,x)，是这一例的循环轴命名。02b 的数值调用在 e3nn 0.6.0 的原始输入 (x,y,z) 上直接得到 Y¹/√3=(x,y,z)。跨章比较具体分量时应先统一轴名与实基。'
     },
-    capstone: '画出模型使用的耦合路径，在实现前先排除宇称不匹配的读出并为每个路径写一个手算输入。'
   },
   '03b': {
     title: '沿一条可训练张量积指令追踪权重', part: '理论精读',
@@ -78,7 +73,6 @@ export const guides = {
     exercise: '不带偏置的等变线性层从 3×0e+2×1o 映射到 4×0e+2×1o。请数权重，解释为何无需为 x、y、z 分别学习一组。',
     answer: '标量块 3×4=12，向量块 2×2=4，共 16。一个向量副本到另一个副本的系数与 3×3 恒等矩阵相乘，才能与所有旋转交换。',
     prior: ['7.2','8.3','10.2'], sources: [source('779e3d0b','四权重张量积'),source('234fa5ac','逐条路径'),source('d0ff0eba','等变线性层')],
-    capstone: '为每一条自定义可学习路径记录输入类型、输出类型、重数连接与权重个数。'
   },
   '04': {
     title: '让非线性改变幅度并保留方向', part: '理论精读',
@@ -90,7 +84,6 @@ export const guides = {
     exercise: '把门输入改成伪标量 q∈0o。比较 q²、tanh(q)、sigmoid(q) 在反演下的类型。',
     answer: 'q² 为 0e，tanh(q) 为 0o，sigmoid(−q)=1−sigmoid(q)，一般不能单独标作 0e 或 0o。0o 门乘 1o 将产生 1e。',
     prior: ['8.3','10.3'], sources: [source('3f9ef78b','逐分量非线性的反例'),source('c1b0ca2c','手工重建 Gate'),source('76274249','伪标量激活的反演测试')],
-    capstone: '分别用正旋转与反演检查隐藏通道的非线性，保存一个逐分量激活造成误差的反例。'
   },
   '05a': {
     title: '用带方向的边记下原子环境', part: '理论精读',
@@ -102,7 +95,6 @@ export const guides = {
     exercise: '一维长度 4 Å 的周期盒内，i 在 0.2 Å、j 在 3.8 Å，截断为 1 Å。给出接收端 i 对应的 S 和相对位移。',
     answer: '取 S=−1，将 j 的坐标移至 −0.2 Å。位移为 −0.4 Å，反向边取 S=+1，位移为 +0.4 Å。',
     prior: ['1.3','4.1','11.1'], sources: [source('71da50c6','边方向约定'),source('af158109','单原子晶胞'),source('07cb6670','常规胞配位')],
-    capstone: '在最终模型的数据表中显式区分发送与接收索引。若处理周期体系，另存每条边的晶格平移。'
   },
   '05b': {
     title: '截断处也要检查能量的斜率', part: '理论精读',
@@ -114,7 +106,6 @@ export const guides = {
     exercise: '改用线性包络 f(r)=1−r/r_c（内侧），外侧为零。仍取 g=2 eV、r_c=4 Å，求边界两侧的力。',
     answer: '左侧 Fᵣ=+0.5 eV/Å，右侧为零。端点的能量两侧一致，力出现大小为 0.5 eV/Å 的跳变。',
     prior: ['3.1','3.3','4.3','11.2'], sources: [source('4775e9c1','高斯径向基'),source('44c3a4fe','两种平滑包络'),source('70a12086','截断两侧的定量比较')],
-    capstone: '对最终势安排一次穿越截断半径的双原子扫描，分别记录能量和径向力。'
   },
   '06a': {
     title: '沿一条边算完等变点卷积', part: '理论精读',
@@ -127,7 +118,6 @@ export const guides = {
     answer: '方向反转使 ℓ=1 变号，ℓ=0 与 2 保持。经过内积或两次变号后，标量读出可能掩盖中间向量的错误。应直接对照单边方向、球谐和预期的向量消息。',
     prior: ['9.2','10.2','11.1','11.2','11.3'], sources: [source('12dcc34f','乙醇图与平均度'),source('92947b7f','边方向的九个分量'),source('3c56f9c9','72 个权重'),source('d8b0c8ab','按接收端散射并归一化'),source('6e7b1207','整层等变检查')],
     keySections: ['12dcc34f','92947b7f','3c56f9c9','73b5bbb3','d8b0c8ab','ef6d4e1e','6e7b1207'],
-    capstone: '把最终模型的一次节点更新拆成边距离、球谐、径向权重、单边消息和按接收端的求和五份可核查的记录。'
   },
   '06b': {
     title: '用镜像形状检验读出的宇称', part: '理论精读',
@@ -139,7 +129,6 @@ export const guides = {
     exercise: '如果三根键的邻居完全同种且无区分标记，任意交换它们时，这个手写三重积能直接作分子级标签吗？',
     answer: '一个交换会使三重积变号，违反同种邻居置换不变性。需要可区分的物理特征或对置换正确组织的表示；原课网络聚合的是整张图。',
     prior: ['8.2','8.3','10.2','11.3'], sources: [source('86571df4','八张图的批处理'),source('c863b528','训练前的反例'),source('54b4a383','伪标量读出'),source('3184c037','反演后类别交换')],
-    capstone: '决定最终任务是否区分镜像，编写一个固定镜像对，验证输出宇称与任务相符。'
   },
   '07a': {
     title: 'SchNet：从标量距离滤波到三维原子力', part: '模型专题',
@@ -152,7 +141,6 @@ export const guides = {
     answer: '总能量增加 3.2 eV；常数项对坐标的梯度为零，所有力分量保持。改变分子大小时偏移也要按原子数累计。',
     prior: ['4.3','6.3','11.2','12.3'], sources: [source('4b1528ca','连续滤波实现'),source('d6aa875a','对坐标求力'),source('fce50a2f','氩验证集误差'),source('ccfd61a6','力的协变性')],
     keySections: ['a40b6883','4b1528ca','d6aa875a','fce50a2f','ccfd61a6'],
-    capstone: '建立距离型标量基线，记录三原子构型的总能量、每个力分量与旋转残差。'
   },
   '07b': {
     title: 'DimeNet：把角放在两条连续的有向边之间', part: '模型专题',
@@ -168,7 +156,6 @@ export const guides = {
     notesByCell: {
       '9c0644b1': '表中 SimpleDimeNet 的指标从本章验证预测计算；SchNet 的两个数由 schnet_07a 字典直接给出。若更换划分或重跑模型，需要同步更新对照行。'
     },
-    capstone: '给三原子实验增加固定两根键长的弯曲干预，记录哪个几何特征先变，并标明邻居间距离是否也变化。'
   },
   '07c': {
     title: 'rMD17 阿司匹林：用消融识别角度信息', part: '模型专题',
@@ -181,7 +168,6 @@ export const guides = {
     answer: '0.021 eV=21 meV，全构型除以 21 得 1 meV/atom。力误差取决于局部能量斜率，单点能量偏差无法给出。',
     prior: ['5.2','5.3','6.3','12.2'], sources: [source('910499f4','体系与训练验证划分'),source('b8b3c5be','构型分批'),source('59c61261','三种设置的同章比较')],
     keySections: ['910499f4','5902138f','d53ec858','39db75bf','59c61261'],
-    capstone: '为角度干预安排同一拆分和种子的三组对照，记录参数量、关掉的输入、能量及力的单位。'
   },
   '08a': {
     title: 'NequIP：从表示乘法判断通道何时可达', part: '模型专题',
@@ -194,7 +180,6 @@ export const guides = {
     answer: '1o⊗1o=0e⊕1e⊕2e，所以轴向量 1e 现在可达。数值是否非零还取决于几何、所选权重与是否保留该路径。',
     prior: ['8.3','10.2','10.3','11.3'], sources: [source('85be2b06','目标输出与门控输入'),source('e689cc5e','第一层可达路径'),source('bcb992a9','逐阶段核对形状'),source('9a40bc51','单块的等变检查')],
     keySections: ['c66d631f','85be2b06','e689cc5e','bcb992a9','ca0f3e96'],
-    capstone: '画一张按层的可达类型表，分别标出“允许”“可由本层输入生成”“本构型实测非零”。'
   },
   '08b': {
     title: 'SimpleNequIP：交付一个可独立核验的势', part: '模型专题',
@@ -207,7 +192,6 @@ export const guides = {
     answer: '经距离这一支通向坐标的梯度会消失；若另外保留了方向支，可能得到缺失径向分量的力。用小步长坐标差分对照，可在能量预测看似正常时发现问题。',
     prior: ['3.3','7.3','11.2','12.3'], sources: [source('ffd36c12','训练集平均度'),source('3a52cb8e','InteractionBlock'),source('52c0da5b','训练前两种残差'),source('c4f3ef90','导出模型复现输出')],
     keySections: ['307fb8bb','3a52cb8e','ef6494aa','52c0da5b','4f067387','c4f3ef90'],
-    capstone: '打包能量模型并复载固定参数；以坐标差分复核至少一个径向与一个横向的力分量。'
   },
   '08c': {
     title: '把能量和力的监督接到同一计算图', part: '模型专题',
@@ -225,7 +209,6 @@ export const guides = {
       '8e9ade5d': '阿司匹林的小批量代码改用总能量误差平方，以及力误差的每原子三维平方范数均值，即 sum(dim=-1).mean()。其力项数值为逐分量均方误差的三倍。最终表中报告的力 MAE 仍是逐分量绝对误差的平均。',
       'a67a5f83': 'SimpleNequIP 行的能量与力误差由本单元中的 E_hv、F_hv 与验证标签计算。SchNet 的 2.35 / 128.61 和 SimpleDimeNet 的 1.99 / 97.20 是 print 中写入的对照常量（依次为 meV/atom、meV/Å）。07c 本地保存表的对应读数是 2.47 / 130.12 和 2.00 / 97.47，引用比较时请注明使用哪一份运行记录。'
     },
-    capstone: '为最终模型写出能量损失与力损失各自的规约方式、单位和权重；选一个参数核对混合导数。'
   },
   '09a': {
     title: 'Allegro：沿边更新，在同一中心邻域内看环境', part: '模型专题',
@@ -241,7 +224,6 @@ export const guides = {
     notesByCell: {
       'b79c3ec3': '本次打印的 140 个分量中，三个 4×0e 的半开切片分别是 [0:4]、[48:52]、[116:120]。原单元取前 12 列，其中 4 至 11 列属于 1o。可改成 scalars = torch.cat([tp_out[:, sl] for (_, ir), sl in zip(tp.irreps_out, tp.irreps_out.slices()) if ir == o3.Irrep("0e")], dim=-1)。本形状示例对随机邻居特征直接求和；09b 的实作还乘平滑包络，并在求和后除以参考平均邻居数的平方根。'
     },
-    capstone: '给边项与整分子总能量分别安排一次截断外干预，在结果表中单列两种观测对象。'
   },
   '09b': {
     title: '沿 Allegro 的标量切片还原边能量', part: '模型专题',
@@ -257,7 +239,6 @@ export const guides = {
     notesByCell: {
       '9f538fb6': '第一行是本章模型对验证集的评估，第二行 NequIP 的 1.51 meV/atom 与 85.28 meV/Å 是直接写入 print 的 08c 对照读数。'
     },
-    capstone: '在代码审读中定位所有标量切片与最终包络，分别验证奇宇称输入和截断外双原子极限。'
   },
   '10a': {
     title: 'ACE：从邻居密度到可验证的多体基', part: '模型专题',
@@ -270,7 +251,6 @@ export const guides = {
     answer: '少算了反序项 3×2 及两个对角项，缺 6+13=19。反演可检查收缩输出的宇称，不能诊断所有漏算项，两种检验都要做。',
     prior: ['9.3','10.2','11.2','12.1'], sources: [source('56772452','密度求和及对角项'),source('03ab8e3a','径向与角向的形状'),source('398ee467','显式双和核对'),source('a08974cf','三个奇通道的收缩')],
     keySections: ['4c60727b','56772452','398ee467','ad0ed184','a08974cf'],
-    capstone: '选取一个低阶不变量，分别用直接邻居枚举和密度乘积重算，核对重复索引及反演符号。'
   },
   '10b': {
     title: 'MACE：分开数关联阶、角阶和消息轮数', part: '模型专题',
@@ -283,7 +263,6 @@ export const guides = {
     answer: '体系总共只有三个不同原子，无法实现四个不同原子的项。可重复使用邻居索引，例如 A 的三次积含 j=k=l 或 j=k≠l，这些仍是三因子的关联项。',
     prior: ['10.2','11.3','12.1','12.2'], sources: [source('faadf204','关联阶与有序邻居求和'),source('cc7837cd','构造 A/B 基'),source('8419108c','体阶递推与适用条件'),source('9e081f85','两层三阶上界')],
     keySections: ['faadf204','cc7837cd','8419108c','9e081f85','4dc34859'],
-    capstone: '做两项独立干预：固定轮数改 ν，固定 ν 改轮数。分别比较同邻域的角关联与二跳依赖。'
   },
   '12a': {
     title: 'cuEquivariance：跨实现核对群、布局与数值', part: '模型专题',
@@ -300,7 +279,6 @@ export const guides = {
       '37066920': '两段代码对输出的筛选不同：e3nn 只要求 ℓ≤1，因而保留 1o⊗1o→1e；cuEquivariance 的允许输出只有 0e 和 1o。得到五条与四条路径，源于这项设置。要比较同一算子，还须对齐目标类型、路径尺度和权重。',
       '40a7c977': '6.66×10⁻¹⁶ 是上游 CUDA Notebook 保存的读数。本例先将 500 个输入向量归一为单位方向，再以 normalize=False 分别求 ℓ=0,1,2 的球谐；e3nn 明确使用 component 归一化。最后两个 (4,128)→(4,64) 只比较形状。普通 torch.nn.Linear 没有按群表示绑定权重。'
     },
-    capstone: '提交一次可复现的模型迁移检查，记录群、布局、归一化、数据类型，分别比较能量、力及等变残差。'
   }
 };
 
@@ -309,6 +287,3 @@ export const formulaIndex = Object.entries(guides).map(([id, guide]) => ({
   cells: guide.sources.map(({cell}) => cell), prior: guide.prior
 }));
 
-export const capstoneLinks = Object.entries(guides)
-  .filter(([, guide]) => guide.part === '模型专题')
-  .map(([id, guide]) => ({id, title: guide.title, task: guide.capstone, cells: guide.keySections}));

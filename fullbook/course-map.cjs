@@ -20,10 +20,9 @@ part('III','III　不变基线与几何极限','III · Invariant baselines and g
 part('IV','IV　现代等变原子间势','IV · Modern equivariant interatomic potentials',
   ['model-painn','08a','08b','08c','09a','09b','10a','10b','model-escn','model-equiformerv2','model-esen','model-uma'],
   ['IV.1','IV.2a','IV.2b','IV.2c','IV.3a','IV.3b','IV.4a','IV.4b','IV.5','IV.6','IV.7','IV.8']);
-part('V','V　综合实践','V · Capstone',['capstone'],'V');
-part('VI','VI　高性能算子专题','VI · High-performance operators',['12a'],'VI');
+part('high-performance','V　高性能算子专题','V · High-performance operators',['12a'],'V');
 part('ref','参考资料','Reference',['further-reading','bibliography','style-guide']);
-const legacyParts=['guide','I','II','III','IV','VI','V','0','III'];
+const legacyParts=['guide','I','II','III','IV','high-performance',null,'0','III'];
 
 function getChapter(id) { return chapters.get(id); }
 function getPart(key) { return parts.find(p=>p.key===key); }

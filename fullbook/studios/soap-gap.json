@@ -22,8 +22,8 @@
         "en": "Fix an explicit projection convention"
       },
       "body": {
-        "zh": "用两团相同的高斯邻居密度，截取一个径向壳层及 ℓ=0,1。将各阶共有的径向与球谐系数缩放成 1；标量系数为 2，一阶实系数为 u₁+u₂。绕任意轴转动时这三个一阶分量会混合，而它们的平方和不变。",
-        "en": "Use identical Gaussian neighbor densities, retaining one radial shell and ℓ=0,1. Rescale the common radial and harmonic factors within each degree to one. The scalar coefficient is 2 and the three real first-degree coefficients form u₁+u₂. A rigid rotation mixes the components while preserving their squared norm."
+        "zh": "用两团相同的高斯邻居密度，截取一个径向壳层及 ℓ=0,1。将各阶共有的径向与球谐系数缩放成 1；标量系数为 2，一阶实系数为 u₁+u₂。绕任意轴转动时这三个一阶分量会混合，而它们的平方和不变。 对照先修 12.1 的 component 约定 Y¹=√3u，那里的一阶自功率是这里的三倍。两条单位键从 90° 弯到 60°，本例由 2 到 3，先修例由 6 到 9。",
+        "en": "Use identical Gaussian neighbor densities, retaining one radial shell and ℓ=0,1. Rescale the common radial and harmonic factors within each degree to one. The scalar coefficient is 2 and the three real first-degree coefficients form u₁+u₂. A rigid rotation mixes the components while preserving their squared norm. In prerequisite 12.1 the component-normalized basis is Y¹=√3u, so its degree-one self-power is three times ours. Bending two unit bonds from 90° to 60° changes our value from 2 to 3 and theirs from 6 to 9."
       }
     },
     {
@@ -52,8 +52,8 @@
         "en": "Decompose a new prediction"
       },
       "body": {
-        "zh": "依次算 q 到两个参考环境的核，显示 α₁k₁ 和 α₂k₂ 后求和。这里的训练标签直接属于局域环境；在 GAP 的能量与力训练中，构型能量对应各中心局域能的总和，力观测还作用于核的坐标导数。真实的局域能分解一般不能直接从电子结构输出读取。",
-        "en": "Compute the two query-to-reference kernels, inspect α₁k₁ and α₂k₂, then sum. The toy labels belong to individual environments. GAP fitted to structure energies instead observes sums over centers, and force labels act on coordinate derivatives of kernels. An electronic-structure calculation generally does not supply a unique local-energy decomposition."
+        "zh": "依次算 q 到两个参考环境的核，显示 α₁k₁ 和 α₂k₂ 后求和。这里的训练标签直接属于局域环境；在 GAP 的能量与力训练中，构型能量对应各中心局域能的总和，力观测还作用于核的坐标导数。真实的局域能分解一般不能直接从电子结构输出读取。 默认 60° 是第二个训练环境的回代。把查询角改到未参与拟合的 75°，两项分别约为 +0.346641 和 −0.149000 eV，总和约 0.197641 eV。",
+        "en": "Compute the two query-to-reference kernels, inspect α₁k₁ and α₂k₂, then sum. The toy labels belong to individual environments. GAP fitted to structure energies instead observes sums over centers, and force labels act on coordinate derivatives of kernels. An electronic-structure calculation generally does not supply a unique local-energy decomposition. The default 60° query re-evaluates the second training environment. Move to the held-out angle of 75°: the two contributions are approximately +0.346641 and −0.149000 eV, summing to 0.197641 eV."
       }
     }
   ],
