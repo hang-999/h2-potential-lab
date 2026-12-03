@@ -1,3 +1,4 @@
+const transitions=require('./lecture-transitions.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -45,12 +46,15 @@ function attachStudio(root,lesson,model) {
   const md=(suffix,html)=>({id:model.id+'-'+suffix,kind:'markdown',studioCell:true,html:langPair(html)});
   const idx=models.indexOf(models.find(m=>m.id===model.id)), prev=models[idx-1];
   for(const [i,lang] of ['zh','en'].entries()) {
-    const link=prev ? '<a href="'+route(prev)+'">'+esc(prev.title)+'</a>' : '<a href="#/prep?chapter=06a">06a</a>';
-    const bridge='<div class="studio-opening"><p>'+link+' · '+esc(bridges[model.id][i])+'</p><p><strong>'+esc(def.question[lang])+'</strong></p><p class="studio-prereq">'+esc(def.prereq[lang])+'</p></div>';
+    const host=transitions.embedded[model.id];
+    const link=host ? '<a href="#/prep?chapter='+model.chapter+'&amp;cell='+host[0]+'">'+(i?'Preceding derivation':'前一段推导')+'</a>' : prev ? '<a href="'+route(prev)+'">'+esc(prev.title)+'</a>' : '<a href="#/prep?chapter=06a">II.3</a>';
+    const bridge='<div class="studio-opening"><p>'+link+' · '+esc(host?host[2+i]:bridges[model.id][i])+'</p><p><strong>'+esc(def.question[lang])+'</strong></p><p class="studio-prereq">'+esc(def.prereq[lang])+'</p></div>';
     lesson.cells[0].html[lang]=lesson.cells[0].html[lang].replace(/(<\/h[1-4]>)/i,'$1'+bridge);
+    if(host)lesson.cells.at(-1).html[lang]+='<p><a href="#/prep?chapter='+model.chapter+'&amp;cell='+host[1]+'">'+esc(host[4+i])+'</a></p>';
   }
   const equations=new Map(studioMath[model.id]);
-  const cells=def.steps.map((step,i)=>md('derive-'+(i+1),l=>'<h3>'+esc(step.title[l])+'</h3>'+paragraph(step.body[l])+(equations.get(i)||'')));
+  const turn=transitions.turns[model.id];
+  const cells=def.steps.map((step,i)=>md('derive-'+(i+1),l=>'<h3>'+esc(step.title[l])+'</h3>'+(turn[0]===i+1?'<p class="concept-bridge">'+esc(turn[l==='zh'?1:2])+'</p>':'')+paragraph(step.body[l])+(equations.get(i)||'')));
   cells.push(md('paper',l=>'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(def.source.url)+'">'+esc(def.source.label)+'</a> · '+esc(def.source.location[l])+'</p>'));
   cells.push(md('experiment',l=>'<h3>'+(l==='zh'?'改变输入，核对中间量':'Change an input and check the intermediates')+'</h3><div data-model-studio="'+model.id+'"></div><p><a download href="fullbook/resources/model-notebooks/'+model.id+'.ipynb">'+(l==='zh'?'下载本课双语 Python Notebook':'Download this bilingual Python notebook')+'</a> · <a download href="fullbook/resources/model-notebooks.zip">'+(l==='zh'?'全部 19 课':'All 19 notebooks')+'</a></p>'));
   const nbPath=path.join(root,'fullbook','resources','model-notebooks',model.id+'.ipynb');

@@ -12,6 +12,7 @@ function chineseEdition(html, title) {
     .replace('aria-label="Article editions"', 'aria-label="阅读版本"')
     .replace('<span aria-current="page" lang="en">English</span>', '<a href="index.html" lang="en">English</a>')
     .replace('<a href="zh.html" lang="zh-CN">中文</a>', '<span aria-current="page">中文</span>')
+    .replace('← Graph reading room','← 图网络阅读馆')
     .replace('Original publication ↗', '作者原站 ↗')
     .replace('Source &amp; license ↗', '源码与许可 ↗');
 }

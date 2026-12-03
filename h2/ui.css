@@ -46,3 +46,5 @@ body.embedded .header{display:none}body.embedded main{padding-top:8px}body.embed
 [data-theme=dark] svg [fill="#f2f7fd"]{fill:#1b3147;stroke:#405971}
 [data-theme=dark] svg .node [fill="white"]{fill:#22364a}
 [data-theme=dark] svg [stroke="#8056aa"]{stroke:#cba5ed}
+
+#h2-appearance{display:flex;gap:.4rem;justify-content:flex-end;padding:.3rem .75rem}body.embedded #h2-appearance{display:none}

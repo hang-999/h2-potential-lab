@@ -29,7 +29,7 @@ for(const item of catalog.chapters){
       const {reuseUpstream,...attrs}=o,key=o.kind==='png'?'data':'figure';reused++;
       return {...attrs,[key]:c.upstream[reuseUpstream][key]};
     });
-    if(!c.studioCell)for(const o of c.upstream||[]){outputs++;images+=Number(o.kind==='png');plots+=Number(o.kind==='plotly');}
+    if(item.kind==='lesson'&&!c.modelAddition)for(const o of c.upstream||[]){outputs++;images+=Number(o.kind==='png');plots+=Number(o.kind==='plotly');}
   }
   const originalCells=rendered.cells.filter(c=>!c.modelAddition);
   assert.deepEqual({...rendered,cells:originalCells},source,'Lossless original cells and both output origins: '+item.id);

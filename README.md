@@ -89,7 +89,9 @@ flowchart LR
   B[构建脚本] --> O[可离线阅读的课程文件夹]
 ```
 
-测试覆盖原有六组检查、新模型梯度与对称性、数据与事务、Worker 和默认收敛。实际结果与浏览器验收范围见 [本版验收说明](VALIDATION-V6.0.md)。独立参考样例随源码保存；`generate-reference.py` 仅用于开发者重建 NumPy 参考，不是运行依赖。
+测试覆盖原有六组检查、新模型梯度与对称性、数据与事务、Worker 和默认收敛。实际结果与浏览器验收范围见 [本版验收说明](VALIDATION-V6.1.md)。独立参考样例随源码保存；`generate-reference.py` 仅用于开发者重建 NumPy 参考，不是运行依赖。
 
 main 推送后，Actions 通过测试与可复现构建才部署 Pages，部署静态网页、课程资源和下载包。旧 [v3.1 提交](https://github.com/hang-999/h2-potential-lab/tree/2597ffbc626e2b3c6dcf7a89e74bb39ee430e232)与 [v4 归档分支](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)可继续查看。
 
+
+全站右上角可直接切换语言和主题。七讲快速入门、机器学习五讲图例与实验工作台均支持离线中英文。运行 `npm test` 验证内容与数值，见 [验收说明](VALIDATION-V6.1.md)。

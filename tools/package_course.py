@@ -15,7 +15,7 @@ IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
                ".pytest_cache", ".venv", "_site", "qa"}
 OFFLINE_FILES = ("index.html", "COURSE-REVIEW.html",
                  "fullbook/COVERAGE.md", "fullbook/coverage.json", "fullbook/README.md",
-                 "COURSE-ACCEPTANCE.md", "READER.md", "VALIDATION-V6.0.md",
+                 "COURSE-ACCEPTANCE.md", "READER.md", "VALIDATION-V6.1.md",
                  "TRAINING.md", "SCIENCE.md", "NUMERICS.md", "API.md", "SCENE.md",
                  "TRAINING-INSPECTOR.md", "ENERGY_FORCE.md",
                  "README.md", "THIRD_PARTY_NOTICES.md",

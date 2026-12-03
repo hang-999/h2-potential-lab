@@ -2,12 +2,14 @@
 // node fullbook/ml-primer.cjs [path/to/fullbook/tools/node_modules]
 const fs = require('node:fs');
 const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const {figure} = require('./primer-figures.cjs');
 const {makeMath, esc} = require('../reader/markdown.cjs');
-const renderMath = makeMath(path.join(process.argv[2] || path.join(__dirname, 'tools/node_modules'), 'mathjax-full'));
+const renderMath = makeMath(process.argv[2] ? path.resolve(process.argv[2],'mathjax-full') : path.dirname(require.resolve('mathjax-full/package.json')));
 const lines = fs.readFileSync(path.join(__dirname, 'ml-primer.txt'), 'utf8').split(/\r?\n/);
 const out = path.join(__dirname, 'supplements');
 fs.mkdirSync(out, {recursive:true});
-let lesson, cell, equation;
+let lesson, cell, equation, continuation;
 function pair(source) {
   const [zh, en = zh, ...rest] = source.split(' || ');
   if (!zh || !en || rest.length) throw Error('Malformed pair: '+source);
@@ -15,6 +17,10 @@ function pair(source) {
 }
 const inline = source => esc(source).replace(/~([^~]+)~/g,'<code>$1</code>');
 function add(format) {
+  if(continuation){
+    cell={id:continuation,kind:'markdown',html:{zh:'',en:''}};
+    lesson.cells.push(cell);continuation=null;
+  }
   if (!cell) throw Error('Missing cell');
   for (const lang of ['zh','en']) cell.html[lang] += format(lang)+'\n';
 }
@@ -30,6 +36,7 @@ for (let i=0;i<lines.length;i++) {
     save(); const [number,...title]=raw.split(' ');
     lesson={id:'ml-'+number,title:pair(title.join(' ')),cells:[]}; cell=null; equation=0;
   }else if(tag==='cell'){
+    continuation=null;
     cell={id:lesson.id+'-'+raw,kind:'markdown',html:{zh:'',en:''}};
     if(lesson.cells.some(c=>c.id===cell.id))throw Error(cell.id);
     lesson.cells.push(cell);
@@ -46,7 +53,14 @@ for (let i=0;i<lines.length;i++) {
     const linesOfCode=[];
     while (++i<lines.length && lines[i]!=='@end')linesOfCode.push(lines[i]);
     if(i===lines.length)throw Error('Unterminated code');
-    add(()=>'<pre><code>'+esc(linesOfCode.join('\n'))+'</code></pre>');
+    const source=linesOfCode.join('\n'),id=cell.id+'-python';
+    const py=process.env.MLIP_PYTHON || (process.platform==='win32'?'python':'python3');
+    const run=spawnSync(py,['-B','-X','utf8','-'],{input:source,encoding:'utf8',timeout:10000});
+    if(run.error || run.status!==0)throw Error(id+': '+(run.error?.message||run.stderr||run.status));
+    lesson.cells.push({id,kind:'code',primerExample:true,source,upstream:[{kind:'text',name:'stdout',text:run.stdout.replace(/\r\n/g,'\n')}]});
+    continuation=cell.id+'-interpret';
+  }else if(tag==='figure'){
+    add(lang=>figure(Number(raw),lang));
   }else if(tag==='table'){
     const rows=[raw.split(' ; ').map(pair)];
     while(++i<lines.length && lines[i]!=='@end'){

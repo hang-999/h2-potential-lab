@@ -1,0 +1,146 @@
+[
+  [
+    "From geometry to supervised samples",
+    "One force component is easily mistaken for an independent sample when moving from a label table to a trajectory split.",
+    "List two neighboring frames and their rotated copies with their geometry and group IDs. Track the nine Cartesian force components per frame. Each rotated copy inherits the split of its parent.",
+    "Adding 5 eV to every energy shifts the example from 0.08 to 5.08 eV. The net force and group assignments stay the same."
+  ],
+  [
+    "Multilayer perceptrons",
+    "A program can output forces and weight gradients together, although different quantities are held fixed.",
+    "For the short bond, first calculate the hidden values (0.313262, 1.313262), then the structure energy of 0.09609161 eV. Perturb bond length and readout weight separately.",
+    "With coordinates fixed, one update at learning rate 0.1 changes w from 0.2 to about 0.19922687. The reference labels are unchanged."
+  ],
+  [
+    "From coordinates to graphs",
+    "Integer indices can hide which atom sends the message and which direction defines the displacement.",
+    "Trace edge 1→0 through its index, displacement and length. Its reverse edge has the same length and opposite displacement.",
+    "Increase the cutoff past the H–H distance of 1.44222 Å. Four directed edges become six. Explain when an additional image index is necessary."
+  ],
+  [
+    "A round of message passing",
+    "In-place updates may silently mix old and new node states in a single round.",
+    "Keep the short-bond messages separate: Hₐ→O contributes 0.9, O→Hₐ contributes 1.8. Store every message before aggregation. Oxygen receives 1.0 and moves from 2 to 3.",
+    "Swap the H labels and permute the edges consistently. Node features permute; the total energy is unchanged."
+  ],
+  [
+    "Training and validation",
+    "A validation-set error and a single extrapolation residual have different denominators.",
+    "Separate one energy residual per configuration from three force components per atom. Count the terms before selecting units and loss weights.",
+    "At the short-bond probe, the prediction is 0.2085 eV and the reference 0.29 eV. Report the residual of −0.0815 eV separately from the validation-set size and error."
+  ],
+  [
+    "ACSF / BPNN",
+    "The angular channel at oxygen alone cannot account for hydrogen-centered contributions.",
+    "Tabulate species and neighbor-pair channels at O, H₁ and H₂. At 90° the O radial channel is 1 and its angular channel is about 0.00308047.",
+    "Exchange the hydrogen labels. Two atomic contributions exchange places while their sum stays fixed."
+  ],
+  [
+    "SOAP–GAP",
+    "Different normalization conventions give degree-one self-powers of 6 and 9 versus 2 and 3. The default query may coincide with a training environment.",
+    "Compare Y¹=√3u with the scaled direction u. For two unit bonds this changes the self-power by a factor of three. First back-substitute the 60° training example.",
+    "At the unseen angle of 75°, default regularization gives contributions of about +0.346641 and −0.149000 eV, totaling about 0.197641 eV."
+  ],
+  [
+    "Linear ACE",
+    "Linearly dependent design columns can produce multiple equivalent coefficient vectors.",
+    "Write the two columns b and 2b. Coefficients 0.04 and 0.08 give a combined slope of 0.20.",
+    "Use 0.20 and 0 instead. Compare predictions over all angles and determine why the ridge penalty distinguishes the coefficient vectors."
+  ],
+  [
+    "DeepPot-SE",
+    "Combining the embedding, environment matrix and readout in one call hides where bond angle first appears.",
+    "Inspect two environment rows, their direction columns and the two radial embedding channels. The contracted D₀₀ is 1.50 at 90° and 1.75 at 60°.",
+    "Rotate the whole structure, then stretch only the second bond. Check invariance in the first case and use a central difference for the radial force in the second."
+  ],
+  [
+    "EANN",
+    "Squaring the sum of orbital amplitudes produces a cross term between neighbors.",
+    "For L=1, separate the two self terms and the term 2u·v, which vanishes at a right angle.",
+    "Bend to 60° with equal unit directions. The squared sum changes from 2 to 3. Identify the terms affected by changing one species weight."
+  ],
+  [
+    "GM-NN",
+    "The second moment of a regular tetrahedron is proportional to the identity, masking component mixing.",
+    "Rotate a planar square about y by 45°. Mxx changes from 2 to 1 and Mxz from 0 to −1; the full contraction remains 8.",
+    "Return to the tetrahedron. Explain the diagonal value of 4/3 and its insensitivity to rotation."
+  ],
+  [
+    "NEP3",
+    "Distinguish a trainable radial expansion coefficient from an angular-channel coefficient.",
+    "Hold the angle at 60°, perturb the two coefficients independently and follow both descriptor columns. The default energy is 0.35 eV.",
+    "Make symmetric perturbations to one coefficient at a time and compare each energy derivative with the displayed sensitivity."
+  ],
+  [
+    "CGCNN",
+    "Repeated atom indices can refer to different periodic images.",
+    "Attach a cell shift to each edge, compute the gated messages and distinguish the per-atom readout from the supercell total.",
+    "Set the gate input to zero and replicate the cell. The teaching readout stays at 0.5 eV/atom while the total scales with atom count."
+  ],
+  [
+    "SchNet",
+    "An angle may influence a distance-only network indirectly via an extra H–H edge.",
+    "Compare two-round dependencies on a star graph and on the radius graph containing H–H. Identify which old features first reach O.",
+    "For two 1 Å bonds at 90° and cutoff 2.00 Å, the second-round O values are 3.223575 and 3.125. At cutoff 1.25 Å both are 1.386525. Compare graphs at the same cutoff."
+  ],
+  [
+    "DimeNet",
+    "A hand-calculated triplet needs a source edge and a target edge in the implementation.",
+    "Trace H₁→O→H₂ as a pair of edge indices. At 60° the illustrative path contributes about 0.731059.",
+    "At 120° predict the sign of this term before applying the nonlinear update. Rebuild the indices after relabeling the hydrogens."
+  ],
+  [
+    "M3GNet",
+    "Identify the bond that first receives a three-body contribution before energy and stress are read out.",
+    "List the third atom, central atom and target bond. At 60° the cosine is 0.5. Trace the three-body basis, updated bond and node features.",
+    "Apply symmetric positive and negative uniaxial strains near zero to check the stated stress sign and volume convention. A separate rigid rotation preserves lengths and angles."
+  ],
+  [
+    "PaiNN",
+    "If only the final vector sum is shown, the first directional signal from zero vector channels is hidden.",
+    "Write the two directed contributions separately, then compute channel mixing, norm and dot product. At a right angle the resultant is (1,1,0).",
+    "After a 90° rotation it is (−1,1,0). Bending one bond instead changes the norm and can change the scalar readout."
+  ],
+  [
+    "NequIP",
+    "A symmetry-allowed path still needs a nonzero input in that layer.",
+    "From scalar species embeddings and a direction basis form a 1o channel. Identify the subsequent interaction block that couples it with another direction.",
+    "Invert all directions and predict the signs of a polar vector, an axial vector and the final 0e energy. Verify them in the implementation."
+  ],
+  [
+    "Allegro",
+    "Locality of a selected directed-edge energy and locality of a total-energy response are different questions.",
+    "Draw separate cutoff spheres for A→B and B→A. Move C outside A’s cutoff but inside B’s and trace each dependency.",
+    "At C=1.75 Å estimate the two derivatives of the selected A→B term and total energy separately. The web readout reports the A→B derivative. Repeat with additional local layers."
+  ],
+  [
+    "MACE",
+    "Both correlation order and layer count can change energy through distinct mechanisms.",
+    "Expand the quadratic density product into four ordered terms and mark repeated neighbor indices. At 90° the two self terms sum to 2.",
+    "Hold layer count fixed while changing order, then hold order fixed while adding a layer. Trace when a perturbation two hops away affects the center."
+  ],
+  [
+    "eSCN",
+    "The transverse axis of an edge-aligned frame is a choice; its local components depend on this choice.",
+    "Track the vectors before alignment, after the SO(2) block and after rotation back. Keep the edge direction fixed while rotating its transverse axes.",
+    "The two residuals compare transverse-axis choices and the global analytic expression. In the notebook rotate both edge u and feature h for a covariance check; the web edge control holds h fixed."
+  ],
+  [
+    "EquiformerV2",
+    "Separate attention normalization from angular quadrature error.",
+    "Check both scalar logits, verify that the softmax weights sum to one and weight the two vector values before projection.",
+    "Rotate the features before and after projection. Compare the six sampled directions ±x, ±y, ±z with continuous integration to isolate discretization error."
+  ],
+  [
+    "eSEN",
+    "A single value at the cutoff does not establish matching derivatives. Selecting a fixed number of nearest neighbors adds a ranking boundary.",
+    "Sample both sides of the cutoff using paired step sizes. Compare limiting energy, force and curvature. Record separately which neighbors survive ranking.",
+    "Exchange the distance order of two neighbors and compare all-neighbor and nearest-only outputs. Identify which boundary is smoothed by the envelope."
+  ],
+  [
+    "UMA",
+    "Geometry and routing conditions can change separately. Determine when premerged linear weights can still be reused.",
+    "Hold composition, charge, spin and task fixed. Compare weighted expert outputs with the merged linear map. The two default expert weights are 0.5.",
+    "Change only the task and recompute routing. The illustrative outputs are 0.25 and 1. Comparisons of real energies also require a common task and energy reference."
+  ]
+]

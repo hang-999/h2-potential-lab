@@ -2,6 +2,25 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {formulaIndex, guides} from './guide.mjs';
+import {guideEn} from './guide-en.mjs';
+import {examplePreview} from './examples.mjs';
+
+assert.deepEqual(Object.keys(guideEn),Object.keys(guides));
+for(const [id,note] of Object.entries(guideEn)){
+  assert(note.steps.length>=3,id);
+  for(const prose of [note.title,note.thesis,...note.steps,note.example,note.exercise,note.answer]){
+    assert(prose.trim().length>=14,id);
+    assert.doesNotMatch(prose,/\p{Script=Han}/u,id);
+  }
+}
+for(const [id,variants] of Object.entries({'02b':[{}, {unit:'原始边向量'}],'03a':[{}, {op:'反演',left:'换基 Q'}],'06a':[{}, {cut:.85}]})){
+  for(const values of variants){
+    const en=examplePreview(id,'en',values),zh=examplePreview(id,'zh',values);
+    assert.doesNotMatch(en,/\p{Script=Han}/u,id);
+    assert.match(zh,/\p{Script=Han}/u,id);
+    assert(en.includes('role="img"')&&en.includes('<dd>'),id);
+  }
+}
 
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const manifest = json(new URL('../prep/course-sources.json', import.meta.url));

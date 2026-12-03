@@ -1,6 +1,5 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
- if(parent===window){const preference=matchMedia('(prefers-color-scheme:dark)');const apply=()=>{document.documentElement.dataset.theme=preference.matches?'dark':'light';};apply();preference.addEventListener('change',apply);}
  if(document.body.classList.contains('embedded'))new ResizeObserver(()=>parent.postMessage({type:'mlip-h2-size',height:Math.ceil(document.body.getBoundingClientRect().height)},'*')).observe(document.body);
  let worker=null,version=0,state=null,pending=null,scheduled=false,dirty=false,lastError='',quantity='energy',residual=false,probeTimer=null,nextProbe=null,view='overview',inspector='summary',comparison=null,guideDismissed=false,gridKey='';
  const workerURL=URL.createObjectURL(new Blob([$('worker-source').textContent],{type:'text/javascript'}));

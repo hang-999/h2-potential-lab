@@ -1,3 +1,4 @@
+import {exampleLabel} from './example-labels.mjs';
 import {norm, dot, scale, sub, add} from '../prep/late-math.mjs';
 import {applyMatrix, rotation, coupledComponents, cgBasis, changeBasis, harmonicRotation,
         referencePositions, elementFeatures, edgeDetail, convolution}
@@ -26,7 +27,7 @@ const styles = `
 const readouts=rows=>'<dl>'+rows.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join('')+'</dl>';
 const fig=(name,svg)=>'<figure>'+svg+'<figcaption>'+name+'</figcaption></figure>';
 const art=(label,content,box='0 0 240 150')=>'<svg role="img" aria-label="'+label+'" viewBox="'+box+'">'+content+'</svg>';
-function bars(before,after){
+function bars(before,after,en){
   const top=Math.max(.001,...before.concat(after).map(Math.abs)), w=200/before.length;
   let out='<line x1="15" y1="65" x2="226" y2="65" stroke="currentColor" opacity=".4"/>';
   before.forEach((a,i)=>{
@@ -36,20 +37,20 @@ function bars(before,after){
     });
     out+='<text x="'+(19+i*w+w*.27)+'" y="133" text-anchor="middle" font-size="12">'+(i+1)+'</text>';
   });
-  return art('各分量转动前后的双柱比较',out);
+  return art(en?'Paired bars before and after rotation':'各分量转动前后的双柱比较',out);
 }
-function heat(m,blocks){
+function heat(m,blocks,en){
   const cell=12, gap=1, x0=10, y0=9;
   let out='<rect x="8" y="7" width="119" height="119" rx="3" fill="currentColor" fill-opacity="0.07"/>';
   m.forEach((row,i)=>row.forEach((v,j)=>{
-    out+='<rect x="'+(x0+j*(cell+gap))+'" y="'+(y0+i*(cell+gap))+'" width="'+cell+'" height="'+cell+'" fill="'+(v<0?'#d9683a':'#2b7fb3')+'" fill-opacity="'+Math.min(1,Math.abs(v))+'"><title>行 '+(i+1)+'，列 '+(j+1)+'，值 '+f(v,6)+'</title></rect>';
+    out+='<rect x="'+(x0+j*(cell+gap))+'" y="'+(y0+i*(cell+gap))+'" width="'+cell+'" height="'+cell+'" fill="'+(v<0?'#d9683a':'#2b7fb3')+'" fill-opacity="'+Math.min(1,Math.abs(v))+'"><title>'+(en?'Row ':'行 ')+(i+1)+(en?', column ':'，列 ')+(j+1)+(en?', value ':'，值 ')+f(v,6)+'</title></rect>';
   }));
   if(blocks)for(const [start,n] of [[0,1],[1,3],[4,5]]){
     out+='<rect x="'+(x0+start*13-.65)+'" y="'+(y0+start*13-.65)+'" width="'+(n*13-.1)+'" height="'+(n*13-.1)+'" fill="none" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.2"/>';
   }
-  return art('九行九列的矩阵热图',out,'0 0 135 135');
+  return art(en?'Nine-by-nine matrix heatmap':'九行九列的矩阵热图',out,'0 0 135 135');
 }
-function geometry(pos,from=null,to=null,forces=null){
+function geometry(pos,from=null,to=null,forces=null,en=false){
   // Orthographic xy projection; z stays in the numerical readout.
   const centroid=[0,1].map(k=>pos.reduce((a,p)=>a+p[k],0)/pos.length);
   const span=Math.max(.65,...pos.flatMap(p=>[Math.abs(p[0]-centroid[0]),Math.abs(p[1]-centroid[1])]));
@@ -69,83 +70,94 @@ function geometry(pos,from=null,to=null,forces=null){
   }
   for(let i=0;i<pos.length;i++)content+='<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="7.7" fill="'+(i===0?'#287c78':'#668db7')+'"/><text x="'+(pts[i][0]+11)+'" y="'+(pts[i][1]-6)+'" font-size="13">'+i+'</text>';
   if(forces)forces.forEach((v,i)=>{const [x,y]=pts[i];content+=arrow([x,y],[x+v[0]*72,y-v[1]*72],'#d06c37');});
-  return art('三原子坐标的 xy 投影',content);
+  return art(en?'Three-atom xy projection':'三原子坐标的 xy 投影',content);
 }
 const harmonicExample={
   title:'旋转一条边，跟踪整组球谐分量',question:'先固定键长并转动边，再把键长从 1 调到 2。两种操作分别改变哪些读数？',
   controls:[makeControl('r','键长 r / Å',.5,2.5,.05,1),makeControl('angle','绕 (1,2,3) 旋转 / °',0,180,1,45),
     choice('degree','角阶 ℓ',['0','1','2'],'2'),choice('unit','输入',['单位方向','原始边向量'],'单位方向'),
     choice('basis','输出归一化',['component','norm','integral'],'component')],
-  view(s){
+  view(s,en){
+    const tr=(zh,english)=>en?english:zh;
     // Pick a direction not parallel to the rotation axis.
     const l=+s.degree, v=scale([2,-1,3],s.r/Math.sqrt(14)), unit=s.unit==='单位方向';
     const result=harmonicRotation(v,s.angle*Math.PI/180,unit,s.basis);
     const a=result.before[l], b=result.after[l];
-    return fig('蓝为转前，绿为转后；横轴为实基分量序号。',bars(a,b))+readouts([
-      ['坐标与单位方向',vr(v)+' Å；'+vr(scale(v,1/s.r))],
-      ['转动后各分量',vr(b)],['转前 / 转后块范数',f(norm(a))+' / '+f(norm(b))],
-      ['旋转检验','‖Y(Rr) − D(R)Y(r)‖ = '+sci(result.error)]
-    ])+'<p>e3nn 实基使用 xyz 输入。原始坐标下 ℓ 阶多项式对长度按 r<sup>ℓ</sup> 缩放；单位方向只编码角度。component、norm、integral 分别改变输出块的尺度。固定参考长度 1 Å。</p>';
+    return fig(tr("蓝为转前，绿为转后；横轴为实基分量序号。","Blue shows the original components; green shows the rotated components, ordered in the real basis."),bars(a,b,en))+readouts([
+      [tr("坐标与单位方向","Position and unit direction"),vr(v)+' Å；'+vr(scale(v,1/s.r))],
+      [tr("转动后各分量","Rotated components"),vr(b)],[tr("转前 / 转后块范数","Block norm before / after"),f(norm(a))+' / '+f(norm(b))],
+      [tr("旋转检验","Rotation residual"),'‖Y(Rr) − D(R)Y(r)‖ = '+sci(result.error)]
+    ])+tr("<p>e3nn 实基使用 xyz 输入。原始坐标下 ℓ 阶多项式对长度按 r<sup>ℓ</sup> 缩放；单位方向只编码角度。component、norm、integral 分别改变输出块的尺度。固定参考长度 1 Å。</p>","<p>The e3nn real basis takes xyz inputs. For raw coordinates the degree-ℓ polynomial scales as r<sup>ℓ</sup>. Unit directions encode angles. The component, norm and integral conventions set different output scales. Reference length: 1 Å.</p>");
   }
 };
 const cgExample={
   title:'在同一组九维坐标中查看旋转与反演',question:'转动两个极向量后，九个乘积怎样混合？点选反演，看看三维块的符号。',
   controls:[makeControl('angle','旋转角 / °',0,180,1,48),choice('op','空间操作',['旋转','反演'],'旋转'),
     choice('left','左图矩阵',['D⊗D','换基 Q'],'D⊗D'),makeControl('row','读取行',1,9,1,2),makeControl('col','读取列',1,9,1,2)],
-  view(s){
+  view(s,en){
+    const tr=(zh,english)=>en?english:zh;
     const R=s.op==='反演'?[[-1,0,0],[0,-1,0],[0,0,-1]]:rotation(s.angle*Math.PI/180);
     const {uncoupled,coupled,leakage}=changeBasis(R),left=s.left==='换基 Q'?cgBasis:uncoupled;
     const u=[1,0,0],v=[0,1,0],U=applyMatrix(R,u),V=applyMatrix(R,v);
     const blocks=coupledComponents(U.flatMap(x=>V.map(y=>x*y)));
-    return '<div class="re-pair">'+fig(s.left,heat(left,false))+fig('Qᵀ(D⊗D)Q',heat(coupled,true))+'</div>'+
-    readouts([['第 '+s.row+' 行、第 '+s.col+' 列','左 '+f(left[s.row-1][s.col-1],5)+'　右 '+f(coupled[s.row-1][s.col-1],5)],
-      ['最大块外残差',sci(leakage)],['(eₓ⊗eᵧ) 变换后的 1e 块',vr(blocks.slice(1,4))]])+
-    '<p>蓝色为正、橙色为负，饱和色对应绝对值 1。Q 的行按 xx、xy、xz、yx、yy、yz、zx、zy、zz 排列；列按 0e ⊕ 1e ⊕ 2e 排列。输入同为 1o，反演使两个负号相乘。一般镜面反射下，轴向量按 det(R)R 变换。</p>';
+    return '<div class="re-pair">'+fig(exampleLabel(s.left,en?'en':'zh'),heat(left,false,en))+fig('Qᵀ(D⊗D)Q',heat(coupled,true,en))+'</div>'+
+    readouts([[tr("第 ","Row ")+s.row+tr(" 行、第 ",", column ")+s.col+tr(" 列",""),tr("左 ","Left ")+f(left[s.row-1][s.col-1],5)+tr("　右 ","; right ")+f(coupled[s.row-1][s.col-1],5)],
+      [tr("最大块外残差","Largest off-block value"),sci(leakage)],[tr("(eₓ⊗eᵧ) 变换后的 1e 块","Transformed 1e block of eₓ⊗eᵧ"),vr(blocks.slice(1,4))]])+
+    tr("<p>蓝色为正、橙色为负，饱和色对应绝对值 1。Q 的行按 xx、xy、xz、yx、yy、yz、zx、zy、zz 排列；列按 0e ⊕ 1e ⊕ 2e 排列。输入同为 1o，反演使两个负号相乘。一般镜面反射下，轴向量按 det(R)R 变换。</p>","<p>Blue is positive, orange negative; full saturation denotes magnitude one. Q has rows xx, xy, xz, yx, yy, yz, zx, zy, zz and columns grouped as 0e ⊕ 1e ⊕ 2e. The two 1o inputs each reverse under inversion. An axial vector transforms by det(R)R under reflection.</p>");
   }
 };
 const convExample={
   title:'从发送原子到接收原子，逐项算一条边',question:'选择一条入边，先预测它在三个通道的符号，再收紧截断半径，核对实际进入求和的边。',
   controls:[makeControl('r','原子 1 的 x / Å',.8,1.65,.05,1.25),makeControl('cut','截断半径 rc / Å',.85,2.4,.05,1.65),
     choice('edge','发送 j → 接收 i',['1 → 0','2 → 0','0 → 1','2 → 1','0 → 2','1 → 2'],'1 → 0'),choice('degree','输出通道',['0e','1o','2e'],'1o')],
-  view(s){
+  view(s,en){
+    const tr=(zh,english)=>en?english:zh;
     const p=referencePositions.map(x=>x.slice());p[1][0]=s.r;
     const [j,i]=s.edge.split(' → ').map(Number), e=edgeDetail(p,i,j,s.cut), c=convolution(p,s.cut),
       l=['0e','1o','2e'].indexOf(s.degree), slice=a=>a.slice(l*l,(l+1)*(l+1));
     const incoming=c.edges.filter(x=>x.i===i);
-    return fig('xy 投影；橙箭头表示 j → i 的消息。原子间距以三维坐标计算。',geometry(p,e.r<s.cut?j:null,i))+
-    readouts([['选中边',s.edge+'；d = '+f(e.r)+' Å；'+(e.r<s.cut?'在邻域内':'截断后为零')],
-      ['几何与球谐','r̂ᵢⱼ = '+vr(e.unit)+'；Y = '+vr(slice(e.Y))],
-      ['径向权重与张量积','w = '+f(e.radial[l])+'；hⱼ = '+f(elementFeatures[j],2)+'；TP = '+vr(slice(e.tp))],
-      ['截断后的边消息','u = '+f(e.envelope)+'；m = '+vr(slice(e.message))],
-      ['接收端归并值','Σm = '+vr(slice(c.sums[i]))+'；输出 = '+vr(slice(c.aggregated[i]))],
-      ['归一化','有向边 '+c.edges.length+' / 原子 3；平均度 '+f(c.avg,3)+'；接收点入度 '+incoming.length]])+
-    '<details><summary>展开当前接收点的全部入边</summary><ul>'+incoming.map(x=>'<li>'+x.j+' → '+x.i+'　'+vr(slice(x.message))+'</li>').join('')+(incoming.length?'':'<li>空邻域，输出为零。</li>')+'</ul></details>'+
-    '<p>教学层取 0e ⊗ Yℓ → ℓ，h = (1, 0.8, 0.8)，wℓ(d) = (0.75, 1, −0.5)ℓ exp(−d/Å)，余弦包络 u 在截断处归零。接收端除以 √(边数/原子数)。讲义的径向网络学习每条路径的权重。</p>';
+    return fig(tr("xy 投影；橙箭头表示 j → i 的消息。原子间距以三维坐标计算。","Projection onto xy. The orange arrow shows the j → i message. Distances use all three coordinates."),geometry(p,e.r<s.cut?j:null,i,null,en))+
+    readouts([[tr("选中边","Selected edge"),s.edge+'；d = '+f(e.r)+' Å；'+(e.r<s.cut?tr("在邻域内","inside the cutoff"):tr("截断后为零","zero beyond cutoff"))],
+      [tr("几何与球谐","Geometry and harmonics"),'r̂ᵢⱼ = '+vr(e.unit)+'；Y = '+vr(slice(e.Y))],
+      [tr("径向权重与张量积","Radial weight and tensor product"),'w = '+f(e.radial[l])+'；hⱼ = '+f(elementFeatures[j],2)+'；TP = '+vr(slice(e.tp))],
+      [tr("截断后的边消息","Edge message after cutoff"),'u = '+f(e.envelope)+'；m = '+vr(slice(e.message))],
+      [tr("接收端归并值","Receiver aggregate"),'Σm = '+vr(slice(c.sums[i]))+tr("；输出 = ","; output = ")+vr(slice(c.aggregated[i]))],
+      [tr("归一化","Normalization"),tr("有向边 ","Directed edges ")+c.edges.length+tr(" / 原子 3；平均度 "," / 3 atoms; mean degree ")+f(c.avg,3)+tr("；接收点入度 ","; receiver in-degree ")+incoming.length]])+
+    tr("<details><summary>展开当前接收点的全部入边</summary><ul>","<details><summary>All incoming edges at this receiver</summary><ul>")+incoming.map(x=>'<li>'+x.j+' → '+x.i+'　'+vr(slice(x.message))+'</li>').join('')+(incoming.length?'':tr("<li>空邻域，输出为零。</li>","<li>Empty neighbourhood; the output is zero.</li>"))+'</ul></details>'+
+    tr("<p>教学层取 0e ⊗ Yℓ → ℓ，h = (1, 0.8, 0.8)，wℓ(d) = (0.75, 1, −0.5)ℓ exp(−d/Å)，余弦包络 u 在截断处归零。接收端除以 √(边数/原子数)。讲义的径向网络学习每条路径的权重。</p>","<p>The example uses 0e ⊗ Yℓ → ℓ, h = (1, 0.8, 0.8), and wℓ(d) = (0.75, 1, −0.5)ℓ exp(−d/Å). The cosine envelope vanishes at the cutoff. Divide the receiver sum by √(edges/atoms). The lecture’s radial network learns the path weights.</p>");
   }
 };
 const activities={'02b':harmonicExample,'03a':cgExample,'06a':convExample};
-export function mountExample(container,id){
+const savedInputs=new Map();
+export function examplePreview(id,lang,values={}) {
+  const example=activities[id];
+  const state=Object.fromEntries(example.controls.map(c=>[c.key,c.value]));
+  return example.view({...state,...values},lang==='en');
+}
+export function mountExample(container,id,lang='zh'){
+  const labelText=v=>exampleLabel(v,lang);
   const example=activities[id];
   if(!example)return false;
   const article=document.createElement('section');
   article.className='re-example';
-  const state=Object.fromEntries(example.controls.map(c=>[c.key,c.value]));
-  article.innerHTML='<style>'+styles+'</style><h4>'+example.title+'</h4><p>'+example.question+'</p><div class="re-controls"></div><div class="re-output"></div>';
+  const state=savedInputs.get(id)||Object.fromEntries(example.controls.map(c=>[c.key,c.value]));
+  savedInputs.set(id,state);
+  article.innerHTML='<style>'+styles+'</style><h4>'+labelText(example.title)+'</h4><p>'+labelText(example.question)+'</p><div class="re-controls"></div><div class="re-output"></div>';
   const controls=article.querySelector('.re-controls'), output=article.querySelector('.re-output');
   function refresh() {
     const expanded=output.querySelector('details')?.open;
-    output.innerHTML=example.view(state);const details=output.querySelector('details');if(details&&expanded)details.open=true;
+    output.innerHTML=examplePreview(id,lang,state);const details=output.querySelector('details');if(details&&expanded)details.open=true;
   }
   for(const c of example.controls) {
     const label=document.createElement('label'), caption=document.createElement('span');
-    caption.textContent=c.label;
+    caption.textContent=labelText(c.label);
     const input=document.createElement(c.options?'select':'input');
-    input.setAttribute('aria-label',c.label);
+    input.setAttribute('aria-label',labelText(c.label));
     input.dataset.field=c.key;
-    if(c.options)for(const option of c.options)input.add(new Option(option,option));
+    if(c.options)for(const option of c.options)input.add(new Option(labelText(option),option));
     else {input.type='range';input.min=c.min;input.max=c.max;input.step=c.step;}
-    input.value=c.value;const shown=document.createElement('output');
-    if(!c.options){shown.value='　'+c.value;caption.append(shown);}
+    input.value=state[c.key];const shown=document.createElement('output');
+    if(!c.options){shown.value='　'+state[c.key];caption.append(shown);}
     input.addEventListener('input',()=>{
       state[c.key]=c.options?input.value:Number(input.value);
       shown.value='　'+input.value;

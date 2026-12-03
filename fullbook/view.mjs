@@ -9,6 +9,8 @@ import {watchInlineMath} from './inline-layout.mjs';
 import {makeSearchIndex,findLectureMatches,cachedResource} from './lecture-search.mjs';
 import {openItems,restoreItems,readVisit,updateVisit} from './lecture-position.mjs';
 import course from './course-map.cjs';
+import transitions from './lecture-transitions.cjs';
+import {guideEn} from '../reader/guide-en.mjs';
 import references from './course-references.cjs';
 import {canonicalBookParams, modelById, modelByChapter, retiredBooks} from './model-navigation.mjs';
 
@@ -128,7 +130,7 @@ function loadPlotly() {
 }
 
 function sourceName(id, cell) {
-  if(cell.studioCell)return tr('本站 Python 默认输入复算','Course Python output at default inputs');
+  if(cell.primerExample||cell.studioCell)return tr('本站 Python 默认输入复算','Course Python output at default inputs');
   if (id === '12a') return tr('保存的 CUDA 输出', 'Saved CUDA output');
   if (origin === 'local') {
     return cell.local === undefined
@@ -147,7 +149,7 @@ function outputs(s, cell) {
   const rawValues = origin === 'local' && s.id !== '12a' && cell.local !== undefined ? cell.local : cell.upstream;
   const values = rawValues?.map(o => o.reuseUpstream !== undefined ? {...cell.upstream[o.reuseUpstream],...o} : o);
   if (!values?.length) return '';
-  return '<div class="fb-output" data-origin="' + escape(cell.studioCell?'course':origin) + '"><p><strong>'+tr('输出','Output')+'</strong> · ' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
+  return '<div class="fb-output" data-origin="' + escape(cell.studioCell||cell.primerExample?'course':origin) + '"><p><strong>'+tr('输出','Output')+'</strong> · ' + escape(sourceName(s.id, cell)) + '</p>' + values.map(o => {
     if (o.kind === 'png') {
       const alt = o.text || (title(s.id) + tr(' · 单元 ', ' · cell ') + cell.id);
       return '<figure class="fb-png-fig"><img decoding="async" loading="lazy" ' + pngSize(o.data) + ' src="data:image/png;base64,' + o.data + '" alt="' + escape(alt) + '"></figure>';
@@ -177,19 +179,19 @@ function cellHtml(s, c) {
 }
 
 function guideFocusCard(s) {
-  const g = s.ctx.guides[s.id];
+  const g = lang==='en'?guideEn[s.id]:s.ctx.guides[s.id];
   if (!g) return '';
   const hasWidget = ['02b', '03a', '06a'].includes(s.id);
   const openAttr = s.openGuide ? ' open' : '';
   const priorLinks = '<a href="#/quickstart">'+tr('快速入门','Quick start')+'</a>';
-  const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">进入对应方法实验室 →</a>' : '';
+  const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">'+tr('进入对应方法实验室','Open the related lab')+' →</a>' : '';
   return '<details class="fb-guide-card" data-sect="focus"' + openAttr + '>' +
-      '<summary><span>' + tr('本章导读与算例 · ', 'Study notes in Chinese · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
-      '<div class="fb-guide-body" lang="zh-CN">' +
+      '<summary><span>' + tr('本章导读与算例 · ', 'Study notes · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
+      '<div class="fb-guide-body" lang="'+(lang==='en'?'en':'zh-CN')+'">' +
       '<p>' + formatMathText(g.thesis) + '</p>' +
       (hasWidget ? '<div data-experiment="' + escape(s.id) + '"></div>' : '') +
       (g.steps?.length ? '<ol class="br-steps">' + g.steps.map(t => '<li>' + formatMathText(t) + '</li>').join('') + '</ol>' : '') +
-      '<p class="fb-hand-example"><strong>手算对照：</strong>' + formatMathText(g.example) + '</p>' +
+      '<p class="fb-hand-example"><strong>'+tr('手算对照','Worked example')+'</strong> · ' + formatMathText(g.example) + '</p>' +
       '<p class="fb-guide-links">' + priorLinks + labLink + '</p>' +
     '</div></details>';
 }
@@ -226,19 +228,17 @@ function learningQuestion(s) {
 }
 
 function guideTransferCard(s) {
-  const g = s.ctx.guides[s.id];
+  const g = lang==='en'?guideEn[s.id]:s.ctx.guides[s.id];
   if (!g) return '';
-  const english=lang==='en';
-  return (english ? '<details class="fb-transfer-card" data-sect="exercise"><summary>Additional application exercise (Chinese)</summary><div lang="zh-CN">' : '<section class="fb-transfer-card" data-sect="exercise">') +
-    '<h2>迁移推演练习</h2>' +
+  return '<section class="fb-transfer-card" data-sect="exercise">' +
+    '<h2>'+tr('迁移推演练习','Transfer exercise')+'</h2>' +
     '<p>' + formatMathText(g.exercise) + '</p>' +
-    '<details class="br-fold"><summary>核对参考解法</summary><p>' + formatMathText(g.answer) + '</p></details>' +
-  (english ? '</div></details>' : '</section>');
+    '<details class="br-fold"><summary>'+tr('核对参考解法','Check the reasoning')+'</summary><p>' + formatMathText(g.answer) + '</p></details></section>';
 }
 
 function toc(s) {
-  const guideLinks = (s.ctx.guides[s.id] && lang === 'zh')
-    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">★ 本章导读与算例</a>'
+  const guideLinks = s.ctx.guides[s.id]
+    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">'+tr('本章导读与算例','Study notes and example')+'</a>'
     : '';
   const items = (meta(s.id)?.outline || []).map(row => {
     const cell=s.data?.cells.find(c=>c.id===row.cell);
@@ -246,8 +246,8 @@ function toc(s) {
     const raw=source ? course.baseTitle(source.replace(/<\/?a(?:\s[^>]*)?>/gi,'')) : escape(row.title[lang]);
     return '<a class="fb-l'+row.level+'" href="'+url(s.id,row.id)+'">'+(row.number?'<span class="fb-outline-number">'+row.number+'</span> ':'')+raw+'</a>';
   }).join('');
-  const tailLink = (s.ctx.guides[s.id] && lang === 'zh')
-    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=exercise">★ 迁移推演练习</a>'
+  const tailLink = s.ctx.guides[s.id]
+    ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=exercise">'+tr('迁移推演练习','Transfer exercise')+'</a>'
     : '';
   return guideLinks + items + tailLink;
 }
@@ -292,16 +292,16 @@ function home(s) {
     (resume?'<p class="br-actionrow"><a href="'+resumeHref+'">'+tr('继续阅读 ','Resume ')+escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang])+'</a></p>':'')+
     '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
       (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
+      '<p>'+escape(transitions.parts[part.key][lang==='zh'?0:1])+'</p>'+
       '<table><tbody>' + list.map(id => {
-      const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
+      const q = s.ctx.guides[id]?.question ? '<p>' + formatMathText(tr(s.ctx.guides[id].question,questionsEn[id])) + '</p>' : '';
       const model=modelByChapter.get(id);
       return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>';
 }
 
 function tools(s) {
-  const b = (attr, on, text) => '<button type="button" ' + attr + ' aria-pressed="' + on + '">' + text + '</button>';
-  return '<div class="fb-controls"><span class="fb-switch" role="group" aria-label="' + tr('正文语言', 'Language') + '">' + b('data-lang="zh"', lang === 'zh', '中文') + b('data-lang="en"', lang === 'en', 'English') + '</span>' +
+  return '<div class="fb-controls">' +
     (meta(s.id)?.kind === 'lesson' ? '<label>' + tr('输出 ', 'Output ') + '<select aria-label="' + tr('运行结果来源', 'Output source') + '" data-full-origin><option value="upstream"' + (origin === 'upstream' || s.id === '12a' ? ' selected' : '') + '>' + tr('保存的运行结果', 'Saved run') + '</option><option value="local"' + (origin === 'local' && s.id !== '12a' ? ' selected' : '') + (s.id === '12a' ? ' disabled' : '') + '>' + tr('本地复算结果', 'Local CPU re-run') + '</option></select></label>' : '') + '</div>';
 }
 
@@ -327,8 +327,8 @@ function footer(s) {
 function mountWidgets(s) {
   for (const exp of s.root.querySelectorAll('[data-experiment]')) {
     const guide=exp.closest('details.fb-guide-card');
-    if(!guide||guide.open)mountExample(exp,exp.dataset.experiment);
-    else guide.addEventListener('toggle',()=>{if(guide.open&&!exp.childElementCount)mountExample(exp,exp.dataset.experiment);});
+    if(!guide||guide.open)mountExample(exp,exp.dataset.experiment,lang);
+    else guide.addEventListener('toggle',()=>{if(guide.open&&!exp.childElementCount)mountExample(exp,exp.dataset.experiment,lang);});
   }
 }
 
@@ -491,6 +491,7 @@ function updateNav(s) {
 
 function findAnchor(s, key) {
   if (!key) return null;
+  if(/^ml-[1-5]-[a-z]+\.code-1$/.test(key))key=key.replace('.code-1','-python.code-1');
   if (key === 'focus') {
     const det = s.root.querySelector('.fb-guide-card');
     if (det) det.open = true;
@@ -566,7 +567,8 @@ function rememberPosition(s,key) {
 
 function switchPreference(s, key, value) {
   const old = bookmark(s);
-  const opened=openItems(s.root);
+  const opened=openItems(s.root),searchOpen=!!s.root.querySelector('.br-search')?.open;
+  s.cameraMemory=new Map((s.plotElements||[]).map(el=>[el.dataset.figure,{selection:el.dataset.selectedScene||'all',scenes:Object.fromEntries(Object.entries(el._fullLayout||{}).filter(([k,v])=>/^scene\d*$/.test(k)&&v.camera).map(([k,v])=>[k,JSON.parse(JSON.stringify(v.camera))]))}]));
   if (key === 'language') lang = value; else origin = value;
   store(key, value);
   if(key==='language')document.dispatchEvent(new CustomEvent('mlip:language',{detail:{lang}}));
@@ -576,7 +578,7 @@ function switchPreference(s, key, value) {
   document.title=readerTitle(s);
   if (old) position(s, old.id, old.offset);
   const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
-  s.root.querySelector(selector)?.focus({preventScroll: true});
+  if(searchOpen)openOriginalSearch();else if(key==='origin')s.root.querySelector(selector)?.focus({preventScroll:true});
 }
 
 function isDarkTheme() {
@@ -626,6 +628,7 @@ function attachPlots(s) {
   s.plotElements = [...s.root.querySelectorAll('[data-figure]')];
   if (!s.plotElements.length) return;
   const create = async (el, selected = el.dataset.selectedScene || 'all') => {
+    const saved=s.cameraMemory?.get(el.dataset.figure);if(saved){selected=saved.selection;s.cameraMemory.delete(el.dataset.figure);}
     el.dataset.selectedScene = selected;
     const revision = el.plotRevision = (el.plotRevision || 0) + 1;
     try {
@@ -643,6 +646,7 @@ function attachPlots(s) {
         layout.annotations = [];
         layout.title = undefined;
       }
+      if(saved){for(const [key,camera] of Object.entries(saved.scenes))if(layout[key])layout[key].camera=camera;const picker=el.parentElement?.querySelector('[data-scene-select]');if(picker)picker.value=selected;}
       applyPlotlyTheme(layout, isDarkTheme());
       if (el._fullLayout) lib.purge(el);
       el.replaceChildren();
@@ -789,7 +793,7 @@ function events(s) {
       if (matchMedia('(max-width:1000px)').matches) layout.classList.toggle('br-open');
       else { s.ctx.progress.collapsed = layout.classList.toggle('br-collapsed'); s.ctx.save(); }
       updateNav(s);
-    } else if (b.hasAttribute('data-lang')) switchPreference(s, 'language', b.dataset.lang);
+    }
     else if (b.hasAttribute('data-full-search')) openOriginalSearch();
     else if (b.hasAttribute('data-full-copy')) void copyCode(b);
     else if (b.hasAttribute('data-code-toggle')) setCodeExpanded(b.closest('.br-codeblock'),b.getAttribute('aria-expanded')!=='true');
@@ -822,6 +826,12 @@ function events(s) {
   s.root.addEventListener('toggle',s.onFold,true);
 }
 
+export function changeBookLanguage(value){
+  if(lang===value)return;
+  if(!active){lang=value;return;}
+  active.route=location.hash;switchPreference(active,'language',value);
+}
+
 export function disposeFullBook(evict=true) {
   if(evict){chapterCache.clear();lectureSearch.clear();}
   if (!active) return;
@@ -844,7 +854,8 @@ export function disposeFullBook(evict=true) {
 }
 
 export async function renderFullBook(root, params, ctx) {
-  if (!active) lang=preference('language',lang);
+  const linkLanguage=params.get('lang');const nextLang=['zh','en'].includes(linkLanguage)?linkLanguage:(globalThis.MLIPi18n?.language||preference('language',lang));
+  if(active && active.id===(params.get('chapter')||''))changeBookLanguage(nextLang);else lang=nextLang;
   const canonical=canonicalBookParams(params);
   if(canonical!==params){
     params=canonical;

@@ -1,3 +1,8 @@
+import './i18n.js';
+import './course-i18n.js';
+import './method-i18n.js';
+import {changeBookLanguage} from './fullbook/view.mjs';
+import {changeQuickLanguage} from './prep/quick-reader.mjs';
 import {renderFoundations,disposeFoundations} from './prep/interface.mjs';
 import './operators.js';
 import './sharing.js';
@@ -58,14 +63,16 @@ function readShellLanguage() {
  catch { return shellLanguage; }
 }
 
-function refreshShellLanguage(value = readShellLanguage()) {
+shellLanguage=readShellLanguage();
+function refreshShellLanguage(value = shellLanguage) {
  shellLanguage = value === 'en' ? 'en' : 'zh';
  const english = shellLanguage === 'en';
  document.querySelectorAll('#course-header [data-en],#course-view [data-en],#skip-content').forEach(node => {
   if (!node.dataset.zh) node.dataset.zh = node.textContent;
   node.textContent = english ? node.dataset.en : node.dataset.zh;
  });
- const narrow = matchMedia('(max-width: 760px)').matches;
+ document.querySelector('#course-header .brand-name').textContent=english?'MLIP Bilingual Course':'MLIP双语交互课程';
+ const narrow = matchMedia('(max-width: 1000px)').matches;
  $('nav-label').textContent = narrow ? (english ? 'Menu' : '菜单') : (english ? 'More' : '更多');
  const sectionNav = $('primary-links');
  sectionNav.setAttribute('aria-label',english ? 'Course navigation' : '课程主导航');
@@ -74,13 +81,25 @@ function refreshShellLanguage(value = readShellLanguage()) {
  const dark = document.documentElement?.getAttribute('data-theme') === 'dark';
  const themeLabel = english ? (dark ? 'Light theme' : 'Dark theme') : (dark ? '切换浅色主题' : '切换深色主题');
  const theme = $('toggle-theme');
- theme.textContent = themeLabel;
+ theme.textContent = dark ? '☀' : '☾';
+ const edition=document.querySelector('[data-article-edition]');if(edition){edition.href='reading/gnn/'+(english?'index':'zh')+'.html?theme='+(dark?'dark':'light');edition.textContent=english?'Read article ↗':'阅读文章 ↗';}
+ const languageControl=$('language-toggle');languageControl.textContent=english?'中文':'English';languageControl.lang=english?'zh-CN':'en';languageControl.setAttribute('aria-label',english?'切换至中文':'Switch to English');
+ document.documentElement.lang=english?'en':'zh-CN';
  theme.title = themeLabel;
  theme.setAttribute('aria-label',themeLabel);
 }
 
+function applyLanguage(value,fromButton=false){
+ const next=value==='en'?'en':'zh';
+ try{localStorage.setItem('molssi-full-language',next);}catch{}
+ if(fromButton){const [base,query]=location.hash.split('?'),p=new URLSearchParams(query);if(p.has('lang')&&route!=='quickstart'){p.set('lang',next);history.replaceState(history.state,'',base+'?'+p);}}
+ refreshShellLanguage(next);
+ if(fromButton){if(route==='quickstart')changeQuickLanguage(next);else if(route==='prep'&&$('prep-view').dataset.readerId?.startsWith('original:'))changeBookLanguage(next);else if(route==='prep')document.dispatchEvent(new CustomEvent('mlip:resource-language',{detail:{lang:next}}));}
+ globalThis.MLIPi18n.setLanguage(next);
+ if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-language',lang:next},'*');
+}
 function placePrimaryNavigation() {
- const narrow = matchMedia('(max-width: 760px)').matches;
+ const narrow = matchMedia('(max-width: 1000px)').matches;
  const mount = $(narrow ? 'nav-narrow' : 'nav-wide');
  const navigation = $('primary-links');
  if (navigation.parentElement !== mount) mount.append(navigation);
@@ -91,6 +110,7 @@ function placePrimaryNavigation() {
 function navigate(){
  if(location.hash.split('?')[0]==='#/prep'&&new URLSearchParams(location.hash.split('?')[1]).get('view')==='teacher')history.replaceState(null,'','#/prep?view=resources');
  const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep','quickstart'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
+ const pref=new URLSearchParams(query).get('lang');if(['en','zh'].includes(pref)&&(pref!==shellLanguage||pref!==globalThis.MLIPi18n.language))applyLanguage(pref);
  const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
  if(route==='quickstart')prepQuery.set('view','quickstart');
  if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
@@ -318,7 +338,7 @@ function toggleTheme(){const current=document.documentElement?.getAttribute('dat
 // Sharing reuses engine validators, and loads configuration as a draft.
 let pendingShare=null,sharedExport=null,lastIncoming='',h2Ready=false,bridgeCounter=0;
 const bridgeRequests=new Map(),h2ReadyWaiters=[];
-function ensureH2(){if(!h2Loaded){$('h2-frame').addEventListener('load',()=>$('h2-frame').contentWindow?.postMessage({type:'mlip-theme',theme:document.documentElement.dataset.theme||'light'},'*'),{once:true});$('h2-frame').srcdoc=JSON.parse($('embedded-assets').textContent).h2.replace('<body>','<body class="embedded">');h2Loaded=true;}}
+function ensureH2(){if(!h2Loaded){$('h2-frame').addEventListener('load',()=>{const win=$('h2-frame').contentWindow;win?.postMessage({type:'mlip-theme',theme:document.documentElement.dataset.theme||'light'},'*');win?.postMessage({type:'mlip-language',lang:shellLanguage},'*');},{once:true});$('h2-frame').srcdoc=JSON.parse($('embedded-assets').textContent).h2.replace('<body>','<body class="embedded">');h2Loaded=true;}}
 function shareValidators(){return{methods:M.validate,training:globalThis.MLIPTrainingData.validate,h2:globalThis.H2Config.validate};}
 function pauseExperiments(){stop();trainingLab?.pause();if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');}
 function principleConfig(){return{schema:'mlip-methods-config',version:1,chapter:state.chapter,atoms:clone(state.atoms),center:state.center,selected:state.selected,params:clone(state.params),transform:clone(state.transform),referenceAtoms:clone(state.referenceAtoms),referenceCenter:state.referenceCenter};}
@@ -368,11 +388,13 @@ function restoreSourcesFocus(){
  const target=menu.open?$('open-sources'):menu.querySelector('summary');
  target.focus();
 }
-function bind(){bindSharing();
+function bind(){globalThis.MLIPi18n.start(readShellLanguage());bindSharing();
  placePrimaryNavigation();
- matchMedia('(max-width: 760px)').addEventListener('change',placePrimaryNavigation);
- document.addEventListener('mlip:language',e=>refreshShellLanguage(e.detail?.lang));
- document.addEventListener('click',e=>{const lang=e.target.closest?.('[data-lang]')?.dataset.lang;if(lang)refreshShellLanguage(lang);});
+ matchMedia('(max-width: 1000px)').addEventListener('change',placePrimaryNavigation);
+ document.addEventListener('mlip:language',e=>{if(e.detail?.lang!==shellLanguage||e.detail.lang!==globalThis.MLIPi18n.language)applyLanguage(e.detail.lang);});
+ document.addEventListener('click',e=>{const a=e.target.closest?.('a[href*="COURSE-REVIEW.html"]');if(a){a.href='COURSE-REVIEW.html?lang='+shellLanguage+'&theme='+(document.documentElement.dataset.theme||'light');} },true);
+ $('language-toggle').onclick=()=>applyLanguage(shellLanguage==='en'?'zh':'en',true);
+ 
  $('skip-content').onclick=e=>{e.preventDefault();const main=$('main');main.focus({preventScroll:true});main.scrollIntoView({block:'start'});};
  $('primary-links').onclick=()=>{$('more-nav').open=false;};
  const header=document.querySelector('.topbar'),heightObserver=new ResizeObserver(()=>{document.documentElement.style.setProperty('--shell-header-height',header.getBoundingClientRect().height+'px');});heightObserver.observe(header);

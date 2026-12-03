@@ -161,3 +161,7 @@ body.prep-route #main{min-width:0;padding:0}
 [data-theme=dark] .fb-output img{background:#fff;border:4px solid #d5dfe7;border-radius:4px}
 @media(min-width:900px) and (max-width:1199px){.fb-bar{top:82px}.fb-cell,.fb-cell .book-equation,.fb-cell [id]{scroll-margin-top:160px}}
 @media(max-width:899px){.fb-bar{top:0}.fb-cell,.fb-cell .book-equation,.fb-cell [id]{scroll-margin-top:76px}}
+.primer-diagram {max-width:32rem;margin:1.15em auto;padding:.6em .75em;border:1px solid var(--line,#bac7cf);border-radius:.35em;break-inside:avoid;color:inherit}
+.primer-diagram svg {display:block;width:100%;height:auto;font-family:system-ui,sans-serif}
+.primer-diagram figcaption {font-size:.94em;line-height:1.5;text-align:left}
+[data-theme="dark"] .primer-diagram {--pf-paper:#202d36;--pf-blue:#85c9ef;--pf-red:#ffaf78;--pf-green:#94d4bc}
