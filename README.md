@@ -4,7 +4,7 @@
 
 **[快速入门](https://hang-999.github.io/h2-potential-lab/#/quickstart)** 面向已学微积分和线性代数的大学生。七节中英文概念教程从 H₂ 势能曲线出发，用同一个三原子构型串起几何约束、局域特征、消息与等变性，最后回到模型的误差和适用范围。每节配静态示意图、公式、带结果的短算例和延伸阅读。
 
-**[系统讲义](https://hang-999.github.io/h2-potential-lab/#/prep)** 有 48 个目录条目，含机器学习基础五讲、不变与等变模型专章、完整 Notebook 代码、图形和已保存的运行结果。可搜索概念、源码和带括号的公式编号。切换中英文可对照同一单元。[19 本模型 Notebook](fullbook/resources/model-notebooks.zip) · [逐章覆盖清单](fullbook/COVERAGE.md)
+**[系统讲义](https://hang-999.github.io/h2-potential-lab/#/prep)** 有 48 个目录条目，每个章名下都有双语简介，含机器学习基础五讲、不变与等变模型专章、完整 Notebook 代码、图形和已保存的运行结果。可搜索概念、源码和带括号的公式编号。切换中英文可对照同一单元。[19 本模型 Notebook](fullbook/resources/model-notebooks.zip) · [逐章覆盖清单](fullbook/COVERAGE.md)
 
 **[交互实验](https://hang-999.github.io/h2-potential-lab/#/map)** 提供 H₂ 能量与力拟合及七类多原子教学模型。训练使用访问者本地 CPU，模型按实际预测、梯度和参数更新生成读数。
 

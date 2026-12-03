@@ -1,0 +1,106 @@
+{
+  "intro": {
+    "zh": "同一分子换一个朝向，能量和力应当怎样变化？从这个物理要求出发，认识整门课要构建的等变算子，以及检验它们的数值实验。",
+    "en": "If a molecule is rotated, what should happen to its energy and forces? This physical requirement motivates the equivariant operators developed in the course and the numerical tests used to check them."
+  },
+  "setup": {
+    "zh": "网页已经保存了公式、图和代码输出。若要改动一个算例再运行，这里说明怎样按锁文件安装依赖、启动 Jupyter，并检查等变性测试所需的工具。",
+    "en": "The web edition includes the equations, figures and saved outputs. To change an example and run it again, install the locked dependencies, start Jupyter and locate the tools used for equivariance checks."
+  },
+  "how-to-use": {
+    "zh": "从一个公式找到实现它的代码，再对照保存的输出检查结果。这里介绍如何切换中英文、查看解答，以及何时需要下载 Notebook 在本地执行。",
+    "en": "Follow an equation to the code that implements it and compare the result with the saved output. This guide explains how to switch languages, reveal solutions and run a downloaded notebook locally."
+  },
+  "curriculum": {
+    "zh": "从群表示到原子图卷积，再到具体模型，哪些理论课为后面的实现提供工具？按主题查找学习目标、对应代码接口和原课程的发布进度。",
+    "en": "Which theory lessons supply the tools for later implementations? Trace the route from group representations through atomistic graph convolutions to specific models, with learning goals, relevant APIs and the publication status of the original lessons."
+  },
+  "ml-1": {
+    "zh": "同一组三原子坐标既可生成一个总能量，也可生成九个力分量。用双弹簧势算出这些标签，分清推理时已知的输入和评价预测所需的参考值。",
+    "en": "One set of three atomic positions gives one total energy and nine force components. Compute these labels with a two-spring potential and identify which quantities are inputs at prediction time and which serve as references."
+  },
+  "ml-2": {
+    "zh": "让两条长短不同的 O–H 键共用一个小网络，再把两项键能相加。沿计算图分别改变键长和权重，核对径向力与训练损失对权重的导数。",
+    "en": "Apply the same small network to two O–H bonds of different lengths and add their energies. Trace two derivatives through the calculation: vary a bond length to obtain the radial force, then vary a weight to obtain the loss gradient."
+  },
+  "ml-3": {
+    "zh": "从三行坐标列出截断半径内的有向边，标清每条消息的发送者、接收者和位移方向。换到周期晶胞后，为什么相同的一对原子编号还能给出两条不同的边？",
+    "en": "Use three atomic positions to list the directed edges within a cutoff, identifying the sender, receiver and displacement of each edge. In a periodic cell, how can two distinct edges have the same atom indices?"
+  },
+  "ml-4": {
+    "zh": "两个氢原子分别向氧原子发送多大的消息？沿四条有向边算出消息，同步更新三个节点，再比较一轮和两轮传播后的能量读数。",
+    "en": "How large is the message from each hydrogen atom to oxygen? Compute the four directed messages, update all three nodes simultaneously and compare the energy readouts after one and two message-passing rounds."
+  },
+  "ml-5": {
+    "zh": "一个构型有一个能量标签和九个力分量，它们怎样共同决定一次权重更新？将一条键缩至训练范围之外，重新构图，再比较预测能量和参考值。",
+    "en": "How do one energy label and nine force components enter a single weight update? Shorten one bond beyond the training range, rebuild the graph and compare its predicted energy with the reference."
+  },
+  "model-acsf-bpnn": {
+    "zh": "保持两条 O–H 键长不变，只改变 H–O–H 夹角。哪些径向和角向描述符会变化？沿着这些输入，可以追踪氧原子的能量贡献是怎样算出的。",
+    "en": "Keep both O–H bond lengths fixed and vary the H–O–H angle. Which radial and angular descriptors change? Follow these inputs through the network to see how it computes the oxygen atom’s energy contribution."
+  },
+  "model-soap-gap": {
+    "zh": "SOAP 把邻居位置写成平滑密度，再用功率谱比较两个环境。用两个参考环境算一次能量预测，就能看出为什么最相似的环境未必贡献最大。",
+    "en": "SOAP represents neighbours by a smooth density and compares environments through their power spectra. An energy prediction using two reference environments shows why the closest match need not make the largest contribution."
+  },
+  "model-linear-ace": {
+    "zh": "将两个邻居求和式相乘，逐项区分同一邻居出现两次和两个不同邻居配对的情况。由此看清，能量对拟合系数是线性的，怎样仍能描述随键角变化的多体关系。",
+    "en": "Multiply two sums over neighbours and separate repeated-neighbour terms from terms involving distinct pairs. This expansion shows how an energy that is linear in the fitted coefficients can still describe many-body relationships that vary with bond angle."
+  },
+  "model-deeppot": {
+    "zh": "弯曲两条等长键时，它们的距离嵌入保持相同，模型从哪里读出夹角？写出两行环境矩阵，沿矩阵乘积找到键方向的点积，再算出原子能。",
+    "en": "When two equal-length bonds bend, their distance embeddings stay the same. Where does the angle enter? Write out the two rows of the environment matrix, locate the dot product of the bond directions and follow it into the atomic energy."
+  },
+  "model-eann": {
+    "zh": "两条等长键分别给出一组轨道振幅。先把振幅相加再平方，展开式中的哪一项同时含有两个邻居的方向，又怎样让嵌入密度随键角改变？",
+    "en": "Two equal-length bonds each contribute orbital amplitudes. Sum the amplitudes before squaring them: which cross term contains both bond directions, and how does it make the embedded density sensitive to their angle?"
+  },
+  "model-gmnn": {
+    "zh": "四个等距邻居构成正方形或正四面体时，一阶方向矩都为零。比较二阶矩及其自收缩，再旋转正方形，观察哪些分量会变、哪个标量保持不变。",
+    "en": "Four equidistant neighbours at the vertices of a square or a regular tetrahedron have a vanishing first directional moment. Compare the second moments and their self-contractions, then rotate the square to see which components change and which scalar stays fixed."
+  },
+  "model-nep3": {
+    "zh": "保持几何不变，改变一个元素对的展开系数，看它进入哪个径向或角向通道。再只改变键角，区分参数更新和构型改变各自怎样影响描述符。",
+    "en": "Keep the geometry fixed and change one expansion coefficient for an element pair. Trace it into a radial or angular channel, then vary only the bond angle to separate the effect of changing a parameter from the effect of changing the geometry."
+  },
+  "model-cgcnn": {
+    "zh": "在周期晶体中，为什么同一对原子编号可以传来不同的消息？沿两条镜像边计算门控消息，观察原子特征如何更新、池化后怎样用于预测晶体性质。",
+    "en": "Why can the same pair of atom indices carry different messages in a periodic crystal? Evaluate the gates on two image edges, update the atom features and follow their pooling into a crystal-property prediction."
+  },
+  "model-m3gnet": {
+    "zh": "选定一条 O–H 键，把第三个原子与这条键组成的夹角写进三体项。沿着目标键、原子特征和结构读出，追踪一次弯曲怎样影响能量预测。",
+    "en": "Select an O–H bond and form a three-body term from its angle with a bond to a third atom. Trace a bend through the target bond update, the atomic features and the readout that predicts the structure’s energy."
+  },
+  "model-painn": {
+    "zh": "初始向量都为零，第一支有方向的消息从哪里来？从两条键的单位方向算起，比较刚体旋转和改变键角对合向量、向量范数及标量更新的影响。",
+    "en": "If all vector features start at zero, where does the first directional message come from? Start with two unit bond directions and compare how a rigid rotation and a change in bond angle affect the resulting vector, its norm and the scalar update."
+  },
+  "model-escn": {
+    "zh": "把一条键对准局部坐标轴，在轴向和横向分别处理特征，再转回全局坐标。改变绕键轴的坐标选择，怎样核对得到的是同一条物理消息？",
+    "en": "Align a local axis with a bond, process the axial and transverse components and rotate the result back to the global frame. How can you check that a different choice of transverse axes gives the same message?"
+  },
+  "model-equiformerv2": {
+    "zh": "两条入边的标量分数怎样变成注意力权重？用这些权重对整组向量分量做加权求和，再旋转构型，检查哪些量保持、哪些量随之转动。",
+    "en": "How do the scalar scores on two incoming edges become attention weights? Use the weights to combine their vector features, then rotate the geometry and check which quantities stay fixed and which rotate."
+  },
+  "model-esen": {
+    "zh": "沿一条键穿过截断半径，分别检查两侧的能量和力。展开能量乘积的导数，就能看出截断函数在边界取零时，力要连续还需要什么条件。",
+    "en": "Follow a bond across the cutoff and compare energy and force on the two sides. Differentiating the energy term reveals what else must hold for force continuity when the cutoff function vanishes at the boundary."
+  },
+  "model-uma": {
+    "zh": "同一构型切换计算任务时，适用版本的 UMA 如何重新加权线性专家？用两个专家核对预先合并权重的结果，并判断跨任务比较能量前需要对齐哪些参考约定。",
+    "en": "For a UMA variant with linear experts, how does changing the task reweight the experts at fixed geometry? Use two experts to check when their weights can be merged in advance, then identify the reference conventions needed to compare energies across tasks."
+  },
+  "further-reading": {
+    "zh": "想从某个推导读到提出它的论文，可以按对称性、不变模型和等变势等主题找文献。每组条目给出对应课次，便于从原文回到具体算例。",
+    "en": "Follow a derivation to its source paper through readings grouped by symmetry, invariant models and equivariant potentials. The lesson references point back from each group of papers to worked examples in the course."
+  },
+  "bibliography": {
+    "zh": "按作者和题名核对课程中引用的论文，查找正式发表的信息。这里也列出原课版本、改编来源和归档许可，方便引用与复现。",
+    "en": "Look up a cited paper by author or title and verify its publication details. The edition and attribution notes identify the course version, the sources of adapted material and the licences for the archives."
+  },
+  "style-guide": {
+    "zh": "一个可复算的 Notebook 怎样把定义、公式、短代码和数值检验排在一起？这份编写约定说明如何标记先修课、记录随机种子，并让读者核对一次等变运算。",
+    "en": "How should a reproducible notebook connect definitions, equations, short code examples and numerical checks? The writing conventions explain how to identify prerequisites, record a random seed and make an equivariance test reproducible."
+  }
+}

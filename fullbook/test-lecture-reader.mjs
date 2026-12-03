@@ -2,11 +2,29 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {makeSearchIndex,findLectureMatches,cachedResource} from './lecture-search.mjs';
+import {guides} from '../reader/guide.mjs';
+import directorySummary from './directory-summaries.cjs';
+import course from './course-map.cjs';
 import {openItems,restoreItems,readVisit,updateVisit} from './lecture-position.mjs';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const catalog=JSON.parse(read('../index.html').match(/id="fb-catalog"[^>]*>([\s\S]+?)<\/script>/)[1]);
 assert.equal(catalog.chapters.length,48);
+// The contents page must describe every chapter in both languages before any
+// chapter script has loaded. Keep the original study questions verbatim.
+const ids = course.parts.flatMap(part=>part.ids);
+const authored = JSON.parse(read('./directory-summaries.json'));
+assert.deepEqual(Object.keys(authored).sort(), ids.filter(id=>!guides[id]).sort());
+assert.equal(Object.keys(authored).length,26);
+for(const {id,summary} of catalog.chapters) {
+  assert.deepEqual(summary,directorySummary(id),id);
+  assert.match(summary.zh,/[\u3400-\u9fff]/u,id);
+  assert.match(summary.en,/[A-Za-z]/,id);
+  assert.doesNotMatch(summary.en,/[\u3400-\u9fff]/u,id);
+  if(guides[id])assert.equal(summary.zh,guides[id].question,id);
+}
+assert.throws(()=>directorySummary('missing-test-chapter',{}),/missing-test-chapter.*zh/);
+assert.throws(()=>directorySummary('test-chapter',{'test-chapter':{zh:'说明',en:'  '}}),/test-chapter.*en/);
 const raw=JSON.parse(gunzipSync(Buffer.from(read('./assets/search.js').match(/packed="(.+)"/)[1],'base64')));
 const index=makeSearchIndex(raw,catalog.chapters);
 const matches=(term,filter)=>findLectureMatches(index,term,filter);

@@ -5,6 +5,7 @@ const {isDeepStrictEqual} = require('node:util');
 const {gzipSync} = require('fflate');
 const supplementPaths = require('./supplement-paths.json');
 const models = require('./model-catalog.json');
+const directorySummary = require('./directory-summaries.cjs');
 const {typesetProse}=require('./inline-typeset.cjs');
 const {readingHtml,references} = require('./course-references.cjs');
 const {referenceIndex,numberedProse} = require('./numbered-prose.cjs');
@@ -65,7 +66,10 @@ function createAssets(root) {
   }
   catalog.chapters.push(...supplements.map(item=>item.meta));
   const items=[...originals,...supplements];
-  for(const {meta,doc} of items)Object.assign(meta,references(doc,strip));
+  for(const {meta,doc} of items){
+    meta.summary = directorySummary(meta.id);
+    Object.assign(meta,references(doc,strip));
+  }
   const index=referenceIndex(items);
   for(const {meta:chapter,doc} of items){
     for(const c of doc.cells.filter(c=>c.html))for(const lang of ['zh','en']){
