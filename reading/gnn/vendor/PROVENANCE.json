@@ -1,0 +1,26 @@
+[
+  {
+    "name": "vega",
+    "version": "5.33.0",
+    "license": "BSD-3-Clause",
+    "url": "https://registry.npmjs.org/vega/-/vega-5.33.0.tgz",
+    "tarballSha256": "7b61f992d1a1e196e7f2eeb3d6176e5694949d0d4bbfea237a842d523dd6e1f3",
+    "bundleSha256": "a71f14828abacac82fbe8adb07ce65cbb82561d8eef188053c4a1c09e0164dcb"
+  },
+  {
+    "name": "vega-lite",
+    "version": "4.17.0",
+    "license": "BSD-3-Clause",
+    "url": "https://registry.npmjs.org/vega-lite/-/vega-lite-4.17.0.tgz",
+    "tarballSha256": "cd495d187d1350802ea11f8921ee71059802c3147c0ffbd6b4b25f2f1572a60f",
+    "bundleSha256": "ae85e6718f5b505f75b81f55f9e4845071207f0a177ba075c680cfb887b9a2ef"
+  },
+  {
+    "name": "vega-embed",
+    "version": "6.29.0",
+    "license": "BSD-3-Clause",
+    "url": "https://registry.npmjs.org/vega-embed/-/vega-embed-6.29.0.tgz",
+    "tarballSha256": "ecf1ee709c2bac9e0a4ead6908114b05b62c71493e10a8a4308109bb070f8eb1",
+    "bundleSha256": "12d02acfbe3ec59ef9a37dd4822a2e04e2961b5bbb671bbe661d2221715b99da"
+  }
+]

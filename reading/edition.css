@@ -49,6 +49,8 @@ html:has(.reading-edition){min-width:0;scroll-padding-top:var(--edition-bar-heig
 .reading-edition~d-appendix :is(d-citation-list,distill-appendix,d-footnote-list){display:block;grid-column:text;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .reading-edition~d-appendix .references{box-sizing:border-box;max-width:100%}
 .reading-edition~d-appendix>:is(h2,h3,p,ul,ol){grid-column:text;min-width:0;overflow-wrap:anywhere}
+.reading-equation{display:block;max-width:100%;overflow-x:auto;text-align:center}
+.reading-original-widget [data-performance-chart]{height:auto;background:white;color:#222}
 .reading-edition[data-standalone-preferences]{position:sticky;top:0;z-index:15}
 .reading-edition :is(a,button):focus-visible,.reading-figure-scroll:focus-visible{outline:3px solid #3272ae;outline-offset:-3px}
 .reading-figure-scroll{display:block;grid-column:page;min-width:0;max-width:100%;overflow:auto;overscroll-behavior-x:contain}

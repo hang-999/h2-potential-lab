@@ -19,7 +19,7 @@ function chineseEdition(html, title) {
 
 // Preserve the published graph components, element IDs, and citation markup.
 // A translation line corresponds to one prose block of the English edition.
-const gnnEnglish = read('gnn/index.html');
+const gnnEnglish = read('../reading-src/gnn-en.html');
 const article = /(<d-article\b[^>]*>)([\s\S]+?)(<\/d-article>)/;
 const blocks = /(<(?:h[1-4]|p|figcaption|aside)\b[^>]*>)((?:(?!<\/?(?:h[1-4]|p|figcaption|aside)\b)[\s\S])*?)(<\/(?:h[1-4]|p|figcaption|aside)>)/gi;
 const readable = html => html.replace(/<[^>]*>/g, '').trim().length > 0;
@@ -51,5 +51,8 @@ if (process.argv.includes('--list-gnn')) {
       body.replace(blocks, (original, start, text, end) =>
         readable(text) ? start + translation[index++] + end : original) + close)
     .replace(/(<d-appendix>)[\s\S]+?(?=<d-citation-list)/, '$1\n' + read('../reading-src/gnn-appendix-zh.html'));
-  write('gnn/zh.html', gnnChinese);
+  const {typesetArticle,buildPerformanceData}=require('./reading-src/gnn-assets.cjs');
+  write('gnn/index.html',typesetArticle(gnnEnglish));
+  write('gnn/zh.html',typesetArticle(gnnChinese));
+  write('gnn/performance-data.js',buildPerformanceData(read));
 }

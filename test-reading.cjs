@@ -36,3 +36,4 @@ for (const m of readingHtml.matchAll(/<a\b[^>]*href="reading\/gnn\/[^"]+"[^>]*>/
   assert.match(m[0], /target="_blank"/, 'External standalone Distill GNN page opens in a new tab');
 }
 console.log('Reading editions preserve GNN article assets, citation keys, and non-destructive tab links.');
+require('./reading-src/test-performance.cjs')();

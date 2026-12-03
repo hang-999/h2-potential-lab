@@ -1,6 +1,8 @@
 # Third-party notices
 
-The standalone laboratory HTML includes Three.js 0.187.0 and OrbitControls from the same package. esbuild 0.28.2 is a build-time dependency. The separate reading library redistributes the two credited articles and their interactive assets. See reading-src/README.md and the LICENSE files alongside the articles.
+The standalone laboratory HTML includes Three.js 0.187.0 and OrbitControls from the same package. esbuild 0.28.2 is a build-time dependency. The separate reading library redistributes the credited Distill GNN article and its interactive assets. See [the edition notes](reading-src/README.md) and the license in the article directory.
+
+The five Distill performance charts use the authors' original Vega-Lite specifications. The offline distribution includes the unmodified browser bundles and BSD 3-Clause license texts for Vega 5.33.0, Vega-Lite 4.17.0 and Vega-Embed 6.29.0. The [distribution manifest](reading/gnn/vendor/PROVENANCE.json) identifies the npm archives and records their SHA-256 digests. Copyright and license texts are stored alongside each bundle in the same directory.
 
 The complete e3nn course is by Mohammad Mostafanejad and MolSSI AI (MIT, 2026). The original archive includes its license and citation. See fullbook/COVERAGE.md and prep/LICENSE-MolSSI.txt. The rMD17 dataset is distributed under CC0, DOI 10.6084/m9.figshare.12672038.v4. The reader bundles the MIT-licensed Plotly.js gl3d release (copyright 2016–2024 Plotly Technologies Inc.) for interactive figures and fflate (copyright 2023 Arjun Barrett) for offline decompression. The MIT permission and warranty terms below apply to those libraries as well.
 

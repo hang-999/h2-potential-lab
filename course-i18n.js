@@ -41,7 +41,7 @@ MLIPi18n.register({
   "先修模块 11：原子邻域与消息传递 →": "Quick start: atomic neighborhoods and messages →",
   "进入 e3nn 双语教材总览 →": "Open the lecture outline →",
   "Distill 文章库 ↗": "Distill articles ↗",
-  "Distill 的交互文章将在新标签页打开。部分图形需要联网获取原版依赖。": "The Distill article opens in a new tab. Some original interactives require an internet connection.",
+  "文章在新标签页打开。公式和五张架构性能图可离线阅读；分子气味预测需联网加载作者的模型。": "The article opens in a new tab. Its equations and five architecture performance charts work offline. Molecular odor prediction loads the authors’ model over the internet.",
   "文献、实现与分发": "References, implementation and distribution",
   "原理章节计算真实算子，训练实验实际优化简化模型。H₂ 章节保留完整真实训练；GitHub 只负责托管与构建，访问者浏览器完成计算。": "The method demonstrations evaluate the operators shown. Training experiments optimize small models, including the H₂ energy and force model. GitHub builds and hosts the site; computation runs in the visitor’s browser.",
   "课程来源、原始资料与许可 →": "Course sources, archives and licenses →",
