@@ -56,3 +56,7 @@
 | [Remotion](https://github.com/remotion-dev/remotion) | 状态可复现的阶段时间线 | 未打包；其专门许可不应被误称为 MIT |
 
 链接核对日期：2026-11-06。方法页面可能更新；本项目的具体算子、数值约定与测试以随附源码和 `SCIENCE.md` 为准。
+
+## 快速入门的概念与记号
+
+能量与坐标梯度参照 [SchNetPack](https://schnetpack.readthedocs.io/en/latest/tutorials/tutorial_03_force_models.html)，监督学习与反向传播参照[《动手学深度学习》](https://d2l.ai/chapter_multilayer-perceptrons/backprop.html)，平滑邻居密度与功率谱参照 [DScribe](https://singroup.github.io/dscribe/latest/tutorials/descriptors/soap.html)，发送、聚合与更新的命名参照 [PyG](https://pytorch-geometric.readthedocs.io/en/latest/tutorial/create_gnn.html)。快速入门的双语正文、数值例题和静态图示由本站编写。

@@ -87,4 +87,4 @@ for (const [angle, descriptor, squaredNorm] of [[90,1.5,2],[60,1.75,3]]) {
 }
 const a=[1,2], b=[3,4];
 assert.equal(a.reduce((sum,x)=>sum+x*b.reduce((s,y)=>s+y,0),0),21);
-console.log('P38/P43: 19 bilingual model chapters, inline insertions, cross-links, eight individual paper figures and angular checks passed.');
+console.log('Parts III and IV: 19 bilingual model chapters, inline insertions, cross-links, eight individual paper figures and angular checks passed.');

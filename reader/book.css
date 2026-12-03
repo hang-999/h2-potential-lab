@@ -25,6 +25,10 @@ body.prep-route #main{min-width:0;padding:0}
 .br-right{border-left:1px solid var(--line);padding:0 0 0 13px;margin:24px 0 0}
 .br-right>p{margin:0 0 6px}
 .br-content{min-width:0}
+.br-layout.br-catalog{display:block;max-width:900px;margin-inline:auto;padding-inline:clamp(12px,2.5vw,32px)}
+.br-catalog .br-outline td:first-child{width:5.4em}
+.br-search .br-search-filter{display:flex;align-items:center;gap:.5em;margin:.4em 0;font-size:14px}
+.br-search-filter select{min-width:8em;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
 .br-bar{display:flex;align-items:center;gap:7px;min-height:38px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
 .br-bar [data-search-open]{margin-left:auto}
 .br-layout.br-collapsed{grid-template-columns:minmax(0,810px) minmax(144px,190px);padding-inline:16px}

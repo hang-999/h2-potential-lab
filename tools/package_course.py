@@ -13,9 +13,11 @@ SOURCE_DIRS = {".github", "fixtures", "fullbook", "h2", "prep", "reader",
 SOURCE_EXTENSIONS = {".md", ".js", ".cjs", ".json", ".html", ".css", ".py"}
 IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
                ".pytest_cache", ".venv", "_site", "qa"}
-OFFLINE_FILES = ("index.html", "COURSE-REVIEW.html", "TEACHING-ML10.html",
+OFFLINE_FILES = ("index.html", "COURSE-REVIEW.html",
                  "fullbook/COVERAGE.md", "fullbook/coverage.json", "fullbook/README.md",
-                 "COURSE-ACCEPTANCE.md", "READER.md",
+                 "COURSE-ACCEPTANCE.md", "READER.md", "VALIDATION-V6.0.md",
+                 "TRAINING.md", "SCIENCE.md", "NUMERICS.md", "API.md", "SCENE.md",
+                 "TRAINING-INSPECTOR.md", "ENERGY_FORCE.md",
                  "README.md", "THIRD_PARTY_NOTICES.md",
                  "REFERENCES.md", "prep/LICENSE-MolSSI.txt", "reading-src/README.md",
                  "serve.cjs")
@@ -74,8 +76,7 @@ def main():
     source = source_files()
     offline = set(OFFLINE_FILES) | {
         name for name in source
-        if (name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/", "fullbook/figures/"))
-            or ("/" not in name and name.endswith(".md")))
+        if name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/", "fullbook/figures/"))
     }
     if not offline <= source:
         raise FileNotFoundError(f"Missing course files: {sorted(offline - source)}")

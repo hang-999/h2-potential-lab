@@ -1,6 +1,6 @@
 {
   "name": "mlip-methods-lab",
-  "version": "5.9.0",
+  "version": "6.0.0",
   "private": true,
   "description": "Offline interactive ML interatomic-potential teaching laboratory",
   "scripts": {
@@ -11,9 +11,9 @@
     "test:forces": "node h2/test-forces.cjs",
     "test:audit": "node test-audit-regressions.cjs",
     "test:inspector": "node test-training-diagnostics.cjs && node test-training-workspace.cjs && node test-inspector-models.cjs && node test-inspector-engine.cjs && node test-inspector-ui.cjs",
-    "test:foundations": "node prep/test-early.mjs && node prep/test-middle.mjs && node prep/test-late.mjs && node prep/test-course.mjs && node prep/test-ppt-lessons.mjs",
+    "test:foundations": "node prep/test-early.mjs && node prep/test-middle.mjs && node prep/test-late.mjs && node prep/test-course.mjs && node prep/test-quick-lessons.mjs && node prep/test-quick-routing.mjs",
     "test:reader": "node reader/test-reader.mjs && node reader/test-guide.mjs && node reader/test-examples.mjs",
-    "test:fullbook": "node fullbook/view-test.mjs && node fullbook/test-primer.mjs && node fullbook/test-model-lessons.mjs && node fullbook/test-paper-figures.mjs && node fullbook/test-invariant-chapters.mjs && node fullbook/test-equivariant-chapters.mjs && node fullbook/test-studios.cjs && node fullbook/test-code-panels.mjs && node fullbook/test-inline-typeset.cjs",
+    "test:fullbook": "node fullbook/view-test.mjs && node fullbook/test-primer.mjs && node fullbook/test-model-lessons.mjs && node fullbook/test-paper-figures.mjs && node fullbook/test-invariant-chapters.mjs && node fullbook/test-equivariant-chapters.mjs && node fullbook/test-studios.cjs && node fullbook/test-code-panels.mjs && node fullbook/test-inline-typeset.cjs && node fullbook/test-lecture-reader.mjs",
     "test:model-notebooks": "node tools/check-model-notebooks.cjs"
   },
   "dependencies": {

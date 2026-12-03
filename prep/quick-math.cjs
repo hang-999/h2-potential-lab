@@ -3,7 +3,10 @@ const {makeMath} = require('../reader/markdown.cjs');
 // The browser reads pre-typeset expressions, including when opened via file://.
 module.exports = function compileGuideMath(lessons) {
   const render = makeMath();
-  const result = {inline:{},display:{}};
+  const originals=['early','middle','late'].flatMap(name=>require('./'+name+'.mjs').lessons);
+  const {terms}=require('./catalog.mjs');
+  const {entries:glossary}=require('./glossary.mjs').makeGlossary(originals,terms);
+  const result = {inline:{},display:{},glossary};
   function collect(value, key) {
     if (typeof value === 'string') {
       if (key === 'formula') {

@@ -73,11 +73,19 @@ globalThis.audit = {
     referencePinned = false; featureIndex = 0; featurePage = 0;
   },
   getFeatures, renderStage, renderChecks, renderScenes, setPosition, requestCompute, stageShared, receiveShared,
-  pending:()=>clone(pendingShare), restoreSourcesFocus,disposeOperators,
+  pending:()=>clone(pendingShare), restoreSourcesFocus,disposeOperators,primarySection,
   read: () => ({state: clone(state), snapshot: clone(snapshot), playing, position})
 };`, context, {filename: 'app-ui-contract.js'});
 const ui = context.audit;
 assert.equal(workerCount,0);
+for (const [route,query,section] of [
+ ['course','',null], ['quickstart','unit=local-environment','quickstart'],
+ ['prep','chapter=05b','book'], ['prep','view=resources','resources'],
+ ['prep','view=lookup','resources'], ['prep','chapter=bibliography','resources'],
+ ['reading','','resources'], ['map','','methods'], ['h2','','methods'],
+ ['acsf','mode=train','methods']
+]) assert.equal(ui.primarySection(route,new URLSearchParams(query)),section,route+'?'+query);
+
 
 const base = {
   chapter: 'symmetry', atoms: copy(MLIP.presets.water), center: 0, selected: 1,

@@ -1,7 +1,7 @@
 // Editorial front matter for the student edition. Archival JSON, code cells and
 // downloads retain their original text and licenses.
 const brand='MLIP双语交互课程';
-const credits='#/prep?chapter=bibliography', handbook='#/prep?view=handbook';
+const credits='#/prep?chapter=bibliography', quickstart='#/quickstart';
 const archives=['fullbook/resources/molssi-original-c7b8e1be.zip','fullbook/resources/molssi-zh-cpu.zip'];
 const link=(url,text)=>'<a href="'+url+'">'+text+'</a>';
 const upstream=/(?:molssi-ai\.(?:github\.io)\/e3nn-course|(?:github\.com|githubusercontent\.com|mybinder\.org|colab\.research\.google\.com)[^"' ]*molssi-ai(?:%2f|\/)e3nn-course|doi\.org\/10\.34974\/bdkq-0j86|fullbook\/resources\/molssi-(?:original|zh-))/i;
@@ -10,8 +10,10 @@ const front={
   'intro-1': pair(
     '<h1>'+brand+'</h1><p>给同一组原子坐标做刚体旋转，标量能量应保持，力和向量特征则随之旋转。课程从这个可计算的要求出发，依次建立原子图、等变算子和图神经网络，并用数据检验拟合质量。</p>',
     '<h1>'+brand+'</h1><p>Rotate a set of atomic coordinates. The scalar energy should stay fixed, while forces and vector features should rotate with the atoms. Starting with this test, the course develops atomic graphs, equivariant operators and graph networks, then evaluates their predictions against data.</p>'),
-  'intro-5': pair('<h2>从这里开始</h2><p>'+link(handbook,'课件导学')+'联系所需数学与模型。熟悉张量和群作用的读者可直接打开'+link('#/prep?chapter=01a','对称性与等变性')+'，运行实验前可查阅'+link('#/prep?chapter=setup','环境配置')+'。</p>',
-    '<h2>Start here</h2><p>Use the '+link(handbook,'course guide')+' to connect mathematical preliminaries to the models. If you already work with tensors and group actions, start with '+link('#/prep?chapter=01a','symmetry and equivariance')+'. For local experiments, see '+link('#/prep?chapter=setup','environment setup')+'.</p>'),
+  'intro-5': pair('<h2>从这里开始</h2><p>'+link(quickstart,'快速入门')+'联系所需数学与模型。熟悉张量和群作用的读者可直接打开'+link('#/prep?chapter=01a','对称性与等变性')+'，运行实验前可查阅'+link('#/prep?chapter=setup','环境配置')+'。</p>',
+    '<h2>Start here</h2><p>Use the '+link(quickstart,'quick start')+' to connect mathematical preliminaries to the models. If you already work with tensors and group actions, start with '+link('#/prep?chapter=01a','symmetry and equivariance')+'. For local experiments, see '+link('#/prep?chapter=setup','environment setup')+'.</p>'),
+  'curriculum-1':pair('<h1>22 课学习纲要</h1><p>本纲要列出从对称性到高性能算子的 22 课。理论、实现与训练分课衔接；机器学习基础与其他模型的独立章节见'+link('#/prep','系统讲义完整目录')+'。</p>',
+    '<h1>Outline of the 22 notebook lessons</h1><p>These lessons progress from symmetry to high-performance operators through theory, implementation and training. The '+link('#/prep','full lecture contents')+' also includes the machine-learning foundations and additional model chapters.</p>'),
   'intro-6':pair('<h2>资料与署名</h2><p>教材、归档版本、作者及许可见'+link(credits,'文献与说明')+'。</p>',
     '<h2>Sources and attribution</h2><p>'+link(credits,'References and credits')+' identifies the course materials, versions, authors and licenses.</p>'),
   'how-to-use-3':pair('<h3>阅读器工具</h3><p>顶部可切换中英文或检索章节、公式和代码。容纳多组结果的章节可选择保存输出或本地复算。点小节标题旁的链接可分享当前段落，代码框提供复制按钮。</p>',

@@ -6,6 +6,8 @@ import {renderPaperFigure} from './figure-cards.mjs';
 import {mountModelStudio} from './studio-ui.mjs';
 import {sourcePanel,formatProseCode} from './code-panel.mjs';
 import {watchInlineMath} from './inline-layout.mjs';
+import {makeSearchIndex,findLectureMatches,cachedResource} from './lecture-search.mjs';
+import {openItems,restoreItems,readVisit,updateVisit} from './lecture-position.mjs';
 import course from './course-map.cjs';
 import references from './course-references.cjs';
 import {canonicalBookParams, modelById, modelByChapter, retiredBooks} from './model-navigation.mjs';
@@ -40,7 +42,8 @@ const shortTitle = {
   'style-guide': {zh:'写作规范', en:'Style Guide'}
 };
 
-let active, catalog, chapterCache = new Map(), searchPromise, plotlyPromise, themeObserver;
+let active, catalog, chapterCache = new Map(), plotlyPromise, themeObserver;
+const lectureSearch=cachedResource(async()=>makeSearchIndex(JSON.parse(await inflate('search')),getCatalog().chapters));
 let lang = preference('language', 'zh'), origin = preference('origin', 'upstream');
 
 function preference(key, initial) {
@@ -70,6 +73,7 @@ function navTitle(s, id) {
   return lang === 'en' ? course.baseTitle(title(id, 'en')) : (s.ctx.chapterName(id) || course.baseTitle(title(id, 'zh')));
 }
 function numberedTitle(s,id) { return [chapterNumber(id),navTitle(s,id)].filter(Boolean).join(' · '); }
+const readerTitle=s=>(s.id?numberedTitle(s,s.id):tr('系统讲义','Systematic lectures'))+' · '+tr('MLIP双语交互课程','MLIP Bilingual Interactive Course');
 
 function bytes(encoded) {
   const raw = atob(encoded), out = new Uint8Array(raw.length);
@@ -177,7 +181,7 @@ function guideFocusCard(s) {
   if (!g) return '';
   const hasWidget = ['02b', '03a', '06a'].includes(s.id);
   const openAttr = s.openGuide ? ' open' : '';
-  const priorLinks = '<a href="#/prep?view=handbook">课件导学</a>';
+  const priorLinks = '<a href="#/quickstart">'+tr('快速入门','Quick start')+'</a>';
   const labLink = labByLesson[s.id] ? ' · <a href="#/' + labByLesson[s.id] + '">进入对应方法实验室 →</a>' : '';
   return '<details class="fb-guide-card" data-sect="focus"' + openAttr + '>' +
       '<summary><span>' + tr('本章导读与算例 · ', 'Study notes in Chinese · ') + escape(g.title) + '</span><small>' + (hasWidget ? tr('含交互算例','Interactive example') : tr('核心公式与手算核对','Formula and worked example')) + '</small></summary>' +
@@ -249,7 +253,7 @@ function toc(s) {
 }
 
 function menu(s) {
-  return '<div class="br-tools"><a class="br-book-home" href="#/prep">' + 'MLIP双语交互课程' + '</a><button type="button" data-full-search>' + tr('全文搜索', 'Search') + ' <kbd>Ctrl K</kbd></button></div>' +
+  return '<div class="br-tools"><a class="br-book-home" href="#/prep">'+tr('讲义目录','Lecture contents')+'</a></div>'+
     parts.map(([part, chapters]) => {
       const heading='<h2>'+escape(part[lang])+'</h2>';
       const items=chapters.map(id => {
@@ -262,11 +266,7 @@ function menu(s) {
         return '<section><details class="fb-model-part"'+(!s.id||chapters.includes(s.id)?' open':'')+'><summary>'+heading+'</summary>'+items+'</details></section>';
       }
       return '<section>'+heading+items+'</section>';
-    }).join('') +
-    '<section class="br-more">' +
-      '<a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a>' +
-      '<a href="#/prep?chapter=bibliography">' + tr('文献与说明', 'References and credits') + '</a>' +
-    '</section>';
+    }).join('');
 }
 
 function downloadRows(items){
@@ -283,32 +283,20 @@ function creditsPanel(){
        'The archives retain author credits, source cell IDs and saved outputs. The GPU chapter uses stored CUDA results. The Chinese archive also includes locally recomputed CPU outputs.')+
     '</p><ul>'+downloadRows(archived)+'<li><a href="fullbook/COVERAGE.md">'+tr('章节、图形与输出来源','Chapter and output provenance')+'</a></li></ul></section>';
 }
-function resources(){
-  const notebooks=getCatalog().downloads.filter(d=>d.path.endsWith('/model-notebooks.zip'));
-  return '<section class="fb-resources"><h2>'+tr('练习与下载','Exercises and downloads')+'</h2><ul>'+
-    downloadRows(notebooks)+'<li><a href="COURSE-REVIEW.html">'+tr('24 节教材逐课诊断（中文）','Teaching review of 24 lessons (Chinese)')+'</a></li>'+
-    (location.protocol==='https:'?'<li><a download href="downloads/mlip-course-offline.zip">'+tr('整站离线包','Offline course')+'</a> · <a download href="downloads/mlip-course-source.zip">'+tr('完整源码','Full source')+'</a></li>':'')+
-    '<li><a href="#/prep?chapter=bibliography">'+tr('文献与说明','References and credits')+'</a></li></ul></section>';
-}
-
 function home(s) {
   const resume = s.ctx.progress.last;
   const resumedPart=retiredBooks.indexOf(resume);
   const resumedSection=resumedPart===0?'III':'IV';
   const resumeHref=resumedPart<0 ? url(resume,s.ctx.progress.positions?.[resume]) : '#/prep?section=course-'+resumedSection;
-  return '<header class="br-title"><h1>MLIP双语交互课程</h1><p class="br-intro">'+tr('从监督学习和原子图出发，用可执行算例理解 19 个原子模型，并在本地实验室里检验预测与训练过程。','Start with supervised learning and atomic graphs. Work through 19 atomistic models and test predictions and training in the interactive labs.')+'</p></header>' +
-    '<div class="br-actionrow"><a class="br-primary" href="' + url('intro') + '">' + tr('阅读课程导言 →', 'Read Introduction →') + '</a>' +
-    (resume ? '<a href="' + resumeHref + '">' + tr('继续阅读 ', 'Resume ') + escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang]) + '</a>' : '<a href="' + url('ml-1') + '">' + tr('从 0.1 开始学习', 'Start at 0.1') + '</a>') +
-    '<a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a><button type="button" data-full-search>' + tr('检索公式与代码', 'Search Course') + '</button></div>' +
+  return '<header class="br-title"><h1>'+tr('系统讲义','Systematic lectures')+'</h1></header>'+
+    (resume?'<p class="br-actionrow"><a href="'+resumeHref+'">'+tr('继续阅读 ','Resume ')+escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang])+'</a></p>':'')+
     '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
       (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
       '<table><tbody>' + list.map(id => {
       const q = lang === 'zh' && s.ctx.guides[id]?.question ? '<p>' + formatMathText(s.ctx.guides[id].question) + '</p>' : '';
       const model=modelByChapter.get(id);
       return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>' + q + '</td></tr>';
-    }).join('') + '</tbody></table></section>').join('') + '</div>' +
-    '<p class="fb-note-muted">' + tr('H₂ 实验支持能量与力联合训练，多原子训练实验使用能量标签。', 'The H₂ lab supports joint energy–force training; the multi-atom labs train on energy labels.') + '</p>' +
-    resources();
+    }).join('') + '</tbody></table></section>').join('') + '</div>';
 }
 
 function tools(s) {
@@ -320,7 +308,7 @@ function tools(s) {
 function supplement(s) {
   const g = s.ctx.guides[s.id];
   if (!g) return '';
-  const links = ['<a href="#/prep?view=handbook">'+tr('课件导学','Course guide')+'</a>'];
+  const links = ['<a href="#/quickstart">'+tr('快速入门','Quick start')+'</a>'];
   if (labByLesson[s.id]) links.push('<a href="#/' + labByLesson[s.id] + '">' + tr('对应的 MLIP 方法实验 →', 'Open Matching MLIP Lab →') + '</a>');
   const model=modelById.get(modelSections[s.id]);
   if(model)links.push('<a href="'+url(model.chapter,model.id)+'">'+escape(model.title)+' · '+tr('模型推导与算例 →','Derivation and worked example →')+'</a>');
@@ -475,12 +463,16 @@ function formatDisplayMath(article){
 
 function shell(s) {
   const outline = s.id ? toc(s) : '';
-  s.root.innerHTML = '<div class="br-layout' + (s.ctx.progress.collapsed ? ' br-collapsed' : '') + '" data-full-book><aside class="br-left" aria-label="' + tr('全书目录', 'Course table of contents') + '">' + menu(s) + '</aside>' +
-    '<div class="br-content"><div class="br-bar fb-bar"><button type="button" data-full-nav aria-label="' + tr('展开或收起全书目录', 'Toggle course sidebar') + '">☰ ' + tr('目录', 'Contents') + '</button><a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a>' + tools(s) + '<button type="button" data-full-search>' + tr('搜索', 'Search') + '</button></div>' +
-    (s.id ? '<details class="br-localtoc"><summary>' + tr('本页小节', 'On this page') + '</summary><nav>' + outline + '</nav></details>' : '') +
-    '<article class="br-article fb-article">' + (s.id ? ('<p role="status">' + tr('正在打开章节…', 'Loading chapter…') + '</p>') : home(s)) + '</article></div>' +
-    '<aside class="br-right" aria-label="' + tr('页内目录', 'Page outline') + '">' + (s.id ? '<p>' + tr('本页内容', 'On this page') + '</p>' + outline : '<p>' + tr('快捷入口', 'Quick Links') + '</p><a href="' + url('setup') + '">' + tr('环境与运行', 'Environment Setup') + '</a><a href="' + url('curriculum') + '">' + tr('22 课总览', 'Curriculum') + '</a><a href="#/prep?view=handbook">' + tr('课件导学','Course guide') + '</a><a href="#/prep?chapter=bibliography">' + tr('文献与说明', 'References and credits') + '</a>') + '</aside></div>' +
-    '<dialog class="br-search"><div><label>' + tr('搜索中英文全文、公式、代码或单元 ID', 'Search bilingual text, equations, code, or cell ID') + '<input type="search" placeholder="' + tr('例如 chirality、0812677b、index_add、球谐', 'e.g. chirality, 0812677b, index_add') + '"/></label><button type="button" data-close-search>' + tr('关闭', 'Close') + '</button></div><nav class="br-results" aria-live="polite"></nav></dialog>';
+  const sidebar=s.id?'<aside class="br-left" aria-label="'+tr('全书目录','Lecture contents')+'">'+menu(s)+'</aside>':'';
+  const toggle=s.id?'<button type="button" data-full-nav aria-label="'+tr('展开或收起全书目录','Toggle lecture contents')+'">☰ '+tr('目录','Contents')+'</button>':'';
+  const right=s.id?'<aside class="br-right" aria-label="'+tr('页内目录','Page outline')+'"><p>'+tr('本页内容','On this page')+'</p>'+outline+'</aside>':'';
+  s.root.innerHTML='<div class="br-layout'+(!s.id?' br-catalog':s.ctx.progress.collapsed?' br-collapsed':'')+'" data-full-book lang="'+(lang==='zh'?'zh-CN':'en')+'">'+sidebar+
+    '<div class="br-content"><div class="br-bar fb-bar">'+toggle+tools(s)+'<button type="button" data-full-search aria-haspopup="dialog">'+tr('搜索讲义','Search lectures')+'</button></div>'+
+    (s.id?'<details class="br-localtoc"><summary>'+tr('本页小节','On this page')+'</summary><nav>'+outline+'</nav></details>':'')+
+    '<article class="br-article fb-article">'+(s.id?'<p role="status">'+tr('正在打开章节…','Loading chapter…')+'</p>':home(s))+'</article></div>'+right+'</div>'+
+    '<dialog class="br-search" aria-label="'+tr('搜索系统讲义','Search lectures')+'"><div><label>'+tr('搜索系统讲义','Search lectures')+'<input type="search" placeholder="'+tr('例如 (II.2.2)、SchNet、球谐','e.g. (II.2.2), SchNet, spherical harmonics')+'"></label><button type="button" data-close-search>'+tr('关闭','Close')+'</button></div>'+
+    '<label class="br-search-filter">'+tr('范围','Scope')+' <select data-lecture-filter>'+[['all',tr('全部','All')],['eq',tr('公式','Equations')],['code',tr('代码','Code')],['fig',tr('图','Figures')]].map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select></label>'+
+    '<nav class="br-results" aria-live="polite"></nav></dialog>';
   s.root.dataset.readerId = 'original:' + s.id;
   const bar=s.root.querySelector('.fb-bar');
   s.barObserver?.disconnect();
@@ -574,14 +566,14 @@ function rememberPosition(s,key) {
 
 function switchPreference(s, key, value) {
   const old = bookmark(s);
+  const opened=openItems(s.root);
   if (key === 'language') lang = value; else origin = value;
   store(key, value);
+  if(key==='language')document.dispatchEvent(new CustomEvent('mlip:language',{detail:{lang}}));
   shell(s);
   events(s);
-  if (s.id) {
-    if (s.data) showChapter(s);
-    document.title = numberedTitle(s, s.id) + ' · MLIP双语交互课程';
-  }
+  if(s.id&&s.data){showChapter(s);restoreItems(s.root,opened);}
+  document.title=readerTitle(s);
   if (old) position(s, old.id, old.offset);
   const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
   s.root.querySelector(selector)?.focus({preventScroll: true});
@@ -721,59 +713,66 @@ async function copyCode(b) {
   }
 }
 
-const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/[\s_\\{}^()]/g, '').replace(/ℓ|ell/g, 'l').replace(/^(?:公式|eq\.|equation)/,'式').replace(/^figure/,'图').replace(/^codeexample/,'代码例');
+function saveReadingVisit(s) {
+  if(!s.root.isConnected||s.route!==location.hash)return;
+  const patch={open:openItems(s.root)};
+  if(s.id && s.data)patch.position=bookmark(s);
+  else if(!s.id)patch.catalogY=window.scrollY;
+  updateVisit(s.route,patch);
+}
+function restoreVisit(s,fallback) {
+  const visit=readVisit(s.route);
+  restoreItems(s.root,visit.open);
+  if(visit.position?.id)position(s,visit.position.id,visit.position.offset);
+  else if(!s.id && Number.isFinite(visit.catalogY))window.scrollTo({top:visit.catalogY,behavior:'instant'});
+  else if(fallback)position(s,fallback);
+  if(visit.search?.open)openOriginalSearch();
+}
 
 export function openOriginalSearch() {
-  const s = active;
-  if (!s) return;
-  const dlg = s.root.querySelector('.br-search');
-  if (!dlg || dlg.open) return;
-  const restore = document.activeElement, input = dlg.querySelector('input'), results = dlg.querySelector('nav');
-  let change = 0;
-  const update = async () => {
-    const rev = ++change, query = input.value.trim(), q = normalize(query);
-    if (!q) {
-      results.innerHTML = '<p>' + tr('输入中英文术语、LaTeX 符号、Python 代码或单元 ID，直接定位到相应章节位置。', 'Type a term, equation symbol, Python identifier, or cell ID to jump directly.') + '</p>';
-      return;
-    }
-    results.textContent = tr('正在检索…', 'Searching…');
-    try {
-      searchPromise ??= inflate('search').then(JSON.parse).then(rows => rows.map(r => ({...r, nt: normalize(r.title + ' ' + r.titleEn), nb: normalize(r.body)})));
-      const rows = await searchPromise;
-      if (change !== rev || active !== s || !dlg.open) return;
-      const ranked = rows.map(r => {
-        const cell=normalize(r.cell);
-        const model=modelByChapter.get(r.id);
-        const match=model && r.cell===model.id && (normalize(model.title)===q||cell.split('-').includes(q));
-        const exact=r.reference && [r.reference,r.referenceEn].filter(Boolean).some(key=>normalize(key)===q);
-        return [r,exact?15:match?11:cell===q?10:normalize(r.id)===q?7:r.nt.includes(q)?5:r.nb.includes(q)?2:0];
-      }).filter(v => v[1]).sort((a, b) => b[1] - a[1]);
-      const destinations=new Set();
-      const matches=ranked.filter(([r])=>{
-        const key=r.id+'/'+r.cell;
-        if(destinations.has(key))return false;
-        destinations.add(key);return true;
-      });
-      results.innerHTML = '<p>' + matches.length + tr(' 个单元匹配', ' matching cells') + (matches.length > 24 ? tr('，显示前 24 个', ', showing top 24') : '') + '</p>' +
-        matches.slice(0, 24).map(([r]) => {
-          const p = r.body.toLowerCase().indexOf(query.toLowerCase()), start = Math.max(0, p - 25);
-          return '<a href="' + url(r.id, r.cell) + '"><small>' + escape(chapterNumber(r.id)||navTitle(s,r.id)) + '</small><strong>' + escape(lang==='en'?r.titleEn:r.title) + '</strong><span>' + escape(r.body.slice(start, start + 100)) + '</span></a>';
-        }).join('') + '<a href="#/prep?view=handbook">' + tr('查看课件导学 →', 'Open course guide →') + '</a>';
-    } catch (err) {
-      results.textContent = err.message;
+  const s=active,dlg=s?.root.querySelector('.br-search');
+  if(!dlg||dlg.open)return;
+  const input=dlg.querySelector('input'), filter=dlg.querySelector('[data-lecture-filter]'), results=dlg.querySelector('nav');
+  const route=s.route,previous=readVisit(route).search||{};
+  input.value=previous.q||'';filter.value=previous.filter||'all';
+  let limit=previous.limit||24,revision=0,following=false;
+  const save=open=>updateVisit(route,{search:{q:input.value,filter:filter.value,limit,open}});
+  const update=async()=>{
+    const version=++revision,query=input.value.trim();
+    save(true);
+    if(!query){results.textContent=tr('输入课名、正文关键词、公式编号或原单元 ID。','Enter a title, keyword, equation number or source cell ID.');return;}
+    results.textContent=tr('正在检索…','Searching…');
+    try{
+      const rows=await lectureSearch.get();
+      if(version!==revision||active!==s||!dlg.open)return;
+      const matches=findLectureMatches(rows,query,filter.value),visible=matches.slice(0,limit);
+      results.innerHTML='<p>'+matches.length+tr(' 个单元匹配',' matching cells')+'</p>'+visible.map(r=>{
+        const hit=r.body.toLowerCase().indexOf(query.toLowerCase()),start=Math.max(0,hit-30);
+        return '<a href="'+url(r.id,r.cell)+'"><small>'+escape(chapterNumber(r.id)||navTitle(s,r.id))+'</small><strong>'+escape(lang==='en'?r.titleEn:r.title)+'</strong><span>'+escape(r.body.slice(start,start+100))+'</span></a>';
+      }).join('')+(visible.length<matches.length?'<button type="button" data-more-matches>'+tr('显示更多结果','Show more results')+'</button>':'');
+    }catch{
+      if(version!==revision||active!==s||!dlg.open)return;
+      results.innerHTML='<p>'+tr('未能载入讲义索引。在线版可重新连接后重试；离线版请检查解压目录中是否有 fullbook/assets/search.js。','The lecture index could not be loaded. Reconnect and retry, or check fullbook/assets/search.js in your extracted offline folder.')+'</p><button type="button" data-search-retry>'+tr('重新加载索引','Retry loading index')+'</button>';
     }
   };
-  input.value = '';
-  input.oninput = update;
-  dlg.showModal();
-  input.focus();
-  update();
-  dlg.onclick = e => { if (e.target === dlg || e.target.closest('a,[data-close-search]')) dlg.close(); };
-  dlg.onclose = () => { if (restore?.isConnected) restore.focus({preventScroll: true}); };
+  dlg.showModal();input.focus();void update();
+  input.oninput=filter.onchange=()=>{limit=24;void update();};
+  dlg.onclick=e=>{
+    if(e.target.closest('[data-search-retry]')){void update();return;}
+    if(e.target.closest('[data-more-matches]')){limit+=24;void update();return;}
+    const link=e.target.closest('a');
+    if(link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+      following=link.hash!==location.hash;save(following);saveReadingVisit(s);dlg.close();
+    }else if(e.target===dlg||e.target.closest('[data-close-search]')){dlg.close();}
+  };
+  dlg.onclose=()=>{
+    if(!dlg.open&&!following&&active===s&&route===location.hash){save(false);s.root.querySelector('[data-full-search]')?.focus({preventScroll:true});}
+  };
 }
 
 function events(s) {
   s.root.onclick = e => {
+    if(e.target.closest('a[href^="#"]'))saveReadingVisit(s);
     const headingLink=e.target.closest('.fb-heading-link');
     if(headingLink&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
       navigator.clipboard?.writeText(headingLink.href).then(()=>{
@@ -819,14 +818,17 @@ function events(s) {
       void s.renderPlot(el, e.target.value);
     }
   };
+  s.root.removeEventListener('toggle',s.onFold,true);
+  s.root.addEventListener('toggle',s.onFold,true);
 }
 
 export function disposeFullBook(evict=true) {
-  if(evict){chapterCache.clear();searchPromise=null;}
+  if(evict){chapterCache.clear();lectureSearch.clear();}
   if (!active) return;
   active.unpin?.();
   window.removeEventListener('scroll',active.onScroll);
   clearTimeout(active.positionTimer);
+  active.root.removeEventListener('toggle',active.onFold,true);
   active.barObserver?.disconnect();
   active.stopInlineLayout?.();
   clearPlots(active);
@@ -856,6 +858,12 @@ export async function renderFullBook(root, params, ctx) {
   const openGuide = params.get('edition') === 'guide' || params.get('section') === 'focus';
 
   if (active?.id === id && root.dataset.readerId === 'original:' + id && root.querySelector('[data-full-book]')) {
+    const oldDialog=root.querySelector('.br-search');
+    if(active.route!==location.hash&&oldDialog?.open){
+      oldDialog.onclose=null;
+      oldDialog.close();
+    }
+    active.route=location.hash;
     active.anchor = key;
     if(key)rememberPosition(active,key);
     if (openGuide) {
@@ -864,27 +872,28 @@ export async function renderFullBook(root, params, ctx) {
     }
     const localToc = root.querySelector('.br-localtoc');
     if (localToc) localToc.open = false;
-    if (key && (!id || active.data)) position(active, key);
+    if(!id || active.data)restoreVisit(active,key);
     return;
   }
 
   disposeFullBook(false);
-  const s = {root, id, ctx, anchor: key, openGuide, figures: []};
+  const s = {root,id,ctx,route:location.hash,anchor:key,openGuide,figures:[]};
+  s.onFold=e=>{if(e.target.matches('.fb-article details'))saveReadingVisit(s);};
   active = s;
   if (/^\d/.test(id) || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
   if(key)rememberPosition(s,key);
   s.onScroll=()=>{
     clearTimeout(s.positionTimer);
     s.positionTimer=setTimeout(()=>{
-      if(active===s && s.id && !s.root.hidden)rememberPosition(s,bookmark(s)?.id);
+      if(active===s && !s.root.hidden){if(s.id)rememberPosition(s,bookmark(s)?.id);saveReadingVisit(s);}
     },220);
   };
   window.addEventListener('scroll',s.onScroll,{passive:true});
-  document.title = id ? numberedTitle(s,id)+' · MLIP双语交互课程' : 'MLIP双语交互课程';
+  document.title=readerTitle(s);
   shell(s);
   events(s);
   if (!id) {
-    if (key) position(s, key);
+    restoreVisit(s,key);
     return;
   }
   try {
@@ -892,7 +901,7 @@ export async function renderFullBook(root, params, ctx) {
     if (active !== s || root.dataset.readerId !== 'original:' + id) return;
     s.data = data;
     showChapter(s);
-    if (s.anchor) position(s, s.anchor);
+    restoreVisit(s,s.anchor);
   } catch (error) {
     if (active === s && root.querySelector('.br-article')) {
       root.querySelector('.br-article').textContent = tr('无法读取课程章节：', 'Unable to load chapter: ') + error.message;

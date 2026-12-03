@@ -39,18 +39,67 @@ function makeMap(){
  $('method-cards').innerHTML=methodCards.map(c=>`<article class="library-card"><span class="family">${esc(c.family)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><a href="#/${c.chapter}">相关实验 →</a>　<a href="${c.url}" target="_blank" rel="noopener">官方项目 ↗</a></div></article>`).join('');
  $('resource-list').innerHTML=resources.map(r=>`<div class="resource-row"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><p>${esc(r.use)}</p></div>`).join('');
 }
+const isStudentReader = id => id === 'prep' || id === 'quickstart';
+
+function primarySection(id, params) {
+ if (id === 'course') return null;
+ if (id === 'quickstart') return 'quickstart';
+ if (id === 'reading') return 'resources';
+ if (id === 'prep') {
+  const supplemental = ['resources', 'lookup'].includes(params.get('view')) || params.get('chapter') === 'bibliography';
+  return supplemental ? 'resources' : 'book';
+ }
+ return 'methods';
+}
+
+let shellLanguage = 'zh';
+function readShellLanguage() {
+ try { return localStorage.getItem('molssi-full-language') === 'en' ? 'en' : 'zh'; }
+ catch { return shellLanguage; }
+}
+
+function refreshShellLanguage(value = readShellLanguage()) {
+ shellLanguage = value === 'en' ? 'en' : 'zh';
+ const english = shellLanguage === 'en';
+ document.querySelectorAll('#course-header [data-en],#course-view [data-en],#skip-content').forEach(node => {
+  if (!node.dataset.zh) node.dataset.zh = node.textContent;
+  node.textContent = english ? node.dataset.en : node.dataset.zh;
+ });
+ const narrow = matchMedia('(max-width: 760px)').matches;
+ $('nav-label').textContent = narrow ? (english ? 'Menu' : '菜单') : (english ? 'More' : '更多');
+ const sectionNav = $('primary-links');
+ sectionNav.setAttribute('aria-label',english ? 'Course navigation' : '课程主导航');
+ document.querySelector('#course-header .brand').setAttribute('aria-label',english ? 'Course home' : '课程首页');
+ $('toggle-nav').setAttribute('aria-label',english ? 'Lab chapters' : '实验章节');
+ const dark = document.documentElement?.getAttribute('data-theme') === 'dark';
+ const themeLabel = english ? (dark ? 'Light theme' : 'Dark theme') : (dark ? '切换浅色主题' : '切换深色主题');
+ const theme = $('toggle-theme');
+ theme.textContent = themeLabel;
+ theme.title = themeLabel;
+ theme.setAttribute('aria-label',themeLabel);
+}
+
+function placePrimaryNavigation() {
+ const narrow = matchMedia('(max-width: 760px)').matches;
+ const mount = $(narrow ? 'nav-narrow' : 'nav-wide');
+ const navigation = $('primary-links');
+ if (navigation.parentElement !== mount) mount.append(navigation);
+ $('more-nav').open = false;
+ refreshShellLanguage();
+}
+
 function navigate(){
  if(location.hash.split('?')[0]==='#/prep'&&new URLSearchParams(location.hash.split('?')[1]).get('view')==='teacher')history.replaceState(null,'','#/prep?view=resources');
- const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
+ const incoming=new URLSearchParams(location.hash.split('?')[1]||'').get('experiment');if(incoming){receiveShared(incoming);return;}clearFormulaInspection();const previousRoute=route;const [requested='course',query='']=location.hash.replace(/^#\/?/,'').split('?');route=isLesson(requested)||['course','map','h2','reading','prep','quickstart'].includes(requested)?requested:'course';stop();trainingLab?.pause();trainingMode=isLesson(route)&&new URLSearchParams(query).get('mode')==='train';
  const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
+ if(route==='quickstart')prepQuery.set('view','quickstart');
  if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
  if(isLesson(previousRoute)&&(!isLesson(route)||trainingMode))disposeOperators();
- if(previousRoute==='prep'&&route!=='prep')disposeFoundations($('prep-view'));
+ if(isStudentReader(previousRoute)&&previousRoute!==route)disposeFoundations($('prep-view'));
  $('course-view').hidden=route!=='course';document.body.classList.toggle('course-route',route==='course');
- const primary=route==='course'?'course':route==='prep'?(prepQuery.get('view')==='resources'?'resources':prepQuery.has('view')||prepQuery.has('lesson')||prepQuery.has('lab')?'foundations':'book'):'methods';
- $('small-navigation').value=primary;
+ const primary=primarySection(route,prepQuery);
  document.querySelectorAll('[data-primary]').forEach(a=>{if(a.dataset.primary===primary)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- $('prep-view').hidden=route!=='prep';document.body.classList.toggle('prep-route',route==='prep');
+ $('prep-view').hidden=!isStudentReader(route);document.body.classList.toggle('prep-route',isStudentReader(route));
  $('map-view').hidden=route!=='map';$('lab-view').hidden=!isLesson(route);$('h2-view').hidden=route!=='h2';
  $('reading-view').hidden=route!=='reading';if(route==='reading'){let note=$('reading-runtime-note');if(!note){note=document.createElement('p');note.id='reading-runtime-note';note.className='caution';$('reading-view').prepend(note);}note.textContent='Distill 的交互文章将在新标签页打开。部分图形需要联网获取原版依赖。';}
  document.querySelectorAll('[data-reading-link]').forEach(link=>{if(route==='reading')link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
@@ -61,10 +110,15 @@ function navigate(){
  if(h2Loaded&&route!=='h2')$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');
  if(route==='h2'){ensureH2();document.title='H₂ 真实训练 · MLIP双语交互课程';}
  else if(isLesson(route)){state.chapter=route;state.stage=0;position=0;featureIndex=0;featurePage=0;roundView=Math.min(roundView,state.params.rounds);if(trainingMode){if(!trainingLab)trainingLab=createTrainingLab($('training-view'),{createScene,onError:showError,onMethodChange:m=>location.hash='#/'+m+'?mode=train'});trainingLab.show(route);}else{$('compare').checked=route==='soap';renderLesson();ensureScenes();if(currentSnapshot()&&snapshot.chapter===route)renderSnapshot();requestCompute();}document.title=lesson().title+' · MLIP双语交互课程';}
- else if(route==='prep')renderFoundations($('prep-view'),new URLSearchParams(query));
+ else if(isStudentReader(route))renderFoundations($('prep-view'),prepQuery);
  else if(route==='course')document.title='MLIP双语交互课程';
  else document.title=route==='reading'?'交互阅读馆 · MLIP双语交互课程':'方法地图 · MLIP双语交互课程';
- $('share-experiment').disabled=!isLesson(route)&&route!=='h2';$('more-nav').open=false;if(route!=='prep'||!readingAnchor)window.scrollTo({top:0,behavior:'instant'});
+ const canShare=isLesson(route)||route==='h2';
+ $('share-experiment').hidden=!canShare;$('share-experiment').disabled=!canShare;
+ $('classroom').hidden=!isLesson(route);
+ if(!isLesson(route)){document.body.classList.remove('classroom');$('classroom').setAttribute('aria-pressed','false');}
+ $('more-nav').open=false;refreshShellLanguage();
+ if(!isStudentReader(route)||(route==='prep'&&!readingAnchor))window.scrollTo({top:0,behavior:'instant'});
 }
 function ensureScenes(){if(sceneA)return;sceneA=createScene($('scene-a'),{onSelect:selectAtom,onMove:moveAtom,onEdge:selectEdge,onCamera:view=>sceneB?.setCamera(view)});sceneB=createScene($('scene-b'),{onSelect:i=>{if(!(state.chapter==='soap'||referencePinned&&['acsf','moments'].includes(state.chapter)))selectAtom(i);},onEdge:()=>{},onCamera:view=>sceneA?.setCamera(view)});}
 function selectAtom(index){stop();state.selected=index;featureIndex=0;selectedEdge=null;highlight=[];requestCompute();renderAtomEditor();}
@@ -257,7 +311,7 @@ function guide(){stop();snapshot=null;state.version++;const c=state.chapter;high
 function pinReference(notify=true){state.referenceAtoms=clone(state.atoms);state.referenceCenter=state.center;referencePinned=true;requestCompute();if(notify)toast('已固定当前构型为对照；后续参数会同时用于两边计算。');}
 
 function initTheme(){let theme='light';try{if(localStorage.getItem('mlip-theme')==='dark')theme='dark';}catch{}setTheme(theme,false);}
-function setTheme(theme,save=true){document.documentElement?.setAttribute('data-theme',theme);document.documentElement.style.colorScheme=theme;if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-theme',theme},'*');if(save){try{localStorage.setItem('mlip-theme',theme);}catch{}}const btn=$('toggle-theme');if(btn){btn.textContent=theme==='dark'?'☀️':'🌙';btn.title=theme==='dark'?'切换至浅色模式':'切换至深色模式';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(theme==='dark'));}}
+function setTheme(theme,save=true){document.documentElement?.setAttribute('data-theme',theme);document.documentElement.style.colorScheme=theme;if(h2Loaded)$('h2-frame').contentWindow?.postMessage({type:'mlip-theme',theme},'*');if(save){try{localStorage.setItem('mlip-theme',theme);}catch{}}const btn=$('toggle-theme');if(btn){refreshShellLanguage();btn.setAttribute('aria-pressed',String(theme==='dark'));}}
 function toggleTheme(){const current=document.documentElement?.getAttribute('data-theme')==='dark'?'dark':'light';setTheme(current==='dark'?'light':'dark',true);}
 
 
@@ -315,7 +369,12 @@ function restoreSourcesFocus(){
  target.focus();
 }
 function bind(){bindSharing();
- $('small-navigation').onchange=e=>{const a=[...document.querySelectorAll('[data-primary]')].find(link=>link.dataset.primary===e.target.value);if(a)location.hash=a.hash;};
+ placePrimaryNavigation();
+ matchMedia('(max-width: 760px)').addEventListener('change',placePrimaryNavigation);
+ document.addEventListener('mlip:language',e=>refreshShellLanguage(e.detail?.lang));
+ document.addEventListener('click',e=>{const lang=e.target.closest?.('[data-lang]')?.dataset.lang;if(lang)refreshShellLanguage(lang);});
+ $('skip-content').onclick=e=>{e.preventDefault();const main=$('main');main.focus({preventScroll:true});main.scrollIntoView({block:'start'});};
+ $('primary-links').onclick=()=>{$('more-nav').open=false;};
  const header=document.querySelector('.topbar'),heightObserver=new ResizeObserver(()=>{document.documentElement.style.setProperty('--shell-header-height',header.getBoundingClientRect().height+'px');});heightObserver.observe(header);
  window.addEventListener('pagehide',e=>{if(!e.persisted)heightObserver.disconnect();});
  const themeBtn=$('toggle-theme');if(themeBtn)themeBtn.onclick=toggleTheme;initTheme();
@@ -328,7 +387,7 @@ function bind(){bindSharing();
  formulaEl.addEventListener('focusout',e=>{formulaFocus=formulaEl.contains(e.relatedTarget)?symbol(e.relatedTarget):null;showFormulaInspection();});
  formulaEl.onkeydown=e=>{if(e.key==='Escape')clearFormulaInspection();};
  
- $('toggle-nav').onclick=()=>document.body.classList.toggle('nav-expanded');$('mode-principle').onclick=()=>location.hash='#/'+state.chapter;$('mode-training').onclick=()=>location.hash='#/'+state.chapter+'?mode=train';$('compare-a').onclick=()=>{$('scene-pair').classList.remove('show-reference');$('compare-a').setAttribute('aria-pressed','true');$('compare-b').setAttribute('aria-pressed','false');};$('compare-b').onclick=()=>{$('scene-pair').classList.add('show-reference');$('compare-a').setAttribute('aria-pressed','false');$('compare-b').setAttribute('aria-pressed','true');};if(typeof ResizeObserver!=='undefined'){new ResizeObserver(layoutComparison).observe($('scene-pair'));let chartWidth=0;new ResizeObserver(([entry])=>{const w=Math.round(entry.contentRect.width);if(w&&w!==chartWidth){chartWidth=w;if(snapshot&&isLesson(route)&&!trainingMode)renderFeatures();}}).observe($('feature-chart'));}
+ $('toggle-nav').onclick=()=>{const on=document.body.classList.toggle('nav-expanded');$('toggle-nav').setAttribute('aria-expanded',String(on));};$('mode-principle').onclick=()=>location.hash='#/'+state.chapter;$('mode-training').onclick=()=>location.hash='#/'+state.chapter+'?mode=train';$('compare-a').onclick=()=>{$('scene-pair').classList.remove('show-reference');$('compare-a').setAttribute('aria-pressed','true');$('compare-b').setAttribute('aria-pressed','false');};$('compare-b').onclick=()=>{$('scene-pair').classList.add('show-reference');$('compare-a').setAttribute('aria-pressed','false');$('compare-b').setAttribute('aria-pressed','true');};if(typeof ResizeObserver!=='undefined'){new ResizeObserver(layoutComparison).observe($('scene-pair'));let chartWidth=0;new ResizeObserver(([entry])=>{const w=Math.round(entry.contentRect.width);if(w&&w!==chartWidth){chartWidth=w;if(snapshot&&isLesson(route)&&!trainingMode)renderFeatures();}}).observe($('feature-chart'));}
  window.addEventListener('hashchange',navigate);$('classroom').onclick=()=>{const on=document.body.classList.toggle('classroom');$('classroom').setAttribute('aria-pressed',on);requestAnimationFrame(()=>renderScenes());};$('course-credit-link').onclick=()=>$('source-dialog').close();$('open-sources').onclick=()=>$('source-dialog').showModal();$('close-sources').onclick=()=>$('source-dialog').close();$('source-dialog').addEventListener('click',e=>{if(e.target===$('source-dialog'))$('source-dialog').close();});$('source-dialog').addEventListener('close',restoreSourcesFocus);$('more-nav').addEventListener('keydown',e=>{if(e.key==='Escape'){$('more-nav').open=false;$('more-nav').querySelector('summary').focus();}});document.addEventListener('click',e=>{if(!$('more-nav').contains(e.target))$('more-nav').open=false;});
  $('show-settings').onclick=()=>{const hidden=!$('settings').hidden;$('settings').hidden=hidden;$('show-settings').setAttribute('aria-expanded',!hidden);};$('reset-params').onclick=()=>{stop();updateState({params:clone(M.defaults)});renderParameters();};
  $('preset').onchange=e=>{stop();const atoms=clone(M.presets[e.target.value]);selectedEdge=null;highlight=[];updateState({atoms,center:0,selected:1},{immediate:true,editor:true});highlight=[];sceneA?.resetCamera();sceneB?.resetCamera();};$('reset-geometry').onclick=()=>$('preset').dispatchEvent(new Event('change'));$('pin-reference').onclick=()=>pinReference();$('compare').onchange=renderScenes;
