@@ -32,8 +32,8 @@
         "en": "Normalize channels per edge, then normalize across neighbors"
       },
       "body": {
-        "zh": "对每行三个通道单独计算均值 μ 和总体方差 σ²，应用 (f−μ)/√(σ²+10⁻⁸)。设仿射增益为 1、偏置为 0，经过负斜率 0.2 的 LeakyReLU，用 w=(1,0,0) 点乘得 zⱼ。αⱼ=exp(zⱼ)/Σₖexp(zₖ)，这里的 k 遍历同一接收点的两条入边。关闭前一次归一化，观察后一次仍保证 α₁+α₂=1。",
-        "en": "For each row independently, subtract the three-channel mean and divide by √(variance+10⁻⁸), using population variance and identity affine parameters. Apply LeakyReLU with slope 0.2 and dot with w=(1,0,0) to get zⱼ. Softmax runs over the two incoming edges of this receiver. Switch off the first normalization and verify that the second still gives α₁+α₂=1."
+        "zh": "对每行三个通道单独计算均值 μ 和总体方差 σ²，应用 (f−μ)/√(σ²+10⁻⁸)。设仿射增益为 1、偏置为 0，经过负斜率 0.2 的 LeakyReLU，用 w=(1,0,0) 点乘得 zⱼ。αⱼ=exp(zⱼ)/Σₖexp(zₖ)，这里的 k 遍历同一接收点的两条入边。关闭前一次归一化，观察后一次仍保证 α₁+α₂=1。 保持归一化开启，把第二条边的上下文 c 从 0 改为 2。第一条边的分数始终约为 1.224745，第二条边的权重却从 0.18130 增至 0.19177。两条边共用同一个 softmax 分母，因此第一条边的权重也会变化。",
+        "en": "For each row independently, subtract the three-channel mean and divide by √(variance+10⁻⁸), using population variance and identity affine parameters. Apply LeakyReLU with slope 0.2 and dot with w=(1,0,0) to get zⱼ. Softmax runs over the two incoming edges of this receiver. Switch off the first normalization and verify that the second still gives α₁+α₂=1. With renormalization on, vary the second edge’s context c from 0 to 2. The first logit stays at about 1.224745, while the second attention weight goes from 0.18130 to 0.19177. The first weight changes too because both edges share the softmax denominator."
       }
     },
     {
@@ -205,6 +205,7 @@
     "logit2": -0.24494897244120054,
     "alpha1": 0.8130108459464104,
     "gridError": 0,
-    "retainedScalar": 0.7310585786300049
+    "retainedScalar": 0.7310585786300049,
+    "alpha2": 0.1869891540535895
   }
 }

@@ -8,7 +8,7 @@ const labels = {
 const css = `
 .fb-paper-group {margin:1.3rem 0; overflow-wrap:anywhere}
 .fb-paper-group figure {margin:1rem 0; padding:1rem; border:1px solid var(--line,#b5c5ce); border-radius:.55rem}
-.fb-paper-group h4 {margin:.2rem 0 .7rem}
+.fb-paper-group h3 {margin:.2rem 0 .7rem}
 .fb-paper-image {display:block; width:auto; max-width:100%; height:auto; max-height:min(56vh,31rem); margin:0 auto; background:white; object-fit:contain}
 .fb-paper-group figcaption p {margin:.55rem 0}
 .fb-paper-group figcaption dl {margin:.6rem 0}
@@ -48,7 +48,7 @@ function renderFigure(figure, lang) {
   ];
   if (figure.related) links.push(sourceLink(figure.related, figure.relatedLabel[lang]));
   return `<figure data-paper-id="${escapeHtml(figure.id)}">
-    <h4>${title}</h4>
+    <h3>${title}</h3>
     <img class="fb-paper-image" src="${src}" width="${figure.width}" height="${figure.height}" loading="lazy" alt="${alt}">
     <figcaption><p class="fb-paper-cite">${cite}</p><dl>${details}</dl><p>${links.join(' · ')}</p><p class="fb-paper-cite">${escapeHtml(figure.copyright)} · ${escapeHtml(content.adaptation)}</p></figcaption>
     <details class="fb-paper-zoom"><summary>${t.zoom}</summary><p>${t.help}</p><div class="fb-paper-pan" role="region" tabindex="0" aria-label="${title}"><img src="${src}" loading="lazy" alt="${alt}"></div></details>
@@ -61,5 +61,5 @@ export function renderPaperFigure(id, language = 'zh') {
   const figure = figures.find(item => item.id === id);
   if (!figure) return '';
   const heading = labels[lang].heading;
-  return `<section class="fb-paper-group" aria-label="${heading}"><style>${css}</style><h3>${heading}</h3>${renderFigure(figure, lang)}</section>`;
+  return `<section class="fb-paper-group" aria-label="${heading}"><style>${css}</style><h2>${heading}</h2>${renderFigure(figure, lang)}</section>`;
 }

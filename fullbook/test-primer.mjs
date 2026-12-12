@@ -88,6 +88,16 @@ function graph(atoms,elements,theta=.1,rounds=1){
   return {states,energy:.02*sum(states)};
 }
 const forceLabels=[[-.4,.4,0],[.4,0,0],[0,-.4,0]];
+// Read endpoints from the drawing itself, independently of the printed labels.
+for(const lang of ['zh','en']){
+  const lines=[...figures.figure(1,lang).matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)" stroke="var\(--pf-red,/g)];
+  const vectors=lines.map(([,x,y,X,Y])=>[+X-x,+y-Y,0]);
+  assert.equal(vectors.length,3);
+  const scale=vectors[1][0]/forceLabels[1][0];
+  assert(scale>0);
+  closeArray(vectors,forceLabels.map(row=>row.map(v=>scale*v)));
+  closeArray([0,1,2].map(i=>sum(vectors.map(row=>row[i]))),[0,0,0]);
+}
 close(trueEnergy(R),.08);closeArray(forces(trueEnergy,R,1e-5),forceLabels,2e-9);
 close(mlp(R,.2),.09609160556662202);
 const mlpLoss=w=>.5*(mlp(R,w)-trueEnergy(R))**2;

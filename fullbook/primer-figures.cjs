@@ -14,10 +14,19 @@ const box=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx=
 const caption=(lang,zh,en)=>'<figcaption>'+(lang==='zh'?zh:en)+'</figcaption>';
 function plot1(l){
  const z=l==='zh',k=65,x=106,y=119,X=x+.8*k,Y=y-1.2*k;
- return line(x,y,X,y,blue)+line(x,y,x,Y,blue)+arrow(X+16,y,X+51,y,orange)+arrow(x,Y+16,x,Y+51,orange)+arrow(x-12,y-12,x-40,y-40,orange)
+ const forces=[[-.4,.4,0],[.4,0,0],[0,-.4,0]];
+ const forceArrows=[[x,y],[X,y],[x,Y]].map(([cx,cy],i)=>{
+   const [fx,fy]=forces[i], offset=16/Math.hypot(fx,fy);
+   const sx=cx+fx*offset,sy=cy-fy*offset;
+   return arrow(sx,sy,sx+fx*87.5,sy-fy*87.5,orange);
+ }).join('');
+ const formatForce=row=>'('+row.map(v=>v<0?'−'+Math.abs(v):v>0?'+'+v:'0').join(', ')+')';
+ return line(x,y,X,y,blue)+line(x,y,x,Y,blue)+forceArrows
  +atom(x,y,'O')+atom(X,y,'Hₐ')+atom(x,Y,'Hᵦ')+t(X+58,y+4,'+0.4 x','start',15,orange)+t(x+21,Y+35,'−0.4 y','start',15,orange)
- +t(x-49,y-44,'F₀','end',15,orange)+t(12,162,z?'行 i':'Row i')+t(83,162,z?'坐标 / Å':'Position / Å')+t(220,162,z?'力 / (eV/Å)':'Force / (eV/Å)')+rule(170)
- +['0  O','1  Hₐ','2  Hᵦ'].map((s,i)=>t(12,195+i*26,s)+t(83,195+i*26,['(0, 0, 0)','(0.8, 0, 0)','(0, 1.2, 0)'][i])+t(220,195+i*26,['(−0.4, +0.4, 0)','(+0.4, 0, 0)','(0, −0.4, 0)'][i])).join('');
+ +t(x-53,y-47,'F₀','end',15,orange)
+ +arrow(283,112,327,112,ink)+arrow(283,112,283,68,ink)+t(337,117,'x')+t(283,58,'y','middle')
+ +t(12,162,z?'行 i':'Row i')+t(83,162,z?'坐标 / Å':'Position / Å')+t(220,162,z?'力 / (eV/Å)':'Force / (eV/Å)')+rule(170)
+ +['0  O','1  Hₐ','2  Hᵦ'].map((s,i)=>t(12,195+i*26,s)+t(83,195+i*26,['(0, 0, 0)','(0.8, 0, 0)','(0, 1.2, 0)'][i])+t(220,195+i*26,formatForce(forces[i]))).join('');
 }
 function plot2(l){
  const z=l==='zh';
@@ -28,10 +37,10 @@ function plot2(l){
 }
 function plot3(l){
  const z=l==='zh';
- return t(12,22,z?'非周期半径图 · r꜀ = 1.4 Å':'Radius graph · r꜀ = 1.4 Å')+
- arrow(115,80,115,120,blue)+arrow(96,120,96,80,orange)+arrow(125,135,166,135,orange)+arrow(166,153,125,153,blue)+
- atom(106,57,'Hᵦ')+atom(106,144,'O')+atom(185,144,'Hₐ')+
- line(121,68,174,131,ink,1,'3 5')+t(162,83,'1.442 Å')+t(219,134,'(j,i) = (1,0)')+t(219,157,'dₓ = −0.8 Å','start',15,blue)+
+ return t(12,22,z?'非周期半径图 · 截断 1.4 Å':'Radius graph · cutoff 1.4 Å')+
+ arrow(115,70,115,122,blue)+arrow(96,122,96,70,orange)+arrow(123,135,153,135,orange)+arrow(153,153,123,153,blue)+
+ atom(106,48,'Hᵦ')+atom(106,144,'O')+atom(170,144,'Hₐ')+
+ line(115,61,161,131,ink,1,'3 5')+t(155,79,'1.442 Å')+t(219,134,'(j,i) = (1,0)')+t(219,157,'dₓ = −0.8 Å','start',15,blue)+
  rule(179)+t(12,207,z?'开启 x 方向周期 · L = 2 Å':'Periodic x direction · L = 2 Å')+
  line(35,248,320,248,ink,1)+atom(65,248,'Hₐ')+atom(213,248,'O')+atom(311,248,'Hₐ')+arrow(81,245,195,245,blue)+arrow(294,246,230,246,blue)
  +t(65,285,'n = −1','middle')+t(311,285,'n = 0','middle')+t(133,232,'+1.2 Å','middle',14,blue)+t(261,232,'−0.8 Å','middle',14,blue);

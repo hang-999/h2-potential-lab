@@ -66,4 +66,22 @@ if (!process.argv.includes('--json')) {
   near(a.energy,b.energy); near(b.residual,0);
   const bent = vec({angle:60,rotation:0,gate:1});
   near(bent.inner,6); near(bent.energy,0.2*(3+Math.sqrt(3)));
+  // The first plot must answer the question without requiring a different input or output.
+  const axes = require('./studio-axes.cjs');
+  assert.deepEqual(Object.keys(axes).sort(),models.map(m=>m.id).sort());
+  assert.deepEqual(axes.gmnn,{x:'rotation',y:'qxx'});
+  assert.deepEqual(axes.equiformerv2,{x:'context',y:'alpha2'});
+  const gm = get('gmnn'), square = readStudio(root,'gmnn').defaults;
+  const tilted = gm({...square,rotation:45});
+  near(gm(square).qxx,2); near(tilted.qxx,1); near(tilted.qxz,-1);
+  near(gm(square).contraction,8); near(tilted.contraction,8);
+  near(gm({morph:100,rotation:45}).contraction,16/3);
+  const attention = get('equiformerv2'), p = readStudio(root,'equiformerv2').defaults;
+  const initial=attention(p), changed=attention({...p,context:2});
+  near(initial.logit1,changed.logit1); near(changed.alpha1+changed.alpha2,1);
+  near(initial.alpha2,0.1869891540535895); near(changed.alpha2,0.19176939229087442);
+  const soap=get('soap-gap'), query=readStudio(root,'soap-gap').defaults;
+  const fit=soap(query), test=soap({...query,angle:75});
+  near(fit.alpha1,0.35); near(fit.alpha2,-0.15); near(fit.alpha1+fit.alpha2,0.2);
+  near(fit.energy,0.1888); near(test.energy,0.19764132949557547);
 }

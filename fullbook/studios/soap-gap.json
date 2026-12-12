@@ -22,8 +22,8 @@
         "en": "Fix an explicit projection convention"
       },
       "body": {
-        "zh": "用两团相同的高斯邻居密度，截取一个径向壳层及 ℓ=0,1。将各阶共有的径向与球谐系数缩放成 1；标量系数为 2，一阶实系数为 u₁+u₂。绕任意轴转动时这三个一阶分量会混合，而它们的平方和不变。 对照先修 12.1 的 component 约定 Y¹=√3u，那里的一阶自功率是这里的三倍。两条单位键从 90° 弯到 60°，本例由 2 到 3，先修例由 6 到 9。",
-        "en": "Use identical Gaussian neighbor densities, retaining one radial shell and ℓ=0,1. Rescale the common radial and harmonic factors within each degree to one. The scalar coefficient is 2 and the three real first-degree coefficients form u₁+u₂. A rigid rotation mixes the components while preserving their squared norm. In prerequisite 12.1 the component-normalized basis is Y¹=√3u, so its degree-one self-power is three times ours. Bending two unit bonds from 90° to 60° changes our value from 2 to 3 and theirs from 6 to 9."
+        "zh": "用两团相同的高斯邻居密度，截取一个径向壳层及 ℓ=0,1。将各阶共有的径向与球谐系数缩放成 1；标量系数为 2，一阶实系数为 u₁+u₂。绕任意轴转动时这三个一阶分量会混合，而它们的平方和不变。 若改用分量归一化 Y¹=√3u，则一阶系数乘 √3，自功率乘 3。两条单位键从 90° 弯到 60°，本例的一阶自功率由 2 变为 3，分量归一化下由 6 变为 9。",
+        "en": "Use identical Gaussian neighbor densities, retaining one radial shell and ℓ=0,1. Rescale the common radial and harmonic factors within each degree to one. The scalar coefficient is 2 and the three real first-degree coefficients form u₁+u₂. A rigid rotation mixes the components while preserving their squared norm. With component normalization Y¹=√3u, degree-one coefficients scale by √3 and their squared norm by 3. Bending two unit bonds from 90° to 60° changes the degree-one power from 2 to 3 here, or from 6 to 9 under component normalization."
       }
     },
     {
@@ -70,12 +70,12 @@
     },
     {
       "q": {
-        "zh": "仅取 ℓ=0 时会发生什么？",
-        "en": "What would retaining only ℓ=0 do?"
+        "zh": "去掉 ℓ=1 后，若重新拟合核岭回归，能否恢复对两种角度的区分？",
+        "en": "If you remove ℓ=1 and refit the kernel ridge model, can it recover sensitivity to the two angles?"
       },
       "a": {
-        "zh": "参考和查询都给同一归一化特征。K 的差异模态特征值为零，正规化后仍不能用共同特征解释两个不同的标签。",
-        "en": "All references and queries share a normalized feature. The difference mode of K has zero eigenvalue and a common feature cannot explain two different labels even with regularization."
+        "zh": "仅余 ℓ=0 时，两个等半径环境有相同的归一化特征。核矩阵的两行相同，差异模态的特征值为零。因此无论怎样选系数，两种环境都会得到相同的预测。",
+        "en": "With ℓ=0 alone, the two equal-radius environments have identical normalized features. The rows of the kernel matrix coincide, so its difference mode has eigenvalue zero. Any coefficients give the same prediction for both environments."
       }
     }
   ],

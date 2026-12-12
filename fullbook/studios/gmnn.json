@@ -42,8 +42,8 @@
         "en": "Track tensor components and scalar contractions"
       },
       "body": {
-        "zh": "旋转前 M 对角为 (2t²,2t²,4z²)，迹恒为 4。绕 y 轴旋转 Q，M′=QMQᵀ，画面列出的 M′xx、M′xz 随坐标架变化。把全部九项平方相加得到 M:M，与整体转角无关；在非轴对齐时两个非对角的对称项都须计入。",
-        "en": "Before rotation the diagonal is (2t²,2t²,4z²) and the trace is always 4. Rotate about y by Q: M′=QMQᵀ. The reported M′xx and M′xz depend on orientation. Summing the squares of all nine entries gives the invariant M:M. Off-axis, a symmetric off-diagonal pair contributes twice."
+        "zh": "旋转前 M 对角为 (2t²,2t²,4z²)，迹恒为 4。绕 y 轴旋转 Q，M′=QMQᵀ，画面列出的 M′xx、M′xz 随坐标架变化。把全部九项平方相加得到 M:M，与整体转角无关；在非轴对齐时两个非对角的对称项都须计入。 在默认正方形上，把绕 y 轴的转角从 0° 改为 45°，M′xx 从 2 降到 1，M′xz 变为 −1，完全收缩仍为 8。",
+        "en": "Before rotation the diagonal is (2t²,2t²,4z²) and the trace is always 4. Rotate about y by Q: M′=QMQᵀ. The reported M′xx and M′xz depend on orientation. Summing the squares of all nine entries gives the invariant M:M. Off-axis, a symmetric off-diagonal pair contributes twice. For the default square, increasing the rotation about y from 0° to 45° changes M′xx from 2 to 1 and M′xz from 0 to −1. The contraction stays at 8."
       }
     },
     {
@@ -89,7 +89,7 @@
       "min": 0,
       "max": 100,
       "step": 1,
-      "value": 100
+      "value": 0
     },
     {
       "key": "rotation",
@@ -150,10 +150,10 @@
   ],
   "checks": {
     "first": 0,
-    "qxx": 1.3333333333333333,
+    "qxx": 2,
     "qxz": 0,
     "trace": 4,
-    "contraction": 5.333333333333333,
-    "energy": 0.5333333333333333
+    "contraction": 8,
+    "energy": 0.8
   }
 }

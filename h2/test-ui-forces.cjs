@@ -73,3 +73,15 @@ assert(lines[0].endsWith('residual_force_eV_per_A,model_step'));
 worker.onmessage({data:{type:'csv',version:8,step:999,rows:[row]}});
 assert.equal(downloads.length,1,'stale configuration exports must be ignored');
 console.log('H2 UI contracts passed: v1 migration, v2 pending/apply/undo, invalid imports, committed exports, CSV force units and actual snapshot Step.');
+
+// A reporting grid is not a held-out split. At n=25 every training distance appears in the curve.
+{
+ const context=vm.createContext({});vm.runInContext(read('engine.js'),context);
+ const model=context.createEngine({n:25}),snap=model.snapshot();
+ assert.equal(snap.curve.length,601);assert.equal(model.train.length,20);
+ assert(model.train.every(x=>snap.curve.some(y=>Math.abs(y.r-x.r)<1e-12)));
+ assert.match(read('app.js'),/键长可能与训练样本重合/);
+ assert.match(read('app.js'),/residual\?'零残差':'Morse 参考'/);
+ assert.match(read('app.js'),/residual\?'当前残差'/);
+ console.log('H2 legend and grid: 20 training distances also appear on the 601-point reporting grid.');
+}

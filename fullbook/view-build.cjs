@@ -108,6 +108,7 @@ function createAssets(root) {
         body:chapter.title.zh+' · '+chapter.title.en,reference:zh+' '+o.number,referenceEn:en+' '+o.number});
     }
   }
+  require('./check-edition.cjs')(items);
   payload('search',rows);
   const plotly=require.resolve('plotly.js-gl3d-dist-min');
   asset('plotly',fs.readFileSync(plotly));

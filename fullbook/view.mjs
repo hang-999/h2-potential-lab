@@ -100,7 +100,13 @@ function loadAsset(id){
     const script=document.createElement('script');
     script.src='fullbook/assets/'+encodeURIComponent(id)+'.js?v='+rev;
     script.onload=()=>{const data=script.dataset.packed;script.remove();resolve(data);};
-    script.onerror=()=>{script.remove();reject(Error(tr('无法打开文件，请保留完整解压目录：','Missing file in the extracted course: ')+'fullbook/assets/'+id+'.js'));};
+    script.onerror=()=>{
+      script.remove();
+      const message = location.protocol==='file:'
+        ? tr('请检查完整解压目录中的文件 ', 'Check this file in the extracted course folder: ')
+        : tr('暂时无法下载资源，请检查网络后重试。', 'The resource could not be downloaded. Check your connection and retry. ');
+      reject(Error(message+'fullbook/assets/'+id+'.js'));
+    };
     document.head.append(script);
   });
 }
@@ -157,7 +163,7 @@ function outputs(s, cell) {
     if (o.kind === 'plotly') {
       const i = s.figures.push(o.figure) - 1, height = Math.min(820, Math.max(300, Number(o.figure.layout?.height) || 400));
       const scenes = Object.keys(o.figure.layout || {}).filter(k => /^scene\d*$/.test(k));
-      const select = scenes.length > 1 ? '<label>' + tr('查看 ', 'View ') + '<select data-scene-select="' + i + '"><option value="all">' + tr('全部子图', 'All subplots') + '</option>' + scenes.map((key, j) => '<option value="' + key + '">' + escape(cleanSourceTitle(o.figure.layout.annotations?.[j]?.text || tr('子图 ', 'Subplot ') + (j + 1))) + '</option>').join('') + '</select></label>' : '';
+      const select = scenes.length > 1 ? '<label class="fb-scene-picker">' + tr('查看 ', 'View ') + '<select data-scene-select="' + i + '"><option value="all">' + tr('全部子图', 'All subplots') + '</option>' + scenes.map((key, j) => '<option value="' + key + '">' + escape(cleanSourceTitle(o.figure.layout.annotations?.[j]?.text || tr('子图 ', 'Subplot ') + (j + 1))) + '</option>').join('') + '</select></label>' : '';
       return '<figure>' + select + '<div class="fb-plot" data-figure="' + i + '" style="height:' + height + 'px" aria-label="' + escape(o.text || title(s.id) + ' 3D') + '"><span>' + tr('正在载入三维交互图…', 'Loading interactive 3D figure…') + '</span></div><figcaption>' + tr('按住拖动旋转，工具栏可缩放。', 'Drag to rotate; use toolbar to zoom. ') + '<button type="button" data-reset-plot="' + i + '">' + tr('重置视角', 'Reset camera') + '</button></figcaption></figure>';
     }
     return '<pre tabindex="0"><code>' + escape(o.text) + '</code></pre>';
@@ -259,6 +265,44 @@ function creditsPanel(){
        'The archives retain author credits, source cell IDs and saved outputs. The GPU chapter uses stored CUDA results. The Chinese archive also includes locally recomputed CPU outputs.')+
     '</p><ul>'+downloadRows(archived)+'<li><a href="fullbook/COVERAGE.md">'+tr('章节、图形与输出来源','Chapter and output provenance')+'</a></li></ul></section>';
 }
+function partNavigation(compact) {
+  const label=tr('跳转至篇章','Jump to a part');
+  if(compact) {
+    return '<select data-part-select aria-label="'+label+'">'+parts.map(([part])=>
+      '<option value="'+part.key+'">'+escape(part[lang])+'</option>').join('')+'</select>';
+  }
+  return '<nav class="fb-parts" aria-label="'+label+'"><strong>'+tr('全书目录','Contents')+'</strong>'+
+    parts.map(([part])=>'<a data-part="'+part.key+'" href="#/prep?section=course-'+part.key+'">'+
+      escape(part[lang])+'</a>').join('')+'</nav>';
+}
+
+function revisitPart(s, key) {
+  if (s.id || location.hash !== '#/prep?section=course-'+key) return false;
+  const section = document.getElementById('fb-course-'+key);
+  if (!section) return false;
+  window.scrollBy(0,section.getBoundingClientRect().top - s.root.querySelector('.fb-bar').getBoundingClientRect().bottom - 10);
+  return true;
+}
+
+function updatePart(s) {
+  if(s.id || active!==s)return;
+  const top=s.root.querySelector('.fb-bar').getBoundingClientRect().bottom+24;
+  const sections=s.root.querySelectorAll('.br-outline > section');
+  let key=parts[0][0].key;
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top>top) break;
+    key=section.dataset.sect.slice('course-'.length);
+  }
+  if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-2)key=parts.at(-1)[0].key;
+  if(s.currentPart===key)return;
+  s.currentPart=key;
+  for(const link of s.root.querySelectorAll('[data-part]')) {
+    if (link.dataset.part===key) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+  s.root.querySelector('[data-part-select]').value=key;
+}
+
 function home(s) {
   const resume = s.ctx.progress.last;
   const resumedPart=retiredBooks.indexOf(resume);
@@ -272,7 +316,9 @@ function home(s) {
       '<table><tbody>' + list.map(id => {
       const summary = formatMathText(meta(id).summary[lang]);
       const model=modelByChapter.get(id);
-      return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a><p>' + summary + '</p></td></tr>';
+      const done=s.ctx.progress.done.includes(id)?'<span class="fb-completed">✓ '+tr('已读','Read')+'</span>':'';
+      const recent=resume===id?'<span class="fb-recent">'+tr('最近阅读','Last visited')+'</span>':'';
+      return '<tr><td>' + chapterNumber(id) + '</td><td><a '+(model?'data-model-id="'+model.id+'" ':'')+'href="' + url(id) + '">' + escape(navTitle(s, id)) + '</a>'+recent+done+'<p>' + summary + '</p></td></tr>';
     }).join('') + '</tbody></table></section>').join('') + '</div>';
 }
 
@@ -327,10 +373,10 @@ function headReferences(s,article) {
     markHeading(heading,row.number);
     const permalink=document.createElement('a');
     permalink.className='fb-heading-link';permalink.href=url(s.id,row.id);
-    permalink.textContent='#';
+    permalink.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>';
     permalink.title=tr('复制本节链接','Copy section link');
     permalink.setAttribute('aria-label',permalink.title+' · '+(row.number||row.title[lang]));
-    heading.append(' ',permalink);
+    heading.append(permalink);
   }
 }
 
@@ -398,6 +444,25 @@ function showChapter(s) {
   const outline = toc(s);
   if (right) right.innerHTML = '<p>' + tr('本页内容', 'On this page') + '</p>' + outline;
   if (compact) compact.innerHTML = outline;
+  s.headings=[...article.querySelectorAll('h1[data-fragment],h2[data-fragment],h3[data-fragment],h4[data-fragment]')];
+  s.outlineLinks=new Map([...s.root.querySelectorAll('.br-right a')].map(link=>[link.getAttribute('href'),link]));
+  updateOutline(s);
+}
+
+function updateOutline(s) {
+  if(!s.headings?.length)return;
+  const threshold=s.root.querySelector('.fb-bar').getBoundingClientRect().bottom+28;
+  const heading=s.headings.findLast(item=>item.getBoundingClientRect().top<=threshold) || s.headings[0];
+  const link=s.outlineLinks.get(url(s.id,heading.dataset.fragment));
+  if(s.selectedHeading===link)return;
+  s.selectedHeading?.removeAttribute('aria-current');
+  s.selectedHeading=link;
+  link?.setAttribute('aria-current','location');
+  const panel=link?.closest('.br-right');
+  if(panel?.clientHeight) {
+    const y=link.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+    if(y<0 || y+link.offsetHeight>panel.clientHeight)panel.scrollTop+=y-panel.clientHeight/3;
+  }
 }
 
 // Inline expressions keep their ordinary line box. Each display formula has one
@@ -439,8 +504,8 @@ function formatDisplayMath(article){
 
 function shell(s) {
   const outline = s.id ? toc(s) : '';
-  const sidebar=s.id?'<aside class="br-left" aria-label="'+tr('全书目录','Lecture contents')+'">'+menu(s)+'</aside>':'';
-  const toggle=s.id?'<button type="button" data-full-nav aria-label="'+tr('展开或收起全书目录','Toggle lecture contents')+'">☰ '+tr('目录','Contents')+'</button>':'';
+  const sidebar=s.id?'<aside class="br-left" aria-label="'+tr('全书目录','Lecture contents')+'">'+menu(s)+'</aside>':partNavigation(false);
+  const toggle=s.id?'<button type="button" data-full-nav aria-label="'+tr('展开或收起全书目录','Toggle lecture contents')+'">☰ '+tr('目录','Contents')+'</button>':partNavigation(true);
   const right=s.id?'<aside class="br-right" aria-label="'+tr('页内目录','Page outline')+'"><p>'+tr('本页内容','On this page')+'</p>'+outline+'</aside>':'';
   s.root.innerHTML='<div class="br-layout'+(!s.id?' br-catalog':s.ctx.progress.collapsed?' br-collapsed':'')+'" data-full-book lang="'+(lang==='zh'?'zh-CN':'en')+'">'+sidebar+
     '<div class="br-content"><div class="br-bar fb-bar">'+toggle+tools(s)+'<button type="button" data-full-search aria-haspopup="dialog">'+tr('搜索讲义','Search lectures')+'</button></div>'+
@@ -456,13 +521,25 @@ function shell(s) {
     s.root.style.setProperty('--reader-bar-height',bar.getBoundingClientRect().height+'px');
   });
   s.barObserver.observe(bar);
+  s.currentPart=null;
+  if(!s.id)requestAnimationFrame(()=>updatePart(s));
   updateNav(s);
+}
+
+function revealCurrentChapter(s) {
+  const panel=s.root.querySelector('.br-left');
+  const current=panel?.querySelector('[aria-current="page"]');
+  if(!current || panel.clientHeight===0)return;
+  const offset=current.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+  if(offset<12 || offset+current.offsetHeight>panel.clientHeight-12)
+    panel.scrollTop+=offset-(panel.clientHeight-current.offsetHeight)/2;
 }
 
 function updateNav(s) {
   const layout = s.root.querySelector('[data-full-book]');
   if (!layout) return;
   layout.querySelector('[data-full-nav]')?.setAttribute('aria-expanded', String(matchMedia('(max-width:1000px)').matches ? layout.classList.contains('br-open') : !layout.classList.contains('br-collapsed')));
+  if(s.id)revealCurrentChapter(s);
 }
 
 function findAnchor(s, key) {
@@ -551,6 +628,7 @@ function switchPreference(s, key, value) {
   shell(s);
   events(s);
   if(s.id&&s.data){showChapter(s);restoreItems(s.root,opened);}
+  else if(s.loadError)showLoadError(s);
   document.title=readerTitle(s);
   if (old) position(s, old.id, old.offset);
   const selector = key === 'language' ? '[data-lang="' + value + '"]' : '[data-full-origin]';
@@ -753,18 +831,25 @@ export function openOriginalSearch() {
 function events(s) {
   s.root.onclick = e => {
     if(e.target.closest('a[href^="#"]'))saveReadingVisit(s);
+    const partLink=e.target.closest('a[data-part]');
+    if (partLink && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && revisitPart(s, partLink.dataset.part)) {
+      e.preventDefault();
+      return;
+    }
     const headingLink=e.target.closest('.fb-heading-link');
     if(headingLink&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
       navigator.clipboard?.writeText(headingLink.href).then(()=>{
-        headingLink.textContent='✓';
-        setTimeout(()=>{headingLink.textContent='#';},1300);
+        headingLink.classList.add('copied');
+        setTimeout(()=>headingLink.classList.remove('copied'),1300);
       }).catch(()=>{}); // The anchor still navigates and supports native Copy link.
     }
     const codeLink=e.target.closest('.br-codelabel .fb-object-number');
     if(codeLink)setCodeExpanded(codeLink.closest('.br-codeblock'),true);
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.hasAttribute('data-full-nav')) {
+    if (b.hasAttribute('data-retry-chapter')) {
+      void loadChapter(s);
+    } else if (b.hasAttribute('data-full-nav')) {
       const layout = s.root.querySelector('[data-full-book]');
       if (matchMedia('(max-width:1000px)').matches) layout.classList.toggle('br-open');
       else { s.ctx.progress.collapsed = layout.classList.toggle('br-collapsed'); s.ctx.save(); }
@@ -780,6 +865,7 @@ function events(s) {
       b.setAttribute('aria-pressed', String(!was));
       b.textContent = was ? tr('标为已读', 'Mark as read') : tr('✓ 已读', '✓ Read');
       s.root.querySelector('.br-left').innerHTML = menu(s);
+      revealCurrentChapter(s);
     } else if (b.hasAttribute('data-reset-plot')) {
       const div = s.root.querySelector('[data-figure="' + Number(b.dataset.resetPlot) + '"]');
       if (!div?._fullLayout) return;
@@ -791,6 +877,7 @@ function events(s) {
     }
   };
   s.root.onchange = e => {
+    if(e.target.matches('[data-part-select]')&&!revisitPart(s,e.target.value))location.hash='#/prep?section=course-'+e.target.value;
     if (e.target.matches('[data-full-origin]')) switchPreference(s, 'origin', e.target.value);
     if (e.target.matches('[data-scene-select]')) {
       const el = s.plotElements[Number(e.target.dataset.sceneSelect)];
@@ -870,6 +957,8 @@ export async function renderFullBook(root, params, ctx) {
   if (/^\d/.test(id) || meta(id)?.kind==='supplement') { ctx.progress.last = id; ctx.save(); }
   if(key)rememberPosition(s,key);
   s.onScroll=()=>{
+    if(!s.id)updatePart(s);
+    else if(s.data)updateOutline(s);
     clearTimeout(s.positionTimer);
     s.positionTimer=setTimeout(()=>{
       if(active===s && !s.root.hidden){if(s.id)rememberPosition(s,bookmark(s)?.id);saveReadingVisit(s);}
@@ -883,15 +972,33 @@ export async function renderFullBook(root, params, ctx) {
     restoreVisit(s,key);
     return;
   }
+  await loadChapter(s);
+}
+
+function showLoadError(s) {
+  const article=s.root.querySelector('.br-article');
+  const note=location.protocol==='file:'
+    ?tr('确认已完整解压课程，并保留 index.html 与 fullbook 的相对位置。','Extract the entire course and keep index.html alongside the fullbook folder.')
+    :tr('请检查网络连接，重新载入本章。','Check your internet connection and reload this chapter.');
+  article.innerHTML='<h1>'+escape(numberedTitle(s,s.id))+'</h1><p role="alert">'+note+
+    '</p><button type="button" data-retry-chapter>'+tr('重新加载本章','Retry chapter')+'</button>'+
+    '<details><summary>'+tr('错误详情','Error details')+'</summary><p>'+escape(s.loadError)+'</p></details>';
+}
+
+async function loadChapter(s) {
+  s.loadError=null;
+  s.root.querySelector('.br-article').innerHTML='<p role="status">'+tr('正在打开章节…','Loading chapter…')+'</p>';
   try {
-    const data = await readChapter(id);
-    if (active !== s || root.dataset.readerId !== 'original:' + id) return;
+    const data = await readChapter(s.id);
+    if (active !== s || s.root.dataset.readerId !== 'original:' + s.id) return;
     s.data = data;
     showChapter(s);
     restoreVisit(s,s.anchor);
   } catch (error) {
-    if (active === s && root.querySelector('.br-article')) {
-      root.querySelector('.br-article').textContent = tr('无法读取课程章节：', 'Unable to load chapter: ') + error.message;
+    if (active === s && s.root.querySelector('.br-article')) {
+      s.loadError=error.message;
+      s.data=null;
+      showLoadError(s);
     }
   }
 }

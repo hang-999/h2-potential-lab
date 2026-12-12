@@ -7,6 +7,8 @@ const models=require('./model-catalog.json');
 const annotations=s=>[...s.matchAll(/<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/g)].map(m=>m[1]);
 const root=path.join(__dirname,'..');
 const checks=[
+  ['N_c','N_c'],['N_c×M','N_c\\times M'],['N_c×4','N_c\\times 4'],['R̃','\\widetilde R'],
+  ['a_ss=‖Vv‖/2','a_{ss}=\\lVert V\\mathbf v\\rVert/2'],['Y¹=√3u','Y^{1}=\\sqrt{3}\\,\\mathbf u'],
   ['Gⱼ=(1,sⱼ)','G_j=(1,s_j)'],['v=g(û₁+û₂)','\\mathbf v=g(\\hat{\\mathbf u}_1+\\hat{\\mathbf u}_2)'],
   ['4–6 Å','4\\text{–}6\\,\\text{Å}'],['1.25e-3 eV/Å²','1.25\\times10^{-3}\\,\\mathrm{eV}/\\text{Å}^{2}'],
   ['(eV/Å)²','\\big(\\mathrm{eV}/\\text{Å}\\big)^2'],['10⁻⁹','10^{-9}'],['ν=3','\\nu=3'],

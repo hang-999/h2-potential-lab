@@ -1,5 +1,7 @@
 # MLIP双语交互课程
 
+**v6.2** · [逐章内容核查表](COURSE-AUDIT-V6.2.md) · [界面与数值验收](VALIDATION-V6.2.md)。首页按概念依赖给出路线，讲义支持篇章定位和续读。训练页分别报告物理误差、归一化损失及核求解器的收敛指标。
+
 [在线课程](https://hang-999.github.io/h2-potential-lab/) · [学生离线包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-offline.zip) · [完整源码包](https://hang-999.github.io/h2-potential-lab/downloads/mlip-course-source.zip)
 
 **[快速入门](https://hang-999.github.io/h2-potential-lab/#/quickstart)** 面向已学微积分和线性代数的大学生。七节中英文概念教程从 H₂ 势能曲线出发，用同一个三原子构型串起几何约束、局域特征、消息与等变性，最后回到模型的误差和适用范围。每节配静态示意图、公式、带结果的短算例和延伸阅读。
@@ -89,9 +91,9 @@ flowchart LR
   B[构建脚本] --> O[可离线阅读的课程文件夹]
 ```
 
-测试覆盖原有六组检查、新模型梯度与对称性、数据与事务、Worker 和默认收敛。实际结果与浏览器验收范围见 [本版验收说明](VALIDATION-V6.1.md)。独立参考样例随源码保存；`generate-reference.py` 仅用于开发者重建 NumPy 参考，不是运行依赖。
+测试覆盖原有六组检查、新模型梯度与对称性、数据与事务、Worker 和默认收敛。实际结果与浏览器验收范围见 [本版验收说明](VALIDATION-V6.2.md)。独立参考样例随源码保存；`generate-reference.py` 仅用于开发者重建 NumPy 参考，不是运行依赖。
 
 main 推送后，Actions 通过测试与可复现构建才部署 Pages，部署静态网页、课程资源和下载包。旧 [v3.1 提交](https://github.com/hang-999/h2-potential-lab/tree/2597ffbc626e2b3c6dcf7a89e74bb39ee430e232)与 [v4 归档分支](https://github.com/hang-999/h2-potential-lab/tree/archive/v4-20261106)可继续查看。
 
 
-全站右上角可直接切换语言和主题。七讲快速入门、机器学习五讲图例与实验工作台均支持离线中英文。运行 `npm test` 验证内容与数值，见 [验收说明](VALIDATION-V6.1.md)。
+全站右上角可直接切换语言和主题。七讲快速入门、机器学习五讲图例与实验工作台均支持离线中英文。运行 `npm test` 验证内容与数值，见 [验收说明](VALIDATION-V6.2.md)。

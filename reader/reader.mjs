@@ -50,6 +50,11 @@ function getRecord() {
   }
 }
 const progress = getRecord();
+export function lastReading() {
+  const id = progress.last;
+  if (!order.has(id)) return null;
+  return {id, position: progress.positions[id]};
+}
 function save() {
   try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
 }

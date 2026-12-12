@@ -15,7 +15,11 @@ function pair(source) {
   if (!zh || !en || rest.length) throw Error('Malformed pair: '+source);
   return {zh,en};
 }
-const inline = source => esc(source).replace(/~([^~]+)~/g,'<code>$1</code>');
+function inline(source) {
+  const parts=source.split('$');
+  if(parts.length%2===0)throw Error('Unpaired math delimiter in '+source);
+  return parts.map((part,i)=>i%2?renderMath(part,false):esc(part).replace(/~([^~]+)~/g,'<code>$1</code>')).join('');
+}
 function add(format) {
   if(continuation){
     cell={id:continuation,kind:'markdown',html:{zh:'',en:''}};

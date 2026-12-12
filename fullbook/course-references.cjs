@@ -35,6 +35,9 @@ function references(doc,strip){
     if(e.length!==z.length)throw Error('Bilingual section mismatch: '+doc.id+'/'+cell.id);
     for(let i=0;i<e.length;i++){
       const level=Number(e[i][1]);
+      if(level!==Number(z[i][1]) || level>(outline.at(-1)?.level??0)+1) {
+        throw Error('Invalid bilingual heading level: '+doc.id+'/'+cell.id);
+      }
       let section=number;
       if(level>1 || !firstHeading){
         const sub=Math.max(0,Math.min(level-2,2));

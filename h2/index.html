@@ -49,11 +49,89 @@ body.embedded .header{display:none}body.embedded main{padding-top:8px}body.embed
 [data-theme=dark] svg [stroke="#8056aa"]{stroke:#cba5ed}
 
 #h2-appearance{display:flex;gap:.4rem;justify-content:flex-end;padding:.3rem .75rem}body.embedded #h2-appearance{display:none}
+
+/* Keep the physical legend and controls readable with no page-level zoom. */
+#reference-key.residual-zero{border-top:2px dashed #8198ae}
+body.embedded main{padding:0}
+.training-bar{padding:6px 10px}
+.training-main{gap:12px}
+.training-actions{gap:6px}
+.training-actions button{font-size:14px;padding:6px 9px;min-height:34px}
+.training-actions #play{min-width:0}
+.training-actions #walkthrough{color:var(--h2-emphasis,#1465c1);border-color:currentColor}
+.training-main .stats{gap:7px}
+.training-main .stat{min-width:0}
+.training-main .stat>span,.training-main .stat small,.status-line,.settings-column .hint,.legend,.probe-metric>span{font-size:14px;line-height:1.3}
+.training-main .stat strong,.probe-metric strong{font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.training-secondary{padding-top:5px;margin-top:5px}
+.status-line{margin:4px 0 0}
+.lab-layout{margin-top:8px}
+.plot-panel .legend>span{display:inline-flex;align-items:center;gap:5px}
+.plot-panel .legend .line{flex-shrink:0}
+#view-overview .first-guide{margin:10px 0}
+#view-overview .guide{margin:10px 0}
+@media(min-width:1001px){
+ .lab-layout[data-view=overview]{grid-template-columns:minmax(0,1fr) clamp(270px,24%,320px);gap:14px}
+ .lab-layout[data-view=overview]>.settings-column{grid-row:1;grid-column:2}
+ .lab-layout[data-view=overview]>.workspace-content{grid-row:1;grid-column:1}
+ .training-main .stat:nth-child(-n+2){max-width:150px}
+ .training-main .stats{grid-template-columns:1fr 1fr 1.35fr 1.35fr}
+ .training-main .stat strong{font-size:clamp(18px,1.6vw,23px)}
+}
+@media(max-width:1000px){
+ .training-main .stat strong,.probe-metric strong{font-size:20px}
+ .training-main .stats{flex-basis:100%}
+ .training-main{gap:6px}
+}
+@media(max-width:740px){
+ .training-bar{position:relative;padding:6px}
+ .lab-layout{scroll-margin-top:6px}
+ .training-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .training-actions button{padding:5px 3px;white-space:normal;line-height:1.25}
+ .training-main .stats{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:3px 8px}
+ .training-main .stat,.training-main .stat+.stat{padding:0;border:0}
+ .training-main .stat>span,.training-main .stat small{white-space:normal;overflow-wrap:anywhere}
+ .training-main .stat strong{line-height:1.2}
+ .workspace-nav button{font-size:14px;line-height:1.3;padding:5px 2px}
+ .training-secondary .workspace-nav{flex-wrap:nowrap}
+ .training-secondary .toolbar-extras{margin-left:auto}
+ .first-guide{flex-wrap:wrap}
+}
+@media(max-width:308px){
+ .training-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.run-details{margin:10px 0}
+.run-details summary{font-weight:600;cursor:pointer}
+.run-details>div{display:grid;gap:4px;margin-top:8px;font-size:14px;color:var(--muted)}
+@media(max-width:1000px){
+ .settings-column:not(:has(details[open])){display:none}
+ .lab-layout[data-view=overview]>.settings-column:has(>#settings-drawer[open]){display:block}
+}
+@media(max-width:740px){
+ .plot-panel.panel{padding:10px}
+ .plot-panel .section-top{margin-bottom:4px}
+ .plot-panel .sub{font-size:14px;line-height:1.3}
+ .plot-toolbar{gap:6px}
+ .lab-layout{margin-top:5px}
+}
+
+@media(min-width:1001px){
+ .training-main .stats{grid-template-columns:.66fr .85fr 1.3fr 1.3fr}
+ .training-main .stat:nth-child(-n+2){max-width:none}
+}
+.training-main .stat>span{overflow-wrap:anywhere}
+@media(max-width:740px){
+ .training-actions button{min-width:0}
+ .training-actions #play{min-width:0}
+ .plot-panel .section-top h2{font-size:17px}
+ .plot-panel .section-top{align-items:flex-start}
+}
 </style></head><body><nav id="h2-appearance" data-ui-native aria-label="Language and theme"><button id="h2-language" type="button">English</button><button id="h2-theme" type="button" aria-label="切换深色主题">☾</button></nav>
 <header class="header"><div><div class="eyebrow">MLMD / INTERACTIVE LAB</div><h1>H₂ 势能实验室 <span>能量、力与真实训练</span></h1></div><div class="header-tags"><span class="pill"><i></i> 本地 CPU · 离线运行</span><span class="version">v5.1</span></div></header>
 <main>
-<section class="training-bar" aria-label="训练操作与当前指标"><div class="training-main"><div class="training-actions"><button id="play" class="primary" disabled>开始训练</button><button id="step" disabled>+1 Step</button><button id="reset">重置</button></div><section class="stats"><div class="stat"><span>累计更新 / Step</span><strong id="steps">0</strong><small id="step-total"></small></div><div class="stat"><span>已完成 / Epoch</span><strong id="epoch">0</strong><small id="epoch-current"></small></div><div class="stat"><span>训练 RMSE</span><strong id="train-rmse"></strong><small id="train-mse"></small></div><div class="stat"><span>验证 RMSE</span><strong id="val-rmse"></strong><small id="val-mse"></small></div></section>
-</div><div class="training-secondary"><nav class="workspace-nav" role="tablist" aria-label="实验室视图"><button id="tab-overview" role="tab" data-view="overview" aria-selected="true" aria-controls="view-overview">拟合与误差</button><button id="tab-computation" role="tab" data-view="computation" aria-selected="false" aria-controls="view-computation" tabindex="-1">网络与计算</button><button id="tab-data" role="tab" data-view="data" aria-selected="false" aria-controls="view-data" tabindex="-1">样本与批次</button></nav><div class="toolbar-extras"><button id="settings-toggle" class="text-button">参数设置</button><details class="display-options"><summary>演示速度</summary><div class="display-popover"><label for="speed">每秒更新上限</label><input id="speed" type="number" min="1" max="100" step="1" value="100"><label for="animation-speed">阶段动画速度</label><select id="animation-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><p class="hint">仅改变播放速度，保留训练结果。</p></div></details></div></div><div class="status-line"><span id="status" class="status" role="status">正在初始化…</span><span id="config-state"></span></div></section>
+<section class="training-bar" aria-label="训练操作与当前指标"><div class="training-main"><div class="training-actions"><button id="play" class="primary" disabled>开始训练</button><button id="step" disabled>+1 Step</button><button id="walkthrough" disabled>四阶段讲解</button><button id="reset">重置</button></div><section class="stats"><div class="stat"><span title="累计更新 / Step">Step</span><strong id="steps">0</strong></div><div class="stat"><span title="已完成 / Epoch">Epoch</span><strong id="epoch">0</strong></div><div class="stat"><span>训练 RMSE</span><strong id="train-rmse"></strong></div><div class="stat"><span>验证 RMSE</span><strong id="val-rmse"></strong></div></section>
+</div><div class="training-secondary"><nav class="workspace-nav" role="tablist" aria-label="实验室视图"><button id="tab-overview" role="tab" data-view="overview" aria-selected="true" aria-controls="view-overview">拟合与诊断</button><button id="tab-computation" role="tab" data-view="computation" aria-selected="false" aria-controls="view-computation" tabindex="-1">模型与计算</button><button id="tab-data" role="tab" data-view="data" aria-selected="false" aria-controls="view-data" tabindex="-1">样本与批次</button></nav><div class="toolbar-extras"><button id="settings-toggle" class="text-button">参数设置</button><details class="display-options"><summary>演示速度</summary><div class="display-popover"><label for="speed">每秒更新上限</label><input id="speed" type="number" min="1" max="100" step="1" value="100"><label for="animation-speed">阶段动画速度</label><select id="animation-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><p class="hint">仅改变播放速度，保留训练结果。</p></div></details></div></div><div class="status-line"><span id="status" class="status" role="status">正在初始化…</span><span id="config-state"></span></div></section>
 <div class="lab-layout" data-view="overview"><aside class="settings-column"><details id="settings-drawer" open><summary><span>模型与训练参数</span><span class="settings-chevron">展开 / 收起</span></summary><div class="controls" id="settings">
 <div id="dirty-note" role="status" hidden>待应用设置 · 训练已暂停，图表保留已提交结果。</div>
 <div class="settings-scroll"><div class="field"><label for="trainingTarget">训练目标</label><select id="trainingTarget"><option value="energy">仅能量</option><option value="energy-force">能量＋力</option></select></div><div class="field"><label for="forceWeight">力损失权重 λF <span>无量纲</span></label><input id="forceWeight" type="number" min="0" max="10" step=".1" value="1"></div><p id="force-target-hint" class="hint"></p><div class="field"><label for="depth">隐藏层数 <span>0 = 线性基线</span></label><input id="depth" type="number" min="0" max="4" step="1" value="2"></div><div id="layer-editors"></div><div id="draft-size" class="hint"></div>
@@ -72,12 +150,12 @@ body.embedded .header{display:none}body.embedded main{padding-top:8px}body.embed
 </details>
 <div class="button-row config-files"><button id="config-export">导出配置</button><button id="config-import">导入配置</button><input id="config-file" type="file" accept=".json,application/json" hidden></div><div id="model-note" class="model-note"></div></div>
 <div class="settings-apply"><div id="config-error" class="error" role="alert" hidden></div><button id="apply" class="primary">应用并重新初始化</button><div class="button-row"><button id="undo">撤销编辑</button><button id="defaults">恢复默认</button></div></div></div></details></aside><div class="workspace-content">
-<section id="view-overview" role="tabpanel" aria-labelledby="tab-overview"><div id="first-guide" class="first-guide" role="status"><div><strong>当前是初始化模型，尚未训练</strong><p>点击“开始训练”观察拟合，或打开“网络与计算 → 逐步讲解”，暂停在一次真实更新。</p></div><button id="dismiss-guide" aria-label="关闭首次操作提示">知道了</button></div><details class="guide panel" id="guide-drawer"><summary>实验引导 · 联合训练、外推与一次更新</summary><div class="section-top"><div><h2>选择一个实验</h2><p class="sub">引导只填写待应用设置，点击“应用并重新初始化”后开始。</p></div><button id="guide-clear">自由探索</button></div><div class="guide-buttons"><button data-guide="step">一次真实更新</button><button data-guide="forces">能量与力</button><button data-guide="coverage">外推实验</button><button data-guide="capacity">网络容量比较</button><button data-guide="batch">Batch Size 比较</button><button data-guide="activation">激活与分区误差</button></div><div id="guide-detail" hidden></div></details>
-<section class="plot-panel panel"><div class="section-top"><div><h2>参考曲线与实时拟合</h2><p class="sub">输入键长 r / Å，预测势能 E / eV</p></div><button id="csv">导出 CSV ↗</button></div>
-<div class="plot-toolbar"><div class="legend"><span><i class="line reference"></i>Morse 参考</span><span><i class="line predicted"></i><span id="prediction-label">初始化模型</span></span><span><i class="dot train"></i>训练点</span><span><i class="dot val"></i>验证点</span><span id="comparison-legend" hidden><i class="line comparison"></i>保存的对照</span></div><div class="segmented"><button id="energy-view" aria-pressed="true">能量</button><button id="force-view" aria-pressed="false">力</button><button id="residual-view" aria-pressed="false">能量残差</button></div></div>
+<section id="view-overview" role="tabpanel" aria-labelledby="tab-overview"><div id="first-guide" class="first-guide" role="status"><div><strong>当前是初始化模型，尚未训练</strong><p>点击“开始训练”观察曲线，或用“四阶段讲解”逐步核对一次更新。</p></div><button id="dismiss-guide" aria-label="关闭首次操作提示">知道了</button></div><details class="guide panel" id="guide-drawer"><summary>实验引导 · 联合训练、外推与一次更新</summary><div class="section-top"><div><h2>选择一个实验</h2><p class="sub">引导只填写待应用设置，点击“应用并重新初始化”后开始。</p></div><button id="guide-clear">自由探索</button></div><div class="guide-buttons"><button data-guide="step">一次真实更新</button><button data-guide="forces">能量与力</button><button data-guide="coverage">外推实验</button><button data-guide="capacity">网络容量比较</button><button data-guide="batch">Batch Size 比较</button><button data-guide="activation">激活与分区误差</button></div><div id="guide-detail" hidden></div></details>
+<section class="plot-panel panel"><div class="section-top"><div><h2 id="plot-title">势能拟合</h2><p class="sub" id="plot-caption">参考数据来自 Morse 经验势。</p></div><button id="csv">导出 CSV ↗</button></div>
+<div class="plot-toolbar"><div class="legend"><span><i class="line reference" id="reference-key"></i><span id="reference-caption">Morse 参考</span></span><span><i class="line predicted"></i><span id="prediction-label">初始化模型</span></span><span><i class="dot train"></i>训练点</span><span><i class="dot val"></i>验证点</span><span id="comparison-legend" hidden><i class="line comparison"></i><span id="comparison-caption">保存的对照</span></span></div><div class="segmented"><button id="energy-view" aria-pressed="true">能量</button><button id="force-view" aria-pressed="false">力</button><button id="residual-view" aria-pressed="false">能量残差</button></div></div>
 <div id="energy-chart" class="svg-frame" role="img" aria-label="参考势能与实时拟合，可移动探针"></div><div class="range-row"><label>显示范围<select id="range"><option value="all">完整 · 0.30–3.00 Å</option><option value="well">势阱 · 0.45–1.25 Å</option><option value="tail">长键区 · 1.20–3.00 Å</option></select></label><label>纵轴<select id="plot-scale"><option value="locked">锁定参考范围</option><option value="auto">自动范围</option></select></label></div>
 <div class="probe-grid"><div class="molecule"><svg id="molecule" viewBox="0 0 280 112" aria-label="H—H 键长及能量导出的预测力"></svg><label for="probe">键长探针<output id="probe-r"></output></label><input id="probe" type="range" min=".3" max="3" step=".0001" value=".7417"></div><div class="probe-metric"><span id="probe-ref-label">参考 / eV</span><strong id="probe-ref"></strong></div><div class="probe-metric"><span id="probe-pred-label">预测 / eV</span><strong id="probe-pred"></strong></div><div class="probe-metric"><span id="probe-error-label">预测 − 参考 / eV</span><strong id="probe-error"></strong></div></div><p id="force-note" class="hint"></p><div id="coverage-note" class="hint"></div><div class="comparison-actions"><button id="save-comparison">保存当前结果为对照</button><button id="clear-comparison" hidden>清除对照</button><span id="comparison-note" class="hint" role="status"></span></div>
-</section><div class="force-summary panel"><h2>能量与力的实际误差</h2><div id="force-metrics" class="metric-pairs"></div><p class="hint">力始终由当前能量模型求导。只有“能量＋力”模式把力标签加入训练目标。</p></div><div class="history-section"><section class="panel"><h2>真实损失历史</h2><p id="history-note" class="sub">完整训练／验证集的 MSE / eV²，按真实评估点记录。</p><div id="loss-chart" class="loss-frame"></div><div id="region-metrics" class="hint"></div></section></div></section>
+</section><details class="run-details panel"><summary>更新计数与力误差</summary><div><span id="step-total"></span><span id="epoch-current"></span><span>训练集 · <span id="train-mse"></span></span><span>验证集 · <span id="val-mse"></span></span></div></details><div class="force-summary panel"><h2>能量与力的实际误差</h2><div id="force-metrics" class="metric-pairs"></div><p class="hint">力始终由当前能量模型求导。只有“能量＋力”模式把力标签加入训练目标。</p></div><div class="history-section"><section class="panel"><h2>真实损失历史</h2><p id="history-note" class="sub">完整训练／验证集的 MSE / eV²，按真实评估点记录。</p><div id="loss-chart" class="loss-frame"></div><div id="region-metrics" class="hint"></div></section></div></section>
 <section id="view-computation" role="tabpanel" aria-labelledby="tab-computation" hidden><section class="panel network-panel" id="network-panel"><div class="section-top"><div><h2>看见一次计算</h2><p class="sub" id="network-summary"></p></div><div class="segmented"><button id="net-live" aria-pressed="true">实时观察</button><button id="net-lesson" aria-pressed="false">逐步讲解</button></div></div>
 <div class="network-toolbar"><label>连线／矩阵<select id="net-value"><option value="weight">权重 w</option><option value="gradient">批次梯度 ∂L*/∂w</option><option value="delta">实际更新量 Δw</option></select></label><label>标尺<select id="net-scale"><option value="locked">锁定</option><option value="auto">自动</option></select></label><button id="scale-reset">重新锁定本帧</button><label class="check-label"><input id="net-all" type="checkbox">全部连接</label><button id="net-output">聚焦输出</button><button id="gradient-check">数值梯度检查</button></div><div id="net-legend" class="hint"></div><div id="gradient-result" class="hint" role="status"></div>
 <div id="lesson-controls" class="lesson-controls" hidden><div class="lesson-heading"><strong id="lesson-heading"></strong><label>讲解样本<select id="lesson-sample"></select></label></div><div class="lesson-stages"><button data-phase="1">1 前向传播</button><button data-phase="2">2 平均损失</button><button data-phase="3">3 反向传播</button><button data-phase="4">4 参数更新</button></div><div class="lesson-actions"><button id="lesson-next" class="accent">开始前向传播</button><button id="lesson-replay">重播阶段</button><button id="lesson-pause">暂停动画</button><button id="lesson-new">讲解下一批</button><button id="lesson-cancel">退出讲解</button></div><p id="lesson-status" role="status"></p></div>
@@ -583,7 +661,22 @@ MLIPi18n.register({
     "RMSE：覆盖区内": "RMSE. Inside coverage:",
     "；左侧外推": "; left extrapolation:",
     "；右侧外推": "; right extrapolation:",
-    "。这些网格不参与训练，分区值不是验证集指标。": ". These grid points are held out of training. Regional scores are separate from validation-set metrics.",
+    "。601 点网格用于分区评估，键长可能与训练样本重合。独立验证误差另列。": ". Regional errors use a 601-point grid. Some distances may coincide with training samples. Held-out errors are reported separately.",
+    "四阶段讲解":"Guided step",
+    "更新计数与力误差":"Training progress and force errors",
+    "训练集 ·":"Training ·",
+    "验证集 ·":"Validation ·",
+    "拟合与诊断":"Fit & diagnostics",
+    "模型与计算":"Model & computation",
+    "点击“开始训练”观察曲线，或用“四阶段讲解”逐步核对一次更新。":"Start training to watch the fit, or use Guided step to inspect one update.",
+    "径向力拟合":"Radial force fit",
+    "势能拟合":"Potential energy fit",
+    "残差 = 预测 − 参考，虚线标记零误差。":"Residual = prediction − reference. The dashed line marks zero.",
+    "径向力由势能求导，Fᵣ = −dE/dr。":"The derivative of the energy gives the radial force, Fᵣ = −dE/dr.",
+    "参考数据来自 Morse 经验势。":"Reference data follow the empirical Morse potential.",
+    "零残差":"Zero residual",
+    "对照残差":"Saved residual",
+    "当前残差":"Current residual",
     "保存后可重新初始化，以相同坐标比较两次实际结果。": "Save a result, then reinitialize to compare two runs on the same coordinate scale.",
     "紫色虚线：": "Purple dashed line: ",
     "；数据划分": "; data split: ",
@@ -1181,7 +1274,7 @@ function createNetworkPanel(send){
   $('play').disabled=!ready||dirty||!!state?.lesson||state?.finished||!!lastError;
   $('step').disabled=!ready||dirty||!!state?.lesson||state?.running||state?.finished||!!lastError;
   $('csv').disabled=$('save-comparison').disabled=!ready;
-  $('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
+  $('walkthrough').disabled=$('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
   $('gradient-check').disabled=!ready||dirty||!!state?.lesson;
   $('play').textContent=dirty?'待应用设置':state?.lesson?'讲解进行中':state?.finished?'训练已完成':state?.running?'暂停训练':state?.step?'继续训练':'开始训练';
   $('config-state').textContent=dirty?'参数尚未应用':'';
@@ -1199,7 +1292,12 @@ function createNetworkPanel(send){
  for(const group of document.querySelectorAll('[role=tablist]'))group.addEventListener('keydown',e=>{const tabs=[...group.querySelectorAll('[role=tab]')],i=tabs.indexOf(document.activeElement);if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[n].click();tabs[n].focus();});
  $('settings-toggle').onclick=openSettings;window.addEventListener('h2-open-settings',openSettings);
  const compact=matchMedia('(max-width:1000px)');$('settings-drawer').open=!compact.matches;compact.addEventListener('change',e=>{$('settings-drawer').open=!e.matches;});$('lr').setAttribute('list','rates');
- $('dismiss-guide').onclick=()=>{guideDismissed=true;$('first-guide').hidden=true;};
+ const guidePreference='mlip:h2:guide:dismissed';
+ try{guideDismissed=localStorage.getItem(guidePreference)==='1';}catch{}
+ const overview=$('view-overview'),chart=overview.querySelector('.plot-panel');
+ chart.after($('first-guide'),$('guide-drawer'));
+ $('walkthrough').onclick=()=>{switchView('computation');if(!state?.lesson)$('net-lesson').click();};
+ $('dismiss-guide').onclick=()=>{guideDismissed=true;try{localStorage.setItem(guidePreference,'1');}catch{}$('first-guide').hidden=true;};
 
  function metrics(){
   const s=state,c=s.cfg,total=s.stepsPerEpoch*c.epochs;
@@ -1208,7 +1306,7 @@ function createNetworkPanel(send){
   $('train-rmse').textContent=h2fmt(s.latest.train.rmse)+' eV';$('train-mse').textContent='力 RMSE '+h2fmt(s.latest.train.forceRmse)+' eV/Å';
   $('val-rmse').textContent=h2fmt(s.latest.validation.rmse)+' eV';$('val-mse').textContent='力 RMSE '+h2fmt(s.latest.validation.forceRmse)+' eV/Å';
   const init={auto:'自动匹配',xavier:'Xavier 均匀',he:'He 均匀',zero:'全零'}[c.initialization];
-  $('prediction-label').textContent=s.step?'当前模型 · Step '+s.step:'初始化模型 · '+init;
+  $('prediction-label').dataset.init=init;
   $('model-note').innerHTML=`<b>已应用：${s.sizes.join(' → ')}</b><span>${c.activations.join(' / ')||'无隐藏层：线性基线'} · ${c.optimizer.toUpperCase()}</span><span>${c.trainingTarget==='energy-force'?'能量＋力 · λF='+c.forceWeight:'仅能量 · λF=0'}</span><span>种子 ${c.seed} · ${s.order.length} 训练 / ${s.data.length-s.order.length} 验证</span><span>本地 CPU · 仅训练集参与标准化</span>`;
   $('force-metrics').innerHTML=['train','validation'].map((key,i)=>{const m=s.latest[key];return `<section><h3>${i?'验证集':'训练集'}</h3><p>能量 RMSE <strong>${h2fmt(m.rmse)} eV</strong></p><p>力 RMSE <strong>${h2fmt(m.forceRmse)} eV/Å</strong></p><small>能量 MSE ${h2fmt(m.mse,6)} eV²<br>力 MSE ${h2fmt(m.forceMse,6)} (eV/Å)²</small></section>`;}).join('');
   renderComparisonNote();
@@ -1216,6 +1314,13 @@ function createNetworkPanel(send){
  const bounds=()=>$('range').value==='well'?[.45,1.25]:$('range').value==='tail'?[1.2,3]:[.3,3];
  function energy(){
   if(!state||view!=='overview')return;
+  const force=quantity==='force',model=$('prediction-label');
+  $('plot-title').textContent=residual?(force?'力残差':'能量残差'):(force?'径向力拟合':'势能拟合');
+  $('plot-caption').textContent=residual?'残差 = 预测 − 参考，虚线标记零误差。':(force?'径向力由势能求导，Fᵣ = −dE/dr。':'参考数据来自 Morse 经验势。');
+  $('reference-caption').textContent=residual?'零残差':'Morse 参考';
+  $('reference-key').classList.toggle('residual-zero',residual);
+  $('comparison-caption').textContent=residual?'对照残差':'保存的对照';
+  model.textContent=residual?'当前残差':state.step?'当前模型 · Step '+state.step:'初始化模型 · '+model.dataset.init;
   const curve=state.curve,refs=curve.map(reference).filter(Number.isFinite),lo=Math.min(...refs),hi=Math.max(...refs),pad=Math.max(.05,(hi-lo)*.12);
   const locked=$('plot-scale').value==='locked',domain=locked?(residual?(quantity==='force'?[-5,5]:[-1,1]):[lo-pad,hi+pad]):null;
   const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true}])];
@@ -1240,7 +1345,7 @@ function createNetworkPanel(send){
   h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),color:H2UI.blue},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange}]});
   $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。`;
   const region=check=>{const pts=state.curve.filter(check);return pts.length?h2fmt(Math.sqrt(pts.reduce((s,p)=>s+(prediction(p)-reference(p))**2,0)/pts.length))+' '+unit():'无此区间';},lo=state.cfg.rMin,hi=state.cfg.rMax;
-  $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。这些网格不参与训练，分区值不是验证集指标。`;
+  $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。601 点网格用于分区评估，键长可能与训练样本重合。独立验证误差另列。`;
  }
  const dataIdentity=s=>JSON.stringify(s.data.map(p=>[p.r,p.split]));
  const modelIdentity=c=>JSON.stringify([c.hiddenLayers,c.activations,c.initialization,c.seed]);

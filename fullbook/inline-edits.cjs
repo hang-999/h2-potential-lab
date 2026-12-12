@@ -33,6 +33,30 @@ Nᵦ => N_b
 ûᵧ => \hat u_y
 û𝓏 => \hat u_z
 G_axis => G_{\mathrm{axis}}
+N_c => N_c
+N_c×M => N_c\times M
+N_c×4 => N_c\times 4
+R̃ => \widetilde R
+s(r)(1,ûₓ,ûᵧ,û𝓏) => s(r)(1,\hat u_x,\hat u_y,\hat u_z)
+Y¹=√3u => Y^{1}=\sqrt{3}\,\mathbf u
+m_f=0 => m_f=0
+1−r/r_c => 1-r/r_{\mathrm c}
+r/R_c=1/2 => r/R_{\mathrm c}=1/2
+u=r/R_c−1 => u=r/R_{\mathrm c}-1
+Uv=v => U\mathbf v=\mathbf v
+Vv=2v => V\mathbf v=2\mathbf v
+‖Vv‖ => \lVert V\mathbf v\rVert
+(Uv)·(Vv) => (U\mathbf v)\cdot(V\mathbf v)
+aₛₛ=‖Vv‖/2 => a_{ss}=\lVert V\mathbf v\rVert/2
+a_ss=‖Vv‖/2 => a_{ss}=\lVert V\mathbf v\rVert/2
+aₛᵥ=1/4 => a_{sv}=1/4
+a_sv=1/4 => a_{sv}=1/4
+aᵥᵥ=−1/4 => a_{vv}=-1/4
+a_vv=−1/4 => a_{vv}=-1/4
+1.5+aₛₛ+aₛᵥ(Uv·Vv) => 1.5+a_{ss}+a_{sv}\langle U\mathbf v,V\mathbf v\rangle
+1.5+a_ss+a_sv(Uv·Vv) => 1.5+a_{ss}+a_{sv}\langle U\mathbf v,V\mathbf v\rangle
+v+aᵥᵥUv => \mathbf v+a_{vv}U\mathbf v
+v+a_vv Uv => \mathbf v+a_{vv}U\mathbf v
 B=GᵀR => B=G^{\mathsf T}R
 Gⱼ=(1,sⱼ) => G_j=(1,s_j)
 sⱼ(1, ûₓ, ûᵧ, û𝓏) => s_j(1,\hat u_x,\hat u_y,\hat u_z)

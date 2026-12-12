@@ -4,6 +4,7 @@ import './method-i18n.js';
 import {changeBookLanguage} from './fullbook/view.mjs';
 import {changeQuickLanguage} from './prep/quick-reader.mjs';
 import {renderFoundations,disposeFoundations} from './prep/interface.mjs';
+import {renderHome, rememberReadingRoute} from './course-home.js';
 import './operators.js';
 import './sharing.js';
 import './h2/engine.js';
@@ -85,6 +86,7 @@ function refreshShellLanguage(value = shellLanguage) {
  const edition=document.querySelector('[data-article-edition]');if(edition){edition.href='reading/gnn/'+(english?'index':'zh')+'.html?theme='+(dark?'dark':'light');edition.textContent=english?'Read article ↗':'阅读文章 ↗';}
  const languageControl=$('language-toggle');languageControl.textContent=english?'中文':'English';languageControl.lang=english?'zh-CN':'en';languageControl.setAttribute('aria-label',english?'切换至中文':'Switch to English');
  document.documentElement.lang=english?'en':'zh-CN';
+ if (route === 'course') renderHome($('course-view'), shellLanguage);
  theme.title = themeLabel;
  theme.setAttribute('aria-label',themeLabel);
 }
@@ -113,6 +115,7 @@ function navigate(){
  const pref=new URLSearchParams(query).get('lang');if(['en','zh'].includes(pref)&&(pref!==shellLanguage||pref!==globalThis.MLIPi18n.language))applyLanguage(pref);
  const prepQuery=new URLSearchParams(query),readingAnchor=prepQuery.has('section')||prepQuery.has('cell');
  if(route==='quickstart')prepQuery.set('view','quickstart');
+ if (isStudentReader(route)) rememberReadingRoute(route, prepQuery);
  if('scrollRestoration' in history) history.scrollRestoration=route==='prep'&&readingAnchor?'manual':'auto';
  if(isLesson(previousRoute)&&(!isLesson(route)||trainingMode))disposeOperators();
  if(isStudentReader(previousRoute)&&previousRoute!==route)disposeFoundations($('prep-view'));

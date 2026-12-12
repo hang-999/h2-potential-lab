@@ -48,3 +48,81 @@ body.embedded .header{display:none}body.embedded main{padding-top:8px}body.embed
 [data-theme=dark] svg [stroke="#8056aa"]{stroke:#cba5ed}
 
 #h2-appearance{display:flex;gap:.4rem;justify-content:flex-end;padding:.3rem .75rem}body.embedded #h2-appearance{display:none}
+
+/* Keep the physical legend and controls readable with no page-level zoom. */
+#reference-key.residual-zero{border-top:2px dashed #8198ae}
+body.embedded main{padding:0}
+.training-bar{padding:6px 10px}
+.training-main{gap:12px}
+.training-actions{gap:6px}
+.training-actions button{font-size:14px;padding:6px 9px;min-height:34px}
+.training-actions #play{min-width:0}
+.training-actions #walkthrough{color:var(--h2-emphasis,#1465c1);border-color:currentColor}
+.training-main .stats{gap:7px}
+.training-main .stat{min-width:0}
+.training-main .stat>span,.training-main .stat small,.status-line,.settings-column .hint,.legend,.probe-metric>span{font-size:14px;line-height:1.3}
+.training-main .stat strong,.probe-metric strong{font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.training-secondary{padding-top:5px;margin-top:5px}
+.status-line{margin:4px 0 0}
+.lab-layout{margin-top:8px}
+.plot-panel .legend>span{display:inline-flex;align-items:center;gap:5px}
+.plot-panel .legend .line{flex-shrink:0}
+#view-overview .first-guide{margin:10px 0}
+#view-overview .guide{margin:10px 0}
+@media(min-width:1001px){
+ .lab-layout[data-view=overview]{grid-template-columns:minmax(0,1fr) clamp(270px,24%,320px);gap:14px}
+ .lab-layout[data-view=overview]>.settings-column{grid-row:1;grid-column:2}
+ .lab-layout[data-view=overview]>.workspace-content{grid-row:1;grid-column:1}
+ .training-main .stat:nth-child(-n+2){max-width:150px}
+ .training-main .stats{grid-template-columns:1fr 1fr 1.35fr 1.35fr}
+ .training-main .stat strong{font-size:clamp(18px,1.6vw,23px)}
+}
+@media(max-width:1000px){
+ .training-main .stat strong,.probe-metric strong{font-size:20px}
+ .training-main .stats{flex-basis:100%}
+ .training-main{gap:6px}
+}
+@media(max-width:740px){
+ .training-bar{position:relative;padding:6px}
+ .lab-layout{scroll-margin-top:6px}
+ .training-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .training-actions button{padding:5px 3px;white-space:normal;line-height:1.25}
+ .training-main .stats{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:3px 8px}
+ .training-main .stat,.training-main .stat+.stat{padding:0;border:0}
+ .training-main .stat>span,.training-main .stat small{white-space:normal;overflow-wrap:anywhere}
+ .training-main .stat strong{line-height:1.2}
+ .workspace-nav button{font-size:14px;line-height:1.3;padding:5px 2px}
+ .training-secondary .workspace-nav{flex-wrap:nowrap}
+ .training-secondary .toolbar-extras{margin-left:auto}
+ .first-guide{flex-wrap:wrap}
+}
+@media(max-width:308px){
+ .training-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.run-details{margin:10px 0}
+.run-details summary{font-weight:600;cursor:pointer}
+.run-details>div{display:grid;gap:4px;margin-top:8px;font-size:14px;color:var(--muted)}
+@media(max-width:1000px){
+ .settings-column:not(:has(details[open])){display:none}
+ .lab-layout[data-view=overview]>.settings-column:has(>#settings-drawer[open]){display:block}
+}
+@media(max-width:740px){
+ .plot-panel.panel{padding:10px}
+ .plot-panel .section-top{margin-bottom:4px}
+ .plot-panel .sub{font-size:14px;line-height:1.3}
+ .plot-toolbar{gap:6px}
+ .lab-layout{margin-top:5px}
+}
+
+@media(min-width:1001px){
+ .training-main .stats{grid-template-columns:.66fr .85fr 1.3fr 1.3fr}
+ .training-main .stat:nth-child(-n+2){max-width:none}
+}
+.training-main .stat>span{overflow-wrap:anywhere}
+@media(max-width:740px){
+ .training-actions button{min-width:0}
+ .training-actions #play{min-width:0}
+ .plot-panel .section-top h2{font-size:17px}
+ .plot-panel .section-top{align-items:flex-start}
+}

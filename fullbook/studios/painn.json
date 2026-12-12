@@ -265,5 +265,15 @@
     "edge2x": 0,
     "edge2y": 1,
     "updatedY": 0.75
+  },
+  "geometry": {
+    "title": {
+      "zh": "从零向量到第一轮方向消息",
+      "en": "From zero vectors to directional messages"
+    },
+    "body": {
+      "zh": "两个氢原子起初只携带标量。先在每条边上给键方向乘以一个标量门值，再把两条消息加到氧原子上。由此可以判断，哪些信息随分子转动，哪些量可用于能量读出。",
+      "en": "Each hydrogen starts with scalar information alone. Multiply each bond direction by a scalar gate and add the messages at oxygen. This separates features that rotate with the molecule from quantities that can feed an energy readout."
+    }
   }
 }

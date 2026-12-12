@@ -1,0 +1,146 @@
+/* Course typography and the two navigation levels: site and chapter. */
+:root {
+  --course-h1:28px;
+  --course-h2:22px;
+  --course-h3:18px;
+  --course-text:16px;
+  --course-leading:1.75;
+}
+:root:lang(en){--course-leading:1.65}
+:root:not([data-theme=dark]){--green:#136c61;--orange:#984516}
+#course-header .top-links a {font-size:14px}
+body.course-route {background:var(--panel)}
+#course-view.course-overview {
+  max-width:1160px;
+  padding:0 clamp(16px,3vw,36px);
+  margin:24px auto 38px;
+  line-height:var(--course-leading);
+}
+#course-view .hm-hero {
+  display:grid;
+  grid-template-columns: 1fr 1.14fr;
+  gap:16px;
+  align-items:center;
+  padding:clamp(20px,2.4vw,34px);
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:linear-gradient(105deg,var(--panel-alt),var(--blue-pale));
+}
+#course-view h1 {margin:0 0 12px}
+.hm-intro p {color:var(--ink);margin:.45em 0}
+.hm-intro .hm-prereq,.hm-intro .hm-recent {font-size:14px;color:var(--muted)}
+.hm-intro .hm-recent {margin:.7em 0 0;overflow-wrap:anywhere}
+.hm-start {display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.hm-start a.button{font-size:15px;font-weight:600;padding:8px 18px;text-decoration:none}
+.hm-start a.primary {background:#165a95;color:white;border-color:#165a95}
+.hm-start a.primary:hover {background:#134977}
+.hm-figure {width:100%;display:block;overflow:visible}
+.hm-path {margin:26px 0 27px}
+#course-view h2 {margin:0;font-weight:650}
+.hm-path ol {display:flex;margin:12px 0 0;padding:0;list-style:none;flex-wrap:wrap;gap:8px}
+.hm-path li {display:flex;align-items:center;flex:auto;gap:8px}
+.hm-path li:not(:last-child)::after {content:'→';color:var(--muted)}
+.hm-path a {
+  background:var(--panel-alt);padding:10px 7px;
+  flex:1;border-radius:5px;text-align:center;
+  text-decoration:none;font-size:15px;font-weight:600;
+}
+.hm-path a:hover {background:var(--panel-hover);text-decoration:underline}
+.hm-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,74px)}
+.hm-columns section>div {display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:2px solid var(--line);padding-bottom:10px}
+.hm-columns section>div a {font-size:14px}
+.hm-columns section>a {
+  display:grid;grid-template-columns:3.3em 1fr;
+  font-size:16px;line-height:1.55;padding:10px 0;
+  border-bottom:1px solid var(--line);color:var(--ink)
+}
+.hm-columns a {text-decoration:none}
+.hm-columns section>a:hover {color:var(--blue);background:var(--panel-alt)}
+.hm-columns a:hover,.hm-tools a:hover {text-decoration:underline}
+.hm-columns section>a span {font:600 14px/1.75 var(--mono);color:var(--blue)}
+.hm-tools {display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:24px;padding:16px 20px;background:var(--panel-alt);border-radius:6px}
+.hm-tools a {font-size:15px;text-decoration:none}
+#course-view a:focus-visible,.fb-parts a:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+#main .br-layout .br-article {font-size:var(--course-text);line-height:var(--course-leading)}
+#main .fb-article .br-prose {font-size:inherit;line-height:inherit}
+#main .fb-article :is(h1,h2,h3) {line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere}
+#main .fb-article h1 {font-size:var(--course-h1)}
+#main .fb-article h2 {font-size:var(--course-h2);margin:1.35em 0 .45em}
+#main .fb-article h3 {font-size:var(--course-h3);margin:1.1em 0 .45em}
+#main .fb-article .br-prose p {margin:.7em 0}
+#main .br-layout .br-prose :is(figcaption,.fb-output-label),.fb-byline,.br-left .br-chapter,.br-right nav a {font-size:14px}
+#main .br-article .fb-display>.fb-eq-scroll>math[display="block"],#main .br-article .br-equation math[display="block"] {font-size:20px}
+#main .fb-article .fb-display {margin:12px 0}
+#main .fb-article .br-codeblock pre,#main .fb-article .br-codeblock pre code {font:14px/1.55 var(--mono)}
+#main .br-layout :is(.fb-bar button,.fb-controls label,.fb-controls select,.br-localtoc summary) {font-size:14px}
+.fb-article :is(h1,h2,h3,h4):has(>.fb-heading-link) {position:relative;padding-inline-end:26px}
+.fb-article .fb-heading-link {
+  position:absolute;inset-inline-end:0;bottom:0;display:inline-grid;place-items:center;
+  width:26px;height:28px;opacity:0;cursor:pointer;border-radius:5px;
+}
+.fb-article :is(h1,h2,h3,h4):hover .fb-heading-link,.fb-article .fb-heading-link:focus-visible,.fb-article .fb-heading-link.copied{opacity:1}
+.fb-heading-link.copied svg {display:none}
+.fb-heading-link.copied::after {content:'✓';color:var(--green)}
+@media(hover:none){.fb-article .fb-heading-link {opacity:1}}
+.br-layout.br-catalog {
+  display:grid;grid-template-columns:215px minmax(0,810px);column-gap:clamp(24px,4vw,56px);
+  max-width:1180px;margin:auto;padding-inline:clamp(14px,2.4vw,28px);
+}
+.fb-parts {display:grid;gap:3px;position:sticky;top:calc(var(--shell-sticky) + 18px);max-height:calc(100dvh - var(--shell-sticky) - 36px);overflow-y:auto}
+.fb-parts strong {font-size:16px;padding:4px 10px 10px}
+.fb-parts a {font-size:14px;line-height:1.5;padding:9px 8px;border-left:3px solid transparent;overflow-wrap:anywhere}
+.fb-parts a[aria-current] {background:var(--blue-pale);border-color:var(--blue);font-weight:650}
+.br-catalog [data-part-select] {display:none}
+.br-catalog .fb-controls:empty {display:none}
+.br-catalog .fb-bar {justify-content:flex-end}
+.br-catalog .br-outline td p {font-size:15px;line-height:1.65;margin-top:4px}
+.br-catalog .br-outline td a {font-size:16px}
+.br-catalog .br-outline td {padding-block:10px;vertical-align:top}
+.br-catalog .br-outline td:first-child {font-size:14px;line-height:1.9}
+.fb-recent,.fb-completed {display:inline-block;margin-inline-start:.8em;font-size:14px;font-weight:550}
+.fb-recent {color:var(--inspect)}
+.fb-completed {color:var(--green)}
+.br-layout .br-right a[aria-current] {font-weight:650;background:var(--blue-pale)}
+.br-layout .br-left {scrollbar-gutter:stable}
+@media(min-width:1241px){
+ .br-layout:not(.br-catalog,.br-collapsed) {grid-template-columns:236px minmax(0,790px) minmax(155px,204px)}
+}
+@media(max-width:1000px){
+ .br-layout.br-catalog {display:block;max-width:850px}
+ .fb-parts {display:none}
+ .br-catalog [data-part-select] {display:block;min-width:0;flex:1;max-width:23em;font-size:14px;padding:4px 7px;color:var(--ink);background:var(--panel)}
+ .br-catalog .fb-bar {justify-content:space-between}
+ .hm-path ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hm-path li:not(:last-child)::after {content:none}
+ .hm-path a {height:100%;display:grid;align-items:center}
+ #course-view .hm-hero {grid-template-columns:1fr 1fr}
+}
+@media(max-width:800px){
+ #course-view .hm-hero {grid-template-columns:1fr}
+ .hm-figure {max-width:550px;margin-inline:auto}
+ .hm-columns {grid-template-columns:1fr}
+}
+@media(max-width:620px){
+ :root{--course-h1:23px;--course-h2:20px;--course-h3:17px}
+ #course-view.course-overview {margin-top:10px;padding-inline:12px}
+ #course-view .hm-hero {padding:16px 14px;gap:10px}
+ .hm-start a.button {font-size:14px;padding-inline:12px}
+ .hm-start {margin-top:12px}
+ .hm-path ol {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hm-path a {font-size:14px}
+ .hm-figure text {font-size:21px}
+ .hm-figure text[y="221"] {font-size:21px}
+ .hm-tools {padding:12px;gap:9px 19px}
+ #main .fb-article .br-codeblock pre,#main .fb-article .br-codeblock pre code {font-size:13.5px}
+ #main .br-article .fb-display>.fb-eq-scroll>math[display="block"],#main .br-article .br-equation math[display="block"] {font-size:18px}
+ .br-catalog .br-outline td:first-child {width:3.9em;font-size:13px}
+ .br-catalog .br-outline td p {font-size:14px}
+ .br-catalog .br-outline td a {font-size:15px}
+ .fb-article .fb-numbered:has(.fb-eq-scroll[data-wide]) {grid-template-columns:1fr}
+ .fb-article .fb-numbered:has(.fb-eq-scroll[data-wide]) .fb-eq-spacer {display:none}
+ .fb-article .fb-numbered:has(.fb-eq-scroll[data-wide]) .br-eq-number {grid-column:1;grid-row:2}
+ .fb-article .fb-numbered:has(.fb-eq-scroll[data-wide]) .fb-eq-scroll {grid-column:1}
+}
+
+.fb-article .fb-scene-picker {display:inline-flex;align-items:center;gap:.35rem;max-width:100%;min-width:0;flex-wrap:wrap}
+.fb-article .fb-scene-picker select {min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}

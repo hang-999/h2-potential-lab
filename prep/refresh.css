@@ -1,0 +1,97 @@
+/* Reading pages use a shared text column, including at narrow widths. */
+#prep-view :is(.qs-reader,.fc-resources) {
+  box-sizing:border-box;
+  width:100%;
+  max-width:56rem;
+  margin-inline:auto;
+  padding:1.15rem clamp(1rem,3.6vw,2.5rem) 3rem;
+  font-size:var(--course-text,16px);
+  line-height:1.75;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+#prep-view :is(.qs-reader,.fc-resources) h1 {
+  font-size:var(--course-h1,28px);line-height:1.32;letter-spacing:-.02em;margin:.25rem 0 .55rem;
+}
+#prep-view :is(.qs-reader,.fc-resources) h2 {
+  font-size:var(--course-h2,22px);line-height:1.4;letter-spacing:-.01em;margin:1.45rem 0 .6rem;
+}
+#prep-view :is(.qs-reader,.fc-resources) h3 {font-size:18px;line-height:1.45;margin:0}
+#prep-view :is(.qs-reader,.fc-resources) :is(.qs-intro,.fc-intro,.qs-lead p) {font-size:1em;line-height:1.65;margin:.25rem 0 1rem;color:var(--muted)}
+#prep-view :is(.qs-search,.fc-search) {display:grid;max-width:none;margin:.6rem 0 1.1rem;gap:.22rem;font-size:14px;font-weight:600}
+#prep-view :is(.qs-search,.fc-search) input {
+  min-width:0;width:100%;font:inherit;font-weight:400;font-size:16px;color:var(--ink);margin:0;border:1px solid var(--line);
+  background:var(--panel);padding:.5rem .8rem;border-radius:.4rem;box-sizing:border-box;
+}
+#prep-view :is(.qs-search,.fc-search) input::placeholder {color:var(--muted);opacity:1}
+#prep-view :is(.qs-reader,.fc-resources) :is(a,summary,input):focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+#prep-view .qs-count,#prep-view .fc-count {font-size:14px;color:var(--muted);margin:0 0 .6rem}
+#prep-view .qs-stage h2 {font-size:var(--course-h2,22px);margin:1.5rem 0 .38rem}
+#prep-view .qs-list {padding:0;margin:0;border-top:1px solid var(--line)}
+#prep-view .qs-list li {margin:0}
+#prep-view .qs-list a {
+  padding:.8rem .1rem;display:grid;grid-template-columns:2.15rem minmax(0,1fr) 6.25rem;
+  gap:.55rem;align-items:center;line-height:1.45;text-decoration:none;
+}
+#prep-view .qs-list strong {font-size:18px;color:var(--blue)}
+#prep-view .qs-index {font:500 14px/1.6 var(--mono,monospace);align-self:start;margin-top:.15rem}
+#prep-view .qs-list small,#prep-view .qs-next small {font-size:14px;line-height:1.6}
+#prep-view .qs-list a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:3px}
+#prep-view .qs-tools {padding:.25rem 0;background:var(--bg);gap:.85rem}
+#prep-view .qs-tools>span {font-size:14px;color:var(--muted);text-align:right}
+#prep-view .qs-tools:has([open])>span {display:none}
+#prep-view .qs-reader .qs-menu {margin:0;padding:0;border:0;background:none;border-radius:0}
+#prep-view .qs-menu summary {min-height:2.4rem;display:list-item;line-height:2.4rem;padding:0 .25rem}
+#prep-view .qs-menu[open] {padding:.5rem 0}
+#prep-view .qs-menu ol {padding-left:0}
+#prep-view .qs-menu li {margin:0}
+#prep-view .qs-reader .qs-lead {padding-top:.8rem}
+#prep-view .qs-reader figure {border-block:0;padding:0;margin:1.35rem 0}
+#prep-view .qs-reader figure svg {max-width:29rem!important}
+#prep-view .qs-reader figcaption {margin:auto;max-width:38rem;padding:.45rem 0 .55rem;font-size:14px;line-height:1.65;color:var(--muted);border-bottom:1px solid var(--line)}
+#prep-view .qs-reader figcaption strong {color:var(--ink);display:block;margin-bottom:.2rem}
+#prep-view .qs-related {margin:1.6rem 0 0}
+#prep-view .qs-related h2 {margin:.35rem 0}
+#prep-view .qs-related a {display:block;padding:.22rem 0}
+#prep-view .fc-resources .fc-resource-nav,#prep-view .fc-resources .fc-related-links {display:flex;align-items:baseline;flex-wrap:wrap;gap:.48rem 1.4rem}
+#prep-view .fc-resource-nav {padding-bottom:.8rem;border-bottom:1px solid var(--line)}
+#prep-view .fc-resources details {margin:0;padding:0;border:0;border-radius:0;background:transparent;scroll-margin-top:calc(var(--shell-sticky,4rem) + .9rem)}
+#prep-view .fc-resources .fc-topic {border-block-end:1px solid var(--line)}
+#prep-view .fc-topic summary {color:var(--blue);padding:.8rem .1rem;line-height:1.5;font-size:17px;font-weight:620}
+#prep-view .fc-topic summary>span {margin:.25rem 0 0 1.2rem;display:block;font-weight:400;color:var(--muted);font-size:15px}
+#prep-view .fc-topic[open] {padding-bottom:1rem}
+#prep-view .fc-topic ol {padding-left:1.4rem;margin:0}
+#prep-view .fc-topic .fc-example {border-inline-start:3px solid var(--green);padding:.3rem .85rem;margin:.9rem 0}
+#prep-view .fc-topic .fc-solution summary {padding:.2rem 0 .5rem;font-size:16px}
+#prep-view .fc-solution p {margin:.2rem 0 .85rem}
+#prep-view .fc-topic .fc-related-links {font-size:14px}
+#prep-view .fc-notebooks {list-style:none;margin:0;padding:0}
+#prep-view .fc-notebooks li {margin:0;border-block-end:1px solid var(--line)}
+#prep-view .fc-notebooks a {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.7rem;
+  padding:.6rem 0;align-items:center;text-decoration:none;font-weight:600;
+}
+#prep-view .fc-notebooks small {grid-column:1;font-size:14px;color:var(--muted);font-weight:400;line-height:1.55}
+#prep-view .fc-download {grid-row:1 / span 2;grid-column:2;font-size:14px}
+#prep-view .fc-notebooks a:hover .fc-download {text-decoration:underline}
+#prep-view .fc-hit {border:none;border-radius:0;border-top:1px solid var(--line);background:none;margin:0;padding:.95rem 0}
+#prep-view .fc-hit h3 small {display:inline-block;padding-left:.35rem;font-size:14px;color:var(--muted);font-weight:400}
+#prep-view .fc-hit p {margin:.35rem 0 0}
+#prep-view .fc-hit .fc-related,#prep-view .fc-back {font-size:14px}
+#prep-view .fc-term-symbol {font-size:16px;color:var(--green)}
+#prep-view .fc-back {display:inline-block;padding:.15rem 0 .6rem}
+@media (max-width:600px) {
+  #prep-view :is(.qs-reader,.fc-resources) {padding:.6rem 1rem 2rem}
+  #prep-view :is(.qs-reader,.fc-resources) h1 {font-size:23px}
+  #prep-view :is(.qs-reader,.fc-resources) h2,#prep-view .qs-stage h2 {font-size:20px}
+  #prep-view .qs-list strong,#prep-view :is(.qs-reader,.fc-resources) h3 {font-size:17px}
+  #prep-view .qs-list a {grid-template-columns:1.5rem minmax(0,1fr) 4.5rem;gap:.28rem .2rem;padding:.78rem 0}
+  #prep-view .qs-list a>span:nth-child(2) {display:contents}
+  #prep-view .qs-list small {grid-column:2/-1;margin:0}
+  #prep-view .qs-list .qs-sketch {grid-row:1;grid-column:3}
+  #prep-view .qs-index {align-self:center;margin:0}
+  #prep-view .qs-tools>span {max-width:58%;line-height:1.35}
+  #prep-view .fc-resources .fc-resource-nav {gap:.45rem 1rem}
+  #prep-view .fc-topic summary {font-size:16px}
+  #prep-view .fc-resources .fc-topic summary>span {margin-left:0}
+}

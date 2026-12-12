@@ -243,5 +243,15 @@
     "b0x": 1,
     "b0y": 1,
     "forceFD": 2.625
+  },
+  "geometry": {
+    "title": {
+      "zh": "从两条键构造环境矩阵",
+      "en": "Building the environment matrix from two bonds"
+    },
+    "body": {
+      "zh": "先分开两种变化。弯曲固定长度的键只改变方向列，拉长一条键还会改变距离嵌入。写出两行环境矩阵，就能在同一个乘积中找到这两条路径。",
+      "en": "Bending a bond at fixed length changes its direction columns. Stretching it also changes the distance embedding. Write down the two environment rows to see where these effects meet in a matrix product."
+    }
   }
 }

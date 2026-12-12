@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const {esc} = require('../reader/markdown.cjs');
 const studioMath = require('./studio-mathml.json');
 const models = require('./model-catalog.json');
+const axes = require('./studio-axes.cjs');
 
 const langPair = fn => Object.fromEntries(['zh','en'].map(lang => [lang,fn(lang)]));
 const route = model => '#/prep?chapter='+encodeURIComponent(model.chapter)+'&amp;cell='+encodeURIComponent(model.id);
@@ -34,8 +35,20 @@ function readStudio(root,id) {
   const read=ext=>fs.readFileSync(base+ext,'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').trim();
   const def=JSON.parse(read('.json')), js=read('.js'), python=read('.py').split(/^if __name__ == ["']__main__["']:/m)[0].trimEnd();
   const defaults=Object.fromEntries(def.controls.map(c=>[c.key,c.value]));
-  const result=vm.runInNewContext(js+'\ncalculate(defaults)',{defaults},{timeout:1000});
+  const plot=axes[id];
+  const control=def.controls.find(c=>c.key===plot?.x);
+  if(!control || !def.outputs.some(o=>o.key===plot.y)) throw Error(id+' invalid default plot');
+  const calculate=vm.runInNewContext(js+'\ncalculate', {}, {timeout:1000});
+  const result=calculate(defaults);
   for (const output of def.outputs) if(!Number.isFinite(result[output.key]))throw Error(id+' invalid '+output.key);
+  const count=Math.round((control.max-control.min)/control.step);
+  const values=Array.from({length:count+1},(_,i)=>{
+    const x=Number((control.min+i*control.step).toFixed(10));
+    return calculate({...defaults,[plot.x]:x})[plot.y];
+  });
+  if(!values.every(Number.isFinite)||Math.max(...values)-Math.min(...values)<1e-10){
+    throw Error(id+' invalid or flat default response '+plot.x+' → '+plot.y);
+  }
   return {def,js,python,defaults,result};
 }
 function paragraph(value) {
@@ -68,7 +81,7 @@ function attachStudio(root,lesson,model) {
       return {id:model.id+'-'+suffix, kind:'code', studioCell:true, source:c.source.join(''),
         upstream:c.outputs.map(o=>({kind:'text',name:o.name,text:o.text.join('')}))};
     }
-    const path = [opening, code('inputs', 'inputs')];
+    const path = [opening, md('geometry',l=>'<h2>'+esc(def.geometry.title[l])+'</h2>'+paragraph(def.geometry.body[l])), code('inputs', 'inputs')];
     for (const [i, step] of def.steps.entries()) {
       if (i === 2) path.push(worked);
       path.push(cells[i], code('operator-'+(i+1), 'step-'+(i+1)+'-code'),

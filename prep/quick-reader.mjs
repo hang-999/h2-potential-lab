@@ -1,5 +1,5 @@
 import {quickLessons} from './quick-lessons.mjs';
-import {renderQuickIllustration} from './quick-figures.mjs';
+import {renderQuickIllustration,quickSketch} from './quick-figures.mjs';
 import {watchInlineMath} from '../fullbook/inline-layout.mjs';
 
 const byId=new Map(quickLessons.map(l=>[l.id,l]));
@@ -36,6 +36,23 @@ export function changeQuickLanguage(lang){changeLanguage?.(lang);}
 function chapterList(lang,unit){
   return '<ol class="qs-contents">'+quickLessons.map((l,i)=>'<li><a'+(l.id===unit?' aria-current="page"':'')+' href="'+escape(link(l.id,lang))+'"><span>'+String(i+1).padStart(2,'0')+'</span> '+prose(l.title,lang)+'</a></li>').join('')+'</ol>';
 }
+const stages=[
+  {start:0,end:2,zh:'理解预测对象',en:'What a potential predicts'},
+  {start:2,end:6,zh:'理解原子表示',en:'How atomic geometry is represented'},
+  {start:6,end:7,zh:'理解预测边界',en:'Where predictions can be trusted'}
+];
+function readingList(found,lang){
+  const rows=new Map(found.map(item=>[item.lesson,item.section]));
+  return stages.map(({start,end,...names})=>{
+    const items=quickLessons.slice(start,end).map((lesson,index)=>{
+      if(!rows.has(lesson))return '';
+      const section=rows.get(lesson);
+      const hint=section?lesson.sections[Number(section.slice(1))-1].title:lesson.question;
+      return '<li><a href="'+escape(link(lesson.id,lang,section))+'"><span class="qs-index">'+String(start+index+1).padStart(2,'0')+'</span><span><strong>'+prose(lesson.title,lang)+'</strong><small>'+prose(hint,lang)+'</small></span>'+quickSketch(lesson.id)+'</a></li>';
+    }).join('');
+    return items?'<section class="qs-stage"><h2>'+names[lang]+'</h2><ol class="qs-list">'+items+'</ol></section>':'';
+  }).join('');
+}
 let release=()=>{};
 export function disposeQuick(){release();release=()=>{};changeLanguage=null;}
 function saveMark(entry){
@@ -49,16 +66,12 @@ export function renderQuick(body,params){
   body.classList.add('qs-reader');body.lang=en?'en':'zh-CN';
   document.title=title+' · MLIP双语交互课程';
   if(!l){
-    body.innerHTML='<header class="qs-index-head"><h1>'+title+'</h1></header><p>'+label('从一条势能曲线读起，沿着构型、表示、学习和验证，理解机器学习原子间势。只需微积分和线性代数基础。','Begin with a potential energy curve and follow a configuration through representation, learning and validation. The guide assumes calculus and linear algebra.')+'</p><label class="qs-search">'+label('查找概念或公式','Find a concept or formula')+'<input type="search" placeholder="'+label('例如：中心差分、tanh、RMSE','e.g. central difference, tanh, RMSE')+'"></label><p class="qs-count" aria-live="polite"></p><ol class="qs-list"></ol>';
+    body.innerHTML='<header class="qs-index-head"><h1>'+title+'</h1></header><p class="qs-intro">'+label('从 H₂ 的势能曲线出发，逐步理解模型怎样描述原子环境、预测能量与力，以及如何判断预测是否可信。阅读需要微积分和线性代数基础。','Start with the potential energy curve of H₂. Follow the path from atomic environments to energy and force predictions, then examine where those predictions can be trusted. The guide assumes calculus and linear algebra.')+'</p><label class="qs-search">'+label('查找概念或公式','Find a concept or formula')+'<input type="search" placeholder="'+label('中心差分、tanh、RMSE','Central difference, tanh, RMSE')+'"></label><p class="qs-count" aria-live="polite"></p><div class="qs-stages"></div>';
     const box=body.querySelector('input');box.value=params.get('q')||'';
     function filter(){
       const found=quickMatches(box.value);
-      body.querySelector('.qs-count').textContent=box.value?label('匹配 '+found.length+' 节',found.length+' matching lessons'):'';
-      body.querySelector('.qs-list').innerHTML=found.map(({lesson,section})=>{
-        const i=quickLessons.indexOf(lesson)+1;const s=section?lesson.sections[Number(section.slice(1))-1]:null;
-        return '<li><a href="'+escape(link(lesson.id,lang,section))+'"><span class="qs-index">'+String(i).padStart(2,'0')+'</span><span><strong>'+prose(lesson.title,lang)+'</strong><small>'+prose(s?s.title:lesson.question,lang)+'</small></span></a></li>';
-      }).join('');
-
+      body.querySelector('.qs-count').textContent=box.value?label('匹配 '+found.length+' 节',found.length+(found.length===1?' matching lesson':' matching lessons')):'';
+      body.querySelector('.qs-stages').innerHTML=readingList(found,lang)||'<p><a href="#/prep?view=lookup&amp;q='+encodeURIComponent(box.value)+'">'+label('到术语表中查找','Look up this term in the glossary')+'</a></p>';
     }
     box.oninput=()=>{const p=new URLSearchParams({lang});if(box.value)p.set('q',box.value);history.replaceState(history.state,'',url(p));filter();};filter();
     const restore=history.state?.quickDirectory;
@@ -69,7 +82,8 @@ export function renderQuick(body,params){
     release=()=>body.removeEventListener('click',remember,true);return;
   }
   const ordinal=quickLessons.indexOf(l);
-  const toolbar='<div class="qs-tools"><details class="qs-menu"><summary>'+label('七节目录','Contents')+'</summary><a href="'+escape(link(null,lang))+'">'+label('快速入门总览','Quick start overview')+'</a>'+chapterList(lang,l.id)+'</details></div>';
+  const stage=stages.find(s=>ordinal>=s.start&&ordinal<s.end);
+  const toolbar='<div class="qs-tools"><details class="qs-menu"><summary>'+label('七节目录','Contents')+'</summary><a href="'+escape(link(null,lang))+'">'+label('快速入门总览','Quick start overview')+'</a>'+chapterList(lang,l.id)+'</details><span>'+stage[lang]+' · '+(ordinal+1)+'/7</span></div>';
   const head='<header class="qs-lead"><h1>'+prose(l.title,lang)+'</h1><p>'+prose(l.question,lang)+'</p></header>';
   let figureNumber=0;
   const sections=l.sections.map((s,i)=>{

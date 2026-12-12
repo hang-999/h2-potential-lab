@@ -33,7 +33,7 @@
   $('play').disabled=!ready||dirty||!!state?.lesson||state?.finished||!!lastError;
   $('step').disabled=!ready||dirty||!!state?.lesson||state?.running||state?.finished||!!lastError;
   $('csv').disabled=$('save-comparison').disabled=!ready;
-  $('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
+  $('walkthrough').disabled=$('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
   $('gradient-check').disabled=!ready||dirty||!!state?.lesson;
   $('play').textContent=dirty?'待应用设置':state?.lesson?'讲解进行中':state?.finished?'训练已完成':state?.running?'暂停训练':state?.step?'继续训练':'开始训练';
   $('config-state').textContent=dirty?'参数尚未应用':'';
@@ -51,7 +51,12 @@
  for(const group of document.querySelectorAll('[role=tablist]'))group.addEventListener('keydown',e=>{const tabs=[...group.querySelectorAll('[role=tab]')],i=tabs.indexOf(document.activeElement);if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[n].click();tabs[n].focus();});
  $('settings-toggle').onclick=openSettings;window.addEventListener('h2-open-settings',openSettings);
  const compact=matchMedia('(max-width:1000px)');$('settings-drawer').open=!compact.matches;compact.addEventListener('change',e=>{$('settings-drawer').open=!e.matches;});$('lr').setAttribute('list','rates');
- $('dismiss-guide').onclick=()=>{guideDismissed=true;$('first-guide').hidden=true;};
+ const guidePreference='mlip:h2:guide:dismissed';
+ try{guideDismissed=localStorage.getItem(guidePreference)==='1';}catch{}
+ const overview=$('view-overview'),chart=overview.querySelector('.plot-panel');
+ chart.after($('first-guide'),$('guide-drawer'));
+ $('walkthrough').onclick=()=>{switchView('computation');if(!state?.lesson)$('net-lesson').click();};
+ $('dismiss-guide').onclick=()=>{guideDismissed=true;try{localStorage.setItem(guidePreference,'1');}catch{}$('first-guide').hidden=true;};
 
  function metrics(){
   const s=state,c=s.cfg,total=s.stepsPerEpoch*c.epochs;
@@ -60,7 +65,7 @@
   $('train-rmse').textContent=h2fmt(s.latest.train.rmse)+' eV';$('train-mse').textContent='力 RMSE '+h2fmt(s.latest.train.forceRmse)+' eV/Å';
   $('val-rmse').textContent=h2fmt(s.latest.validation.rmse)+' eV';$('val-mse').textContent='力 RMSE '+h2fmt(s.latest.validation.forceRmse)+' eV/Å';
   const init={auto:'自动匹配',xavier:'Xavier 均匀',he:'He 均匀',zero:'全零'}[c.initialization];
-  $('prediction-label').textContent=s.step?'当前模型 · Step '+s.step:'初始化模型 · '+init;
+  $('prediction-label').dataset.init=init;
   $('model-note').innerHTML=`<b>已应用：${s.sizes.join(' → ')}</b><span>${c.activations.join(' / ')||'无隐藏层：线性基线'} · ${c.optimizer.toUpperCase()}</span><span>${c.trainingTarget==='energy-force'?'能量＋力 · λF='+c.forceWeight:'仅能量 · λF=0'}</span><span>种子 ${c.seed} · ${s.order.length} 训练 / ${s.data.length-s.order.length} 验证</span><span>本地 CPU · 仅训练集参与标准化</span>`;
   $('force-metrics').innerHTML=['train','validation'].map((key,i)=>{const m=s.latest[key];return `<section><h3>${i?'验证集':'训练集'}</h3><p>能量 RMSE <strong>${h2fmt(m.rmse)} eV</strong></p><p>力 RMSE <strong>${h2fmt(m.forceRmse)} eV/Å</strong></p><small>能量 MSE ${h2fmt(m.mse,6)} eV²<br>力 MSE ${h2fmt(m.forceMse,6)} (eV/Å)²</small></section>`;}).join('');
   renderComparisonNote();
@@ -68,6 +73,13 @@
  const bounds=()=>$('range').value==='well'?[.45,1.25]:$('range').value==='tail'?[1.2,3]:[.3,3];
  function energy(){
   if(!state||view!=='overview')return;
+  const force=quantity==='force',model=$('prediction-label');
+  $('plot-title').textContent=residual?(force?'力残差':'能量残差'):(force?'径向力拟合':'势能拟合');
+  $('plot-caption').textContent=residual?'残差 = 预测 − 参考，虚线标记零误差。':(force?'径向力由势能求导，Fᵣ = −dE/dr。':'参考数据来自 Morse 经验势。');
+  $('reference-caption').textContent=residual?'零残差':'Morse 参考';
+  $('reference-key').classList.toggle('residual-zero',residual);
+  $('comparison-caption').textContent=residual?'对照残差':'保存的对照';
+  model.textContent=residual?'当前残差':state.step?'当前模型 · Step '+state.step:'初始化模型 · '+model.dataset.init;
   const curve=state.curve,refs=curve.map(reference).filter(Number.isFinite),lo=Math.min(...refs),hi=Math.max(...refs),pad=Math.max(.05,(hi-lo)*.12);
   const locked=$('plot-scale').value==='locked',domain=locked?(residual?(quantity==='force'?[-5,5]:[-1,1]):[lo-pad,hi+pad]):null;
   const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true}])];
@@ -92,7 +104,7 @@
   h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),color:H2UI.blue},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange}]});
   $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。`;
   const region=check=>{const pts=state.curve.filter(check);return pts.length?h2fmt(Math.sqrt(pts.reduce((s,p)=>s+(prediction(p)-reference(p))**2,0)/pts.length))+' '+unit():'无此区间';},lo=state.cfg.rMin,hi=state.cfg.rMax;
-  $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。这些网格不参与训练，分区值不是验证集指标。`;
+  $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。601 点网格用于分区评估，键长可能与训练样本重合。独立验证误差另列。`;
  }
  const dataIdentity=s=>JSON.stringify(s.data.map(p=>[p.r,p.split]));
  const modelIdentity=c=>JSON.stringify([c.hiddenLayers,c.activations,c.initialization,c.seed]);

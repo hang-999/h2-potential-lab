@@ -45,3 +45,139 @@
 @media(max-width:899px){.training-lab [data-panel=computation]>.tr-stage-card{grid-template-columns:minmax(0,1fr)}.training-lab [data-panel=computation]>.tr-stage-card>.tr-lesson-selection{grid-row:auto;grid-column:1}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stages{grid-row:auto}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stages>*{font-size:13px;flex-wrap:wrap}.training-lab [data-panel=computation]>.tr-stage-card>.tr-stage-actions label{margin-left:0}}
 
 @media(min-width:900px){.training-lab .tr-workspace-nav{position:sticky;top:var(--training-topbar,56px);z-index:3;background:var(--panel,#fff)}.training-lab .tr-compute-context{top:calc(var(--training-topbar,56px) + 68px)}.training-lab :is(button,select,input){scroll-margin-block-start:calc(var(--training-topbar,56px) + 76px)}}
+
+/* A single flow for all seven models. Only the scene and values move on narrow layouts. */
+#training-view.training-lab:not([hidden]){display:block}
+#training-view .tr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#training-view:not([data-await-session])>.tr-heading,#training-view .tr-toolbar .mode-controls>span,#training-view .tr-state-row{display:none}
+#training-view.training-lab>.tr-toolbar{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:0 0 7px}
+#training-view[data-await-session]>.tr-toolbar{display:flex!important}
+#training-view[data-await-session]>.tr-toolbar>:not(#mode-controls){display:none}
+#training-view #mode-controls{margin:0;position:static;display:flex;flex-wrap:nowrap;width:auto;flex-shrink:0;padding:2px;gap:1px}
+#training-view #mode-controls[hidden]{display:none}
+#training-view #mode-controls button{font-size:14px;padding:4px 10px;min-height:32px;white-space:nowrap}
+#training-view .tr-toolbar label{flex-direction:row;display:flex;align-items:center;min-width:0;font-size:14px;gap:5px;white-space:nowrap}
+#training-view .tr-toolbar select{width:auto;max-width:min(25vw,300px);min-width:0;min-height:36px;font-size:15px;padding:5px 7px;text-overflow:ellipsis}
+#training-view .tr-model-choice select{font-size:18px;font-weight:700;color:var(--ink);border-color:var(--line);background:var(--panel)}
+#training-view .tr-case-choice{margin-inline-start:auto}
+#training-view .tr-toolbar button[data-tr=settings]{font-size:14px;padding:6px 9px;min-height:36px}
+#training-view .tr-toolbar button[aria-expanded=true]{background:var(--blue-pale);color:var(--blue)}
+#training-view input[aria-invalid=true]{outline:2px solid var(--orange)}
+#training-view .tr-controls{display:flex;flex-flow:row wrap;gap:8px 16px;align-items:center;margin:0 0 7px;padding:5px 9px;min-height:50px}
+#training-view .tr-control-buttons{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+#training-view .tr-control-buttons button{font-size:14px;min-height:34px;line-height:1.3;padding:6px 10px;min-width:0;max-width:none}
+#training-view [data-tr=lesson]{background:var(--panel);color:var(--blue);border:1px solid var(--blue)}
+#training-view .tr-counts,#training-view .tr-score{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.22;font-size:14px;min-width:0;margin:0}
+#training-view .tr-counts{margin-inline-start:auto}
+#training-view .tr-counts span,#training-view .tr-score span{font-size:14px;color:var(--muted);line-height:1.25;white-space:normal}
+#training-view .tr-counts strong,#training-view .tr-score strong{font:650 22px/1.1 var(--mono,monospace);color:var(--blue);white-space:normal}
+#training-view [data-tr=training-status]{font-size:14px;font-weight:600;color:var(--muted)}
+#training-view nav.tr-workspace-nav{padding:3px;margin:0 0 8px;gap:3px}
+#training-view nav.tr-workspace-nav button{min-width:0;min-height:33px;font-size:15px;padding:4px 9px;line-height:1.3}
+#training-view .tr-workspace{grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:12px}
+#training-view .tr-visual,#training-view .tr-calculation{gap:10px}
+#training-view .tr-workspace .tr-scene{height:clamp(250px,33vh,350px)}
+#training-view .tr-card-title h2,#training-view .tr-explanation h2{font-weight:650;font-size:18px;line-height:1.3;margin:0}
+#training-view .tr-note,#training-view .tr-core-values span,#training-view .tr-metrics span,#training-view .tr-metrics small,#training-view .tr-atom-row output,#training-view .tr-prediction span,#training-view .tr-plot-legend{font-size:14px;line-height:1.4}
+#training-view .tr-metrics strong,#training-view .tr-core-values strong{font-size:22px;line-height:1.3}
+#training-view .tr-metrics small{overflow-wrap:anywhere}
+#training-view .tr-calculation>.tr-prediction,#training-view .tr-explanation{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:10px 14px}
+#training-view .tr-calculation>.tr-prediction{display:flex;flex-direction:column;padding-block:5px}
+#training-view .tr-calculation>.tr-prediction>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border:0}
+#training-view .tr-calculation>.tr-prediction>div+div{border-top:1px solid var(--line)}
+#training-view .tr-calculation>.tr-prediction strong{font-size:22px;line-height:1.25;text-align:right;font-variant-numeric:tabular-nums}
+#training-view .tr-explanation p{font-size:15px;line-height:1.5;margin:6px 0}
+#training-view .tr-explanation :is(.tr-data-label,[data-tr=initialization-note]){display:block;margin:4px 0;color:var(--muted);font-size:14px;line-height:1.4}
+#training-view .tr-explanation .tr-data-label{font-weight:600}
+#training-view .tr-explanation .tr-formula{margin:6px 0;padding:8px 10px;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+#training-view .tr-onboarding{margin:10px 0 0;gap:8px;padding:8px 10px;flex-direction:row;align-items:center}
+#training-view .tr-onboarding button{flex:none}
+#training-view .tr-onboarding p{margin:0;font-size:14px}
+#training-view .tr-error-list{display:block}
+#training-view .tr-error-list summary{cursor:pointer;font-weight:600}
+#training-view .tr-core-values{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#training-view .tr-stage-summary{scroll-margin-top:135px}
+#training-view .tr-stage-summary .tr-formula{overflow-wrap:anywhere}
+#training-view .tr-stage-summary>p{line-height:1.55}
+#h2-view>.h2-intro{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 6px;padding:0}
+#h2-view>.h2-intro :is(.eyebrow,p){display:none}
+#h2-view>.h2-intro h1{margin:0;font-size:23px;line-height:1.25}
+#h2-view>.h2-intro>a{font-size:14px;min-height:32px;padding:5px 8px}
+@media(min-width:900px){
+ body.training-mode #main,#main:has(>#training-view:not([hidden])),#main:has(>#h2-view:not([hidden])){padding-top:8px}
+}
+@media(max-width:1150px){
+ #training-view .tr-controls{gap:6px 10px}
+ #training-view .tr-control-buttons button{padding:5px 7px}
+ #training-view .tr-model-choice select{font-size:16px}
+ #training-view .tr-toolbar select{max-width:22vw}
+ #training-view .tr-score strong,#training-view .tr-counts strong{font-size:20px}
+}
+@media(max-width:899px){
+ #training-view .tr-workspace{grid-template-columns:minmax(0,1fr)}
+ #training-view .tr-workspace>.tr-visual,#training-view .tr-workspace>.tr-calculation{display:contents}
+ #training-view .tr-scene-card{order:-4}
+ #training-view .tr-calculation>.tr-prediction{order:-3}
+ #training-view .tr-chart-card{order:-2}
+ #training-view .tr-toolbar select{max-width:27vw}
+ #training-view .tr-toolbar label{max-width:100%}
+ #training-view .tr-controls{justify-content:space-between}
+ #training-view .tr-counts{margin:0}
+ #training-view .tr-calculation>.tr-prediction,#training-view .tr-explanation{padding:6px 10px}
+}
+@media(max-width:740px){
+ #training-view.training-lab>.tr-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:6px}
+ #training-view .tr-model-choice{grid-column:1;grid-row:1}
+ #training-view .tr-toolbar [data-tr=settings]{grid-column:2;grid-row:1}
+ #training-view .tr-toolbar label select{width:100%;max-width:none}
+ #training-view .tr-case-choice{grid-column:1;grid-row:2;margin:0}
+ #training-view #mode-controls{grid-column:2;grid-row:2;max-width:100%;justify-self:end}
+ #training-view #mode-controls button{padding-inline:6px}
+ #training-view .tr-control-buttons{width:100%;gap:4px}
+ #training-view .tr-control-buttons button{flex:1 1 auto;line-height:1.25;min-width:0;white-space:normal}
+ #training-view .tr-counts,#training-view .tr-score{max-width:60%}
+ #training-view .tr-score{max-width:38%;text-align:right;align-items:flex-end}
+ #training-view .tr-controls>[data-tr=training-status]{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+ #training-view .tr-controls{padding:6px;gap:5px}
+ #training-view nav.tr-workspace-nav button{padding:4px 2px;font-size:14px}
+ #training-view .tr-workspace .tr-scene{height:clamp(190px,28vh,275px);min-height:185px}
+ #training-view .tr-calculation>.tr-prediction strong,#training-view .tr-metrics strong,#training-view .tr-core-values strong{font-size:20px}
+ #training-view .tr-scene-card>.tr-card-title{padding:6px 8px;gap:4px}
+ #training-view .tr-scene-card>.tr-card-title h2{font-size:16px}
+ #training-view .tr-scene-card>.tr-card-title button{font-size:14px;padding:4px}
+ #training-view .tr-atom-row{padding:4px 8px}
+ #h2-view>.h2-intro h1{font-size:19px}
+}
+@media(max-width:480px){
+ #training-view .tr-toolbar .tr-case-choice{font-size:0;gap:0}
+ #training-view .tr-toolbar .tr-model-choice{grid-column:1/3;padding-right:5.8rem}
+ #training-view .tr-toolbar [data-tr=settings]{justify-self:end}
+ #training-view .tr-toolbar #mode-controls{max-width:47vw}
+ #training-view .tr-toolbar #mode-controls button{white-space:normal;padding-inline:4px;line-height:1.12}
+ #training-view .tr-control-buttons button{flex:1 1 0}
+ #training-view .tr-workspace .tr-scene{height:clamp(182px,23vh,230px)}
+ #training-view .tr-workspace .tr-atom-row output{font-size:14px}
+ #training-view .tr-calculation>.tr-prediction>div{padding-block:3px}
+ #h2-view>.h2-intro>a{display:none}
+ #training-view #mode-controls{font-size:14px}
+ #training-view .tr-toolbar select{font-size:14px}
+ #training-view .tr-toolbar [data-tr=settings]{padding-inline:6px}
+ #training-view .tr-control-buttons button{padding:4px}
+ #training-view .tr-atom-row output{max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-width:365px){
+ #training-view .tr-control-buttons{display:grid;grid-template-columns:1fr 1fr}
+ #training-view #mode-controls button{padding-inline:3px}
+}
+
+/* The symmetry route has a session picker before it has a model. */
+#training-view[data-await-session]>:not(.tr-heading):not(.tr-session-picker):not(.tr-toolbar){display:none}
+#training-view[data-verify-session] .tr-model-choice{display:none}
+#training-view .tr-session-picker{margin-bottom:7px}
+#training-view .tr-session-picker :is(label,select,span){min-width:0;max-width:100%;overflow-wrap:anywhere}
+#training-view .tr-session-picker select{text-overflow:ellipsis}
+@media(max-width:740px){
+ #training-view .tr-session-picker label{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ #training-view .tr-session-picker select{width:100%}
+ #training-view[data-verify-session]:not([data-await-session]) .tr-toolbar{display:flex;justify-content:space-between}
+}

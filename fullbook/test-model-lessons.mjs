@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import courseReferences from './course-references.cjs';
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
 const json = relative => JSON.parse(read(relative));
@@ -59,6 +60,32 @@ for (const model of models) {
   if(model.figure) usedFigures.push(model.figure);
 }
 assert.deepEqual(usedFigures.sort(), papers.map(f=>f.id).sort());
+// Inspect the generated student presentation separately from the unchanged
+// archived HTML. Missing sections must fail even if both languages skip them.
+const {readingHtml,references}=courseReferences;
+for(const id of ['deeppot','painn']){
+  const chapter=published('model-'+id);
+  const {outline}=references(chapter,html=>html.replace(/<[^>]+>/g,''));
+  const number=id==='deeppot'?'III.4':'IV.1';
+  assert.deepEqual(outline.slice(0,3).map(h=>[h.id,h.number]),[
+    [id,number],[id+'-geometry',number+'.1'],[id+'-derive-1',number+'.1.1']
+  ]);
+  for(const suffix of ['worked','derive-1','experiment','check'])
+    assert.ok(chapter.cells.some(c=>c.id===id+'-'+suffix),id+' old fragment '+suffix);
+}
+for(const lang of ['zh','en']){
+  const text=id=>published(id).cells.map(c=>readingHtml(id,c,lang)).join('\n');
+  for(const id of ['how-to-use','08b','08c','09b','12a','further-reading']){
+    assert.doesNotMatch(text(id),/\b(?:10c|12b|13a)\b|Lesson 11\b|第\s*11\s*课/,id+' '+lang);
+  }
+  for(const id of ['05a','06a','08a'])
+    assert.doesNotMatch(text(id),/全课程|course-wide/,id+' '+lang);
+  assert.match(text('05a'),/#\/prep\?chapter=ml-3/);
+  assert.match(text('12a'),/NVIDIA GPU/);
+  const soap=text('model-soap-gap');
+  assert.match(soap,/0\.300/);
+  assert.match(soap,/0\.200/);
+}
 for(const link of crossLinks) {
   const query=new URLSearchParams(link.url.split('?')[1]), id=query.get('chapter');
   if (!id) continue;

@@ -82,7 +82,7 @@
   "能量零点|energy reference": "An additive energy zero. A common shift preserves forces and energy differences on the same surface.",
   "扫描切片|slice": "A section through a potential energy surface obtained by varying selected coordinates with the other internal coordinates fixed.",
   "保守力|conservative force": "A force field obtained as minus the gradient of a scalar potential.",
-  "平衡|equilibrium": "A stationary point where the forces vanish. The curvature determines whether small displacements are restoring.",
+  "平衡|equilibrium": "At an unconstrained equilibrium, the force on every atom vanishes. A zero net force on the whole system is insufficient. Equilibrium alone does not imply stability.",
   "稳定性|stability": "The response to small perturbations, characterized locally by the Hessian after accounting for symmetry zero modes.",
   "海森矩阵|Hessian": "The matrix of second partial derivatives. Its eigenvalues describe curvature in independent directions.",
   "局域近似|locality": "A model assumption limiting which atoms can influence a feature or local energy. Long-range interactions may require additional terms.",

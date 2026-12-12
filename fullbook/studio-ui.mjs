@@ -1,3 +1,4 @@
+import axes from './studio-axes.cjs';
 const pending = new Map();
 const selections = new Map();
 const registered = id => globalThis.MLIP_STUDIOS?.[id];
@@ -61,7 +62,7 @@ function draw(svg,studio,p,x,y) {
 function render(host,id,studio,lang) {
   const t=(zh,en)=>lang==='zh'?zh:en;
   const defaults=Object.fromEntries(studio.controls.map(c=>[c.key,c.value]));
-  const state=selections.get(id)||{p:{...defaults},x:studio.controls[0].key,y:(studio.outputs.find(o=>o.key==='energy')||studio.outputs[0]).key};
+  const state=selections.get(id)||{p:{...defaults},...axes[id]};
   selections.set(id,state);
   const wrap=el('div',undefined,'model-studio'),inputs=el('fieldset'),rows=[],controls=[];
   inputs.append(el('legend',t('输入构型与参数','Geometry and parameters')));
@@ -76,8 +77,10 @@ function render(host,id,studio,lang) {
     const label=el('label',name),s=el('select');s.dataset.axis=key;
     for(const item of list){const opt=el('option',item.label[lang]+(item.unit?' ('+item.unit+')':''));opt.value=item.key;s.append(opt);}
     s.value=state[key];s.onchange=()=>{state[key]=s.value;refresh();};label.append(s);selectors.append(label);
+    return s;
   }
-  select(t('横轴','Sweep'),studio.controls,'x');select(t('纵轴','Response'),studio.outputs,'y');
+  const xSelect=select(t('横轴','Sweep'),studio.controls,'x');
+  const ySelect=select(t('纵轴','Response'),studio.outputs,'y');
   const svg=svgElement('svg',{viewBox:'0 0 414 130',role:'img'}),caption=el('figcaption');
   figure.append(selectors,svg,caption);
   function refresh(){
@@ -95,7 +98,15 @@ function render(host,id,studio,lang) {
     const text=el('span',c.label[lang]);label.append(text,readout,slider);inputs.append(label);controls.push({c,slider,readout});
     slider.oninput=()=>{state.p[c.key]=Number(slider.value);refresh();};
   }
-  const reset=el('button',t('恢复本例默认输入','Reset example inputs'));reset.type='button';reset.onclick=()=>{state.p={...defaults};refresh();};inputs.append(reset);
+  const reset=el('button',t('恢复默认输入与图表','Reset inputs and plot'));
+  reset.type='button';
+  reset.onclick=()=>{
+    Object.assign(state,axes[id],{p:{...defaults}});
+    xSelect.value=state.x;
+    ySelect.value=state.y;
+    refresh();
+  };
+  inputs.append(reset);
   const col=el('div',undefined,'ms-controls-chart');col.append(inputs,figure);
   wrap.append(col,table);host.replaceChildren(wrap);refresh();host.dataset.ready='true';
 }

@@ -238,14 +238,55 @@ function figureParts(id,lang){
   const [title,desc,body,height]=figures[id](lang);
   const key='mlip-quick-'+id+'-'+(lang==='en'?'en':'zh');
   const svg='<svg class="qg-figure" viewBox="0 0 320 '+height+'" width="320" height="'+height+'" style="display:block;width:100%;max-width:34rem;height:auto;margin-inline:auto;font-family:var(--sans,system-ui,sans-serif)" role="img" aria-labelledby="'+key+'-t '+key+'-d" xmlns="http://www.w3.org/2000/svg"><title id="'+key+'-t">'+esc(title)+'</title><desc id="'+key+'-d">'+esc(desc)+'</desc>'+body+'</svg>';
-  return {title,svg};
+  return {title,desc,svg};
 }
 export function renderQuickFigure(id,lang='zh'){
   return Object.hasOwn(figures,id)?figureParts(id,lang).svg:'';
 }
 export function renderQuickIllustration(id,lang,number){
   if(!Object.hasOwn(figures,id))throw new Error('Unknown quick-start figure: '+id);
-  const {title,svg}=figureParts(id,lang);
-  return '<figure data-quick-figure="'+esc(id)+'">'+svg+'<figcaption>'+pick(lang,'图 ','Figure ')+esc(number)+' · '+esc(title)+'</figcaption></figure>';
+  const {title,desc,svg}=figureParts(id,lang);
+  return '<figure data-quick-figure="'+esc(id)+'">'+svg+'<figcaption><strong>'+pick(lang,'图 ','Figure ')+esc(number)+' · '+esc(title)+'</strong> '+esc(desc)+'</figcaption></figure>';
+}
+
+// Small multiples reuse the same physical functions and graph conventions as the text.
+export function quickSketch(id){
+  let body='';
+  if(id==='energy'||id==='validation'){
+    const x=r=>7+89*(r-.35)/1.5,y=e=>12-4.4*e;
+    if(id==='validation'){
+      body+='<rect x="'+x(.8)+'" y="4" width="'+(x(1.4)-x(.8))+'" height="37" fill="'+blue+'" opacity=".13"/>';
+    }
+    body+=line(4,y(0),98,y(0),muted,1,'3 3')+path(curve(.35,1.85,x,y,morse),blue,2);
+    if(id==='validation'){
+      for(const r of [.9,1.05,1.3])body+=dot(x(r),y(morse(r)),2.8);
+      body+=dot(x(.55),y(morse(.55)),3.5,orange);
+    }else{
+      body+=dot(x(morseR),y(-morseD),3.5,orange);
+    }
+  }else if(id==='learning'){
+    const x=r=>5+90*(r-.75)/.7,y=v=>38-37*v;
+    body=path(curve(.75,1.45,x,y,r=>readout(r,1)),orange,1.8,'3 3')+
+      path(curve(.75,1.45,x,y,r=>readout(r,.875)),blue,2)+dot(x(rStar),y(.25),3,ink);
+  }else if(id==='symmetry'){
+    for(const [x,sgn] of [[15,1],[84,-1]]){
+      body+=line(x,34,x+sgn*20,34,ink,2)+line(x,34,x,14,ink,2);
+      body+=dot(x,34,5,ink)+dot(x+sgn*20,34,3.5)+dot(x,14,3.5);
+    }
+    body+=arrow(40,24,58,24,orange,1.7);
+  }else if(id==='descriptors'){
+    for(const [x,deg] of [[16,60],[67,120]]){
+      const y=34,a=Math.PI*deg/180,X=x+21*Math.cos(a),Y=y-21*Math.sin(a);
+      body+=line(x,y,x+21,y,blue,2)+line(x,y,X,Y,blue,2)+line(X,Y,x+21,y,orange,1.8,'3 2');
+      body+=dot(x,y,4,ink)+dot(x+21,y,3.4)+dot(X,Y,3.4);
+    }
+  }else if(id==='messages'){
+    body=arrow(14,30,43,16,blue)+arrow(86,30,57,16,orange)+dot(10,32,5)+dot(90,32,5)+dot(50,13,6,ink);
+  }else if(id==='direction'){
+    for(const [x,sgn] of [[10,1],[90,-1]]){
+      body+=line(x,34,x+sgn*24,34,muted)+line(x,34,x,10,muted)+arrow(x,34,x+sgn*24,10,blue,2.7)+dot(x,34,3.3,orange);
+    }
+  }
+  return '<svg aria-hidden="true" class="qs-sketch" viewBox="0 0 100 46">'+body+'</svg>';
 }
 
