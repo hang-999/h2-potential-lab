@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {sourcePanel,formatProseCode} from './code-panel.mjs';
+import {sourcePanel,formatProseCode,toggleLineNumbers,formatOutput} from './code-panel.mjs';
 import syntax from './code-syntax.cjs';
 
 const text = html => html.replace(/<\/?span\b[^>]*>/g,'')
@@ -35,8 +35,26 @@ for(const lines of [24,25,50]){
   const panel=sourcePanel(real.id,'Python',lines,syntax.highlight(real.source),'en');
   assert.match(panel,/<pre tabindex="0"/);
   assert(!panel.includes(' hidden'));
+  assert.match(panel,/data-code-lines aria-pressed="false" aria-controls="fb-source-37066920"/);
+  const copied=panel.match(/<code>([\s\S]*?)<\/code>/)[1];
+  assert.equal(text(copied),real.source);
   assert.equal(panel.includes('data-code-toggle aria-expanded="true"'),lines>24);
 }
+const output = 'torch 2.7.1+cu126 < 3.0\nH2: [-1.002e-05, +2.00, 1.]\n';
+const markedOutput=formatOutput(output);
+assert.equal(text(markedOutput),output);
+assert.equal((markedOutput.match(/class="fb-output-value"/g)||[]).length,4);
+assert.ok(markedOutput.includes('torch 2.7.1+cu126 &lt;'));
+const pre={dataset:{},style:{setProperty(k,v){this[k]=v;}},querySelector:()=>({textContent:real.source})};
+const button={pressed:'false',getAttribute(){return this.pressed},setAttribute(k,v){this.pressed=v},closest:()=>({querySelector:()=>pre})};
+toggleLineNumbers(button);
+assert.equal(button.pressed,'true');
+assert.equal(pre.dataset.lineNumbers.split('\n').at(-1),'50');
+assert.equal(pre.style['--fb-gutter-ch'],'2ch');
+toggleLineNumbers(button);
+assert.equal(button.pressed,'false');
+assert.equal(pre.dataset.lineNumbers,undefined);
+
 const snippetHtml='<pre><code>def f(): return -1</code></pre>';
 const example=syntax.chapterSyntax({cells:[{kind:'markdown',id:'example',html:{zh:snippetHtml,en:snippetHtml}}]});
 assert.match(formatProseCode(snippetHtml,'example',example.example.en,'en'),/class="py-kw">def<\/span>/);
@@ -52,9 +70,10 @@ function luminance(hex){
 }
 let lowest=Infinity;
 for(const [decl,bg] of palettes){
+  const paper=bg==='#fcfbfe'?'#f7f8fa':'#151b23';
   for(const [,key,value] of decl.matchAll(/--code-(kw|fn|str|num|comment|ink):(#[\da-f]+);/g)){
-    const a=luminance(bg),b=luminance(value),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-    assert(ratio>=4.5,key+' on '+bg);lowest=Math.min(lowest,ratio);
+    const a=luminance(paper),b=luminance(value),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    assert(ratio>=4.5,key+' on '+paper);lowest=Math.min(lowest,ratio);
   }
 }
 console.log(count+' notebook sources and '+snippets+' bilingual snippets retain source text; tokens, folding, and both themes checked. Minimum text contrast '+lowest.toFixed(2)+':1.');

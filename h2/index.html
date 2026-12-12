@@ -1,5 +1,76 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>H₂ 势能实验室 v5.1 · 能量与力联合训练</title><meta name="description" content="离线、本地 CPU、真实能量与力联合训练的 H₂ 势能曲线交互实验室。"><style>:root{--ink:#172e49;--muted:#597086;--line:#dce5ef;--blue:#2378df;--orange:#c96d20;--green:#167d6c;--pale:#f4f8fc;--bar-height:144px;color-scheme:light}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>H₂ 势能实验室 v5.1 · 能量与力联合训练</title><meta name="description" content="离线、本地 CPU、真实能量与力联合训练的 H₂ 势能曲线交互实验室。"><style>/* URLs resolve from the course index.html (including the H2 srcdoc).
+   Each file ships under SIL OFL 1.1; see fonts/README.md. */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter.woff2") format("woff2"), url("../fonts/inter.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-italic.woff2") format("woff2"), url("../fonts/inter-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("fonts/notosanssc.woff2") format("woff2"), url("../fonts/notosanssc.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-9FFF, U+F900-FAFF, U+FF01-FF60, U+FFE0-FFEF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrainsmono.woff2") format("woff2"), url("../fonts/jetbrainsmono.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrainsmono-italic.woff2") format("woff2"), url("../fonts/jetbrainsmono-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Math";
+  src: url("fonts/stixtwomath.woff2") format("woff2"), url("../fonts/stixtwomath.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Shared colour roles, reading scale and site navigation. */
+:root,:root:not([data-theme=dark]){
+  --panel:#fff;--panel-alt:#f7f8fa;--title:#101828;--ink:#344054;--muted:#596579;
+  --line:#e5e7eb;--blue:#245edb;--green:#087f73;--orange:#c75b12;--blue-pale:#edf4ff;
+  --blue-dark:#1645b5;--focus:#245edb;--panel-hover:#f0f4fc;--soft:#f4f6f9;
+  --plot-ref:#354155;--plot-fit:#245edb;--plot-validation:#c75b12;--plot-train:#087f73;
+  --button-fill:#245edb;--button-ink:white;
+}
+:root[data-theme=dark]{
+  --panel:#0d1117;--panel-alt:#151b23;--title:#f1f5f9;--ink:#d4dce6;--muted:#9baabc;
+  --line:#293341;--blue:#80a7ff;--green:#52d4bf;--orange:#f6a55c;--blue-pale:#182844;
+  --blue-dark:#bbd0ff;--focus:#80a7ff;--panel-hover:#1c2736;--soft:#19222e;
+  --plot-ref:#d4dce6;--plot-fit:#80a7ff;--plot-validation:#f6a55c;--plot-train:#52d4bf;
+  --button-fill:#315fc6;--button-ink:white;
+}
+:root,:root[data-theme]{
+  --sans:Inter,"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Noto Sans SC",monospace;
+  --math:"STIX Two Math","Cambria Math",math;
+  --bg:var(--panel);--card-border:var(--line);
+  --course-text:17px;--course-h1:28px;--course-h2:22px;--course-h3:18px;
+  font-family:var(--sans);font-size:16px;font-optical-sizing:auto;font-synthesis:none;
+  text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+}
+
+:root{--ink:#172e49;--muted:#597086;--line:#dce5ef;--blue:#2378df;--orange:#c96d20;--green:#167d6c;--pale:#f4f8fc;--bar-height:144px;color-scheme:light}
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:0;background:var(--h2-canvas,#f4f7fb);color:var(--ink);font:15px/1.5 'Segoe UI','Microsoft YaHei',sans-serif}
 button,input,select{font:inherit}button,summary,select{cursor:pointer}button{border:1px solid var(--h2-lineSoft,#cbd8e5);border-radius:8px;background:var(--h2-surface,#fff);color:var(--ink);padding:9px 12px;min-height:40px;line-height:1.35;font-size:14px;font-weight:600}
@@ -127,12 +198,218 @@ body.embedded main{padding:0}
  .plot-panel .section-top h2{font-size:17px}
  .plot-panel .section-top{align-items:flex-start}
 }
-</style></head><body><nav id="h2-appearance" data-ui-native aria-label="Language and theme"><button id="h2-language" type="button">English</button><button id="h2-theme" type="button" aria-label="切换深色主题">☾</button></nav>
+
+/* Shared editorial skin. These fallbacks also support the standalone H₂ build. */
+:root {
+ --panel:#fff;--panel-alt:#f7f8fa;--title:#101828;--ink:#344054;--muted:#596579;
+ --line:#e5e7eb;--blue:#245edb;--green:#087f73;--orange:#c75b12;
+ --h2-purple:#7549ad;--h2-node:#99afca;
+ --sans:Inter,"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+ --mono:"JetBrains Mono",Consolas,"Noto Sans SC",monospace
+}
+:root[data-theme=dark]{
+ --panel:#0d1117;--panel-alt:#151b23;--title:#f1f5f9;--ink:#d4dce6;--muted:#9baabc;
+ --line:#293341;--blue:#80a7ff;--green:#52d4bf;--orange:#f6a55c;
+ --h2-purple:#ceabff;--h2-node:#657589;
+}
+:root,:root[data-theme]{
+ --pale:var(--panel-alt);--h2-soft:var(--panel-alt);--h2-surface:var(--panel);
+ --h2-canvas:var(--panel);--h2-subtle:var(--ink);--h2-emphasis:var(--blue);
+ --h2-lineSoft:var(--line);--h2-select:color-mix(in srgb,var(--blue) 7%,var(--panel));
+ --h2-amber:color-mix(in srgb,var(--orange) 84%,var(--title));
+ --h2-selectLine:color-mix(in srgb,var(--blue) 30%,var(--panel));
+}
+body,svg text{font-family:var(--sans);font-variant-numeric:tabular-nums}
+body{font-size:16px;line-height:1.55}
+h1,h2,h3,summary{color:var(--title)}
+h2,.panel h2{font-size:17px;font-weight:650}
+button,select,input[type=number],.text-button{font-weight:500;font-size:14px;min-height:34px;border-radius:7px;padding:6px 10px}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root button:is(.primary,.accent),:root .lesson-stages button.active{color:var(--panel);background:var(--blue);border-color:var(--blue)}
+:root button:is(.primary,.accent):hover:not(:disabled){color:var(--panel);background:color-mix(in srgb,var(--blue) 83%,var(--title));border-color:transparent}
+:root .lesson-stages button.backward.active{background:var(--h2-amber);border-color:var(--h2-amber)}
+.hint,.guide .sub,.panel .sub,.net-footnote,.math-inspector p,.panel .legend,.guide>summary{font-size:14px;line-height:1.55;color:var(--muted)}
+.panel,.plot-panel.panel{border:none;border-radius:0;box-shadow:none;padding:0;background:transparent}
+.panel:not(.plot-panel,.network-panel){padding:15px 0;border-top:1px solid var(--line)}
+.toolbar-extras,.display-popover,.settings-apply,.view-tabs,.segmented button[aria-pressed=true]{background:var(--panel)}
+.display-popover{max-width:min(270px,90vw);box-shadow:0 7px 22px #15284e1a}
+.training-bar{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:3px 0 0;display:flex;flex-direction:column;background:var(--panel)}
+.training-main{order:0;justify-content:space-between;align-items:center;gap:10px}
+.training-main .training-actions{gap:4px}
+.training-actions button,.toolbar-extras :is(button,summary) {font:550 14px/1.35 var(--sans);border-color:transparent;background:transparent;color:var(--ink);border-radius:6px;min-height:35px;padding:6px 10px}
+.training-actions :is(#play,#walkthrough,#reset),#settings-toggle {display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.training-actions #play{padding-inline:15px;margin-right:4px}
+.training-actions #walkthrough{color:var(--ink);border-color:transparent}
+.training-actions #reset{color:var(--muted)}
+.training-actions button::before,#settings-toggle::before{flex-shrink:0}
+.training-actions button:hover:not(:disabled),.toolbar-extras :is(button,summary):hover,#settings-toggle[aria-expanded=true]{background:var(--panel-alt);color:var(--blue)}
+.training-main .stats{display:flex;flex:0 1 auto;gap:20px;align-items:flex-start}
+.training-main .stat,.training-main .stat+.stat{padding-left:0;gap:1px;border:0}
+.training-main .stat:nth-child(3){border-left:1px solid var(--line);padding-left:20px}
+.training-main .stat strong,.probe-grid .probe-metric strong{font:600 22px/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.015em;color:var(--title)}
+.training-main .stat strong{font-size:18px}
+#train-rmse{color:var(--green)}
+#val-rmse,#probe-error,.panel .val-text{color:var(--h2-amber)}
+#probe-pred{color:var(--blue)}
+.training-main .stat>span{font-size:14px;color:var(--muted)}
+.status-line{order:1;margin:4px 0 0;line-height:1.45;align-items:baseline}
+.status-line .status{font-size:14px;color:var(--muted)}
+.status-line .status::before{content:'';display:inline-block;vertical-align:.12em;margin-right:6px;background:var(--green);width:7px;height:7px;border-radius:50%}
+.training-secondary{order:2;margin:0;padding:3px 0 0;border:0;gap:6px 12px}
+.training-secondary .workspace-nav{gap:26px}
+.workspace-nav button,.workspace-nav button[aria-selected=true]{background:none;color:var(--muted);font-size:15px;font-weight:550;min-height:38px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 0 9px;margin-bottom:-1px}
+.workspace-nav button[aria-selected=true],.workspace-nav button:hover:not(:disabled){color:var(--blue);border-color:var(--blue);font-weight:650;background:none}
+.toolbar-extras {gap:5px;margin-bottom:3px}
+.toolbar-extras :is(button,summary) {color:var(--ink);font-weight:500;min-height:30px;padding:5px 8px}
+.toolbar-extras button{border-color:var(--line)}
+.training-bar:has(#config-state:not(:empty)) .status::before{background:var(--orange)}
+.lab-layout{margin-top:17px}
+.lab-layout[data-view=overview]:not(:has(#settings-drawer[open])){grid-template-columns:minmax(0,1fr)}
+.lab-layout:not(:has(#settings-drawer[open]))>.settings-column{display:none}
+.lab-layout .workspace-content{container-type:inline-size}
+.settings-column>#settings-drawer{border:0;border-radius:0;border-left:1px solid var(--line);padding-left:10px}
+.settings-column>#settings-drawer>summary{background:var(--panel);padding:5px 9px 12px;font-size:16px}
+.settings-column>#settings-drawer .settings-scroll{padding:12px 7px;scrollbar-gutter:auto}
+.settings-apply{padding:10px 7px}
+body.embedded .controls{max-height:620px}
+.layer-row{background:var(--panel-alt);border:0}
+.plot-panel .section-top{margin:0 0 9px;gap:10px}
+.plot-panel .section-top>div:first-child{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+.plot-panel .section-top #plot-caption{margin:0}
+.plot-toolbar{gap:10px;margin:0 0 5px}
+.plot-toolbar .legend{color:var(--ink);font-size:14px;gap:6px 14px}
+.legend .line{border-width:2.5px;width:21px}
+.legend .reference{border-top:2px dashed var(--plot-ref,var(--ink))}
+.legend .dot.train{background:var(--green);width:8px;height:8px}
+.legend .dot.val{background:var(--panel);border:2px solid var(--orange);border-radius:2px;width:10px;height:10px}
+.legend .line.comparison{border-color:var(--h2-purple)}
+.segmented{padding:3px;background:var(--panel-alt);border-radius:8px;gap:1px}
+.segmented button{padding:4px 10px;min-height:29px;border:1px solid transparent;font-weight:500;font-size:14px;border-radius:5px;color:var(--muted)}
+.segmented button[aria-pressed=true]{background:var(--panel);box-shadow:none;color:var(--blue);border-color:var(--line)}
+.svg-frame{height:330px;margin:0}
+.range-row{border:0;padding:6px 0;margin:0;gap:8px 18px}
+.range-row :is(label,select){font-size:14px;line-height:1.45}
+.range-row select{min-height:32px;padding:4px 7px}
+.probe-grid{padding:0;margin:8px 0 0;gap:8px;align-self:start;background:transparent}
+.probe-grid .molecule{grid-column:1/-1;background:var(--panel-alt);border:1px solid var(--line);padding:11px 15px 12px;border-radius:9px;min-width:0}
+.molecule #molecule{height:105px}
+.molecule label{margin:9px 0 3px;font-size:14px;color:var(--muted)}
+.molecule output{font:600 17px/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.molecule input[type=range]{display:block;margin:6px 0 0}
+#probe-force{display:block;text-align:center;color:var(--muted);font-size:14px;line-height:1.35}
+.probe-grid .probe-metric{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;padding:3px 0}
+.probe-metric>span{color:var(--muted)}
+.probe-grid .probe-metric:nth-child(2){margin-top:6px}
+#force-note,#coverage-note{min-width:0;margin-top:6px;font-size:14px;line-height:1.55}
+#force-note{color:var(--ink)}
+#view-overview .first-guide{border:0;border-left:2px solid var(--blue);border-radius:0;padding:0 0 0 13px;background:transparent;margin:17px 0;font-size:14px}
+#view-overview .first-guide button{color:var(--blue);border:none}
+#view-overview .guide,.panel.run-details{margin:0}
+#view-overview .guide>summary,.panel.run-details summary,.source-panel>summary{font-size:15px;color:var(--title);font-weight:550}
+.panel>summary::marker{color:var(--muted)}
+.comparison-actions{border:0;padding:4px 0 0;gap:6px;margin-top:6px}
+.comparison-actions .hint{margin:0}
+.force-summary .metric-pairs section{padding:0;border:0;background:transparent}
+.metric-pairs section:first-child strong{color:var(--green)}
+.metric-pairs section:last-child strong{color:var(--h2-amber)}
+.metric-pairs section small{font-size:14px}
+#view-overview .plot-panel .probe-grid{grid-template-columns:minmax(0,1fr)}
+@container(min-width:880px) {
+ #view-overview .plot-panel{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(310px,1fr);column-gap:clamp(18px,2vw,32px);align-items:start}
+ .plot-panel .section-top,.plot-panel .plot-toolbar,.plot-panel .svg-frame,.plot-panel .range-row{grid-column:1}
+ #view-overview .plot-panel .probe-grid{grid-column:2;grid-row:1/5;margin:0}
+ .plot-panel #force-note,.plot-panel #coverage-note,.plot-panel .comparison-actions{grid-column:1/-1}
+}
+@container(min-width:680px) and (max-width:879px) {
+ #view-overview .plot-panel .probe-grid{grid-template-columns:1fr 1fr;column-gap:26px}
+ .probe-grid .molecule{grid-column:1;grid-row:1/4}
+}
+@container(max-width:679px){
+ .plot-panel #plot-caption{font-size:14px;line-height:1.4}
+ .plot-panel .svg-frame{height:214px}
+ .plot-panel>.section-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
+ .plot-panel>.section-top #csv{font-size:13px}
+ .plot-panel .section-top>div:first-child{display:block}
+ .plot-toolbar .segmented{order:-1;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ .plot-toolbar .segmented button{text-align:center;white-space:normal;padding-inline:5px}
+ .plot-toolbar .legend{font-size:13px;gap:3px 10px}
+ .plot-toolbar .legend .line{width:17px}
+ .probe-grid .molecule{padding:5px 12px 10px}
+ .molecule #molecule{height:76px}
+ .molecule label{margin:5px 0 1px}
+ .probe-grid .probe-metric strong{font-size:20px}
+ .probe-grid .probe-metric{padding:0}
+ .plot-panel .range-row label{width:auto;flex:1 1 auto;gap:3px;flex-direction:column;align-items:flex-start}
+ .plot-panel .range-row select{width:100%;padding-inline:3px;max-width:none;font-size:13px}
+ .plot-panel .range-row{gap:6px}
+}
+.network-panel .section-top{flex-wrap:wrap}
+.network-toolbar select,.lesson-heading select,.lesson-stages button,.lesson-actions button,.network-toolbar button,.view-tabs button{font-size:14px}
+.network-zone .network-scroll,.lesson-controls,.lesson-loss{border-radius:8px}
+.lesson-controls{background:var(--h2-select);border:0;border-left:2px solid var(--blue);border-radius:0}
+.network-scroll svg .node text{stroke:var(--panel)}
+.network-toolbar .check-label{white-space:normal}
+#network svg .node>circle:first-child{fill:var(--panel)}
+.math-terms table,.lesson-loss table{font:13px/1.6 var(--mono)}
+.validation-points button,.validation-points .sample{color:var(--h2-amber);background:var(--panel)}
+.inspector-tabs button{font-size:14px}
+@media(max-width:1000px){
+ .settings-column>#settings-drawer{padding:0;border-left:none;border-bottom:1px solid var(--line)}
+ .training-main{display:flex;flex-wrap:wrap}
+ .training-main .stats{justify-content:space-between}
+ .training-main .stat strong{font-size:17px}
+}
+@media(max-width:740px){
+ .training-bar{padding:1px 0 0}
+ .training-main{gap:6px}
+ .training-main .training-actions{display:grid;grid-template-columns:repeat(4,minmax(0,auto));width:100%}
+ .training-main .training-actions button{margin:0;padding:5px;gap:4px;font-size:14px;line-height:1.24}
+ .training-main .stats{margin:0;display:grid;grid-template-columns:minmax(0,.58fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.35fr);gap:7px}
+ .training-main .stat>span{font-size:13px}
+ .training-main .stat strong{font-size:clamp(14px,4vw,17px)}
+ .training-main .stat {flex-direction:column;gap:3px}
+ .training-main .stat>span{font-size:13px;line-height:1.35}
+ .training-main .stat:nth-child(n+3) strong{font-size:clamp(14px,3.85vw,17px)}
+ .training-main .stat:nth-child(3){border:0;padding:0}
+ .training-bar .status-line{margin:2px 0 0}
+ .training-bar .status-line .status{font-size:13px}
+ .training-bar .training-secondary{align-items:center;justify-content:space-between;gap:0;flex-wrap:nowrap}
+ .training-secondary .workspace-nav{gap:8px;flex:1;justify-content:flex-start}
+ .workspace-nav button,.workspace-nav button[aria-selected=true]{min-height:38px;line-height:1.25;font-size:14px;padding:5px 1px}
+ .training-secondary .toolbar-extras{gap:1px;margin:0 0 2px}
+ .toolbar-extras #settings-toggle,.toolbar-extras .display-options>summary{font-size:0;line-height:0;gap:0;display:grid;place-content:center;padding:3px;width:32px;height:32px}
+ .lab-layout{margin-top:11px}
+ .plot-panel>.section-top{margin-bottom:5px}
+ #view-overview .first-guide{gap:3px}
+ .lesson-heading select{max-width:170px}
+ .network-toolbar label{flex-wrap:wrap;max-width:100%}
+}
+@media(max-width:325px) {
+ .training-main .training-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-main .stats{grid-template-columns:1fr 1fr}
+ .training-main .stat:nth-child(-n+2){flex-direction:row;justify-content:flex-start;gap:8px}
+ .training-main .stat:nth-child(n+3){flex-direction:column}
+ .training-secondary .workspace-nav{gap:4px}
+ .workspace-nav button,.workspace-nav button[aria-selected=true]{font-size:13px}
+}
+
+#play::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M6%204L20%2012L6%2020Z%22%2F%3E%3C%2Fsvg%3E")}
+#play[data-playing]::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M6%204H9V20H6ZM15%204H18V20H15Z%22%2F%3E%3C%2Fsvg%3E")}
+#reset::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M3%204V10H9%20M3%2010A9%209%200%201%201%205%2018%22%2F%3E%3C%2Fsvg%3E")}
+#walkthrough::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M2%207L12%202L22%207L12%2012ZM2%2012L12%2017L22%2012M2%2017L12%2022L22%2017%22%2F%3E%3C%2Fsvg%3E")}
+#settings-toggle::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M4%207H7M11%207H20M4%2017H13M17%2017H20%20M7%207A2%202%200%201%200%2011%207A2%202%200%201%200%207%207M13%2017A2%202%200%201%200%2017%2017A2%202%200%201%200%2013%2017%22%2F%3E%3C%2Fsvg%3E")}
+.display-options>summary::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M4%2018A10%2010%200%201%201%2020%2018M11%2013L16%208M10%2014A2%202%200%201%200%2014%2014A2%202%200%201%200%2010%2014%22%2F%3E%3C%2Fsvg%3E")}
+.display-options>summary{display:inline-flex;align-items:center;gap:6px}
+:is(#play,#walkthrough,#reset,#settings-toggle,.display-options>summary)::before{content:'';display:inline-block;width:16px;height:16px;background:currentColor;mask:var(--glyph) center/contain no-repeat}
+@media(max-width:740px){
+ #walkthrough::before,#reset::before{display:none}
+ .display-options>summary::before,#settings-toggle::before{width:18px;height:18px}
+}</style></head><body><nav id="h2-appearance" data-ui-native aria-label="Language and theme"><button id="h2-language" type="button">English</button><button id="h2-theme" type="button" aria-label="切换深色主题">☾</button></nav>
 <header class="header"><div><div class="eyebrow">MLMD / INTERACTIVE LAB</div><h1>H₂ 势能实验室 <span>能量、力与真实训练</span></h1></div><div class="header-tags"><span class="pill"><i></i> 本地 CPU · 离线运行</span><span class="version">v5.1</span></div></header>
 <main>
 <section class="training-bar" aria-label="训练操作与当前指标"><div class="training-main"><div class="training-actions"><button id="play" class="primary" disabled>开始训练</button><button id="step" disabled>+1 Step</button><button id="walkthrough" disabled>四阶段讲解</button><button id="reset">重置</button></div><section class="stats"><div class="stat"><span title="累计更新 / Step">Step</span><strong id="steps">0</strong></div><div class="stat"><span title="已完成 / Epoch">Epoch</span><strong id="epoch">0</strong></div><div class="stat"><span>训练 RMSE</span><strong id="train-rmse"></strong></div><div class="stat"><span>验证 RMSE</span><strong id="val-rmse"></strong></div></section>
-</div><div class="training-secondary"><nav class="workspace-nav" role="tablist" aria-label="实验室视图"><button id="tab-overview" role="tab" data-view="overview" aria-selected="true" aria-controls="view-overview">拟合与诊断</button><button id="tab-computation" role="tab" data-view="computation" aria-selected="false" aria-controls="view-computation" tabindex="-1">模型与计算</button><button id="tab-data" role="tab" data-view="data" aria-selected="false" aria-controls="view-data" tabindex="-1">样本与批次</button></nav><div class="toolbar-extras"><button id="settings-toggle" class="text-button">参数设置</button><details class="display-options"><summary>演示速度</summary><div class="display-popover"><label for="speed">每秒更新上限</label><input id="speed" type="number" min="1" max="100" step="1" value="100"><label for="animation-speed">阶段动画速度</label><select id="animation-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><p class="hint">仅改变播放速度，保留训练结果。</p></div></details></div></div><div class="status-line"><span id="status" class="status" role="status">正在初始化…</span><span id="config-state"></span></div></section>
-<div class="lab-layout" data-view="overview"><aside class="settings-column"><details id="settings-drawer" open><summary><span>模型与训练参数</span><span class="settings-chevron">展开 / 收起</span></summary><div class="controls" id="settings">
+</div><div class="training-secondary"><nav class="workspace-nav" role="tablist" aria-label="实验室视图"><button id="tab-overview" role="tab" data-view="overview" aria-selected="true" aria-controls="view-overview">拟合与诊断</button><button id="tab-computation" role="tab" data-view="computation" aria-selected="false" aria-controls="view-computation" tabindex="-1">模型与计算</button><button id="tab-data" role="tab" data-view="data" aria-selected="false" aria-controls="view-data" tabindex="-1">样本与批次</button></nav><div class="toolbar-extras"><button id="settings-toggle" title="参数设置" aria-label="参数设置" class="text-button">参数设置</button><details class="display-options"><summary aria-label="演示速度" title="演示速度">演示速度</summary><div class="display-popover"><label for="speed">每秒更新上限</label><input id="speed" type="number" min="1" max="100" step="1" value="100"><label for="animation-speed">阶段动画速度</label><select id="animation-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><p class="hint">仅改变播放速度，保留训练结果。</p></div></details></div></div><div class="status-line"><span id="status" class="status" role="status">正在初始化…</span><span id="config-state"></span></div></section>
+<div class="lab-layout" data-view="overview"><aside class="settings-column"><details id="settings-drawer"><summary><span>模型与训练参数</span><span class="settings-chevron">展开 / 收起</span></summary><div class="controls" id="settings">
 <div id="dirty-note" role="status" hidden>待应用设置 · 训练已暂停，图表保留已提交结果。</div>
 <div class="settings-scroll"><div class="field"><label for="trainingTarget">训练目标</label><select id="trainingTarget"><option value="energy">仅能量</option><option value="energy-force">能量＋力</option></select></div><div class="field"><label for="forceWeight">力损失权重 λF <span>无量纲</span></label><input id="forceWeight" type="number" min="0" max="10" step=".1" value="1"></div><p id="force-target-hint" class="hint"></p><div class="field"><label for="depth">隐藏层数 <span>0 = 线性基线</span></label><input id="depth" type="number" min="0" max="4" step="1" value="2"></div><div id="layer-editors"></div><div id="draft-size" class="hint"></div>
 <div class="field-pair"><div class="field"><label for="optimizer">优化器</label><select id="optimizer"><option value="adam">Adam</option><option value="sgd">SGD</option><option value="momentum">Momentum SGD</option></select></div><div class="field"><label for="lr">初始学习率</label><input id="lr" type="number" min="0.0001" max="0.1" step="0.0001" value="0.01"></div></div><datalist id="rates"><option value=".001"><option value=".003"><option value=".01"><option value=".03"><option value=".1"></datalist>
@@ -154,7 +431,7 @@ body.embedded main{padding:0}
 <section class="plot-panel panel"><div class="section-top"><div><h2 id="plot-title">势能拟合</h2><p class="sub" id="plot-caption">参考数据来自 Morse 经验势。</p></div><button id="csv">导出 CSV ↗</button></div>
 <div class="plot-toolbar"><div class="legend"><span><i class="line reference" id="reference-key"></i><span id="reference-caption">Morse 参考</span></span><span><i class="line predicted"></i><span id="prediction-label">初始化模型</span></span><span><i class="dot train"></i>训练点</span><span><i class="dot val"></i>验证点</span><span id="comparison-legend" hidden><i class="line comparison"></i><span id="comparison-caption">保存的对照</span></span></div><div class="segmented"><button id="energy-view" aria-pressed="true">能量</button><button id="force-view" aria-pressed="false">力</button><button id="residual-view" aria-pressed="false">能量残差</button></div></div>
 <div id="energy-chart" class="svg-frame" role="img" aria-label="参考势能与实时拟合，可移动探针"></div><div class="range-row"><label>显示范围<select id="range"><option value="all">完整 · 0.30–3.00 Å</option><option value="well">势阱 · 0.45–1.25 Å</option><option value="tail">长键区 · 1.20–3.00 Å</option></select></label><label>纵轴<select id="plot-scale"><option value="locked">锁定参考范围</option><option value="auto">自动范围</option></select></label></div>
-<div class="probe-grid"><div class="molecule"><svg id="molecule" viewBox="0 0 280 112" aria-label="H—H 键长及能量导出的预测力"></svg><label for="probe">键长探针<output id="probe-r"></output></label><input id="probe" type="range" min=".3" max="3" step=".0001" value=".7417"></div><div class="probe-metric"><span id="probe-ref-label">参考 / eV</span><strong id="probe-ref"></strong></div><div class="probe-metric"><span id="probe-pred-label">预测 / eV</span><strong id="probe-pred"></strong></div><div class="probe-metric"><span id="probe-error-label">预测 − 参考 / eV</span><strong id="probe-error"></strong></div></div><p id="force-note" class="hint"></p><div id="coverage-note" class="hint"></div><div class="comparison-actions"><button id="save-comparison">保存当前结果为对照</button><button id="clear-comparison" hidden>清除对照</button><span id="comparison-note" class="hint" role="status"></span></div>
+<div class="probe-grid"><div class="molecule"><svg id="molecule" viewBox="0 0 280 96" aria-label="H—H 键长及能量导出的预测力"></svg><small id="probe-force"></small><label for="probe">键长探针<output id="probe-r"></output></label><input id="probe" type="range" min=".3" max="3" step=".0001" value=".7417"></div><div class="probe-metric"><span id="probe-ref-label">参考 / eV</span><strong id="probe-ref"></strong></div><div class="probe-metric"><span id="probe-pred-label">预测 / eV</span><strong id="probe-pred"></strong></div><div class="probe-metric"><span id="probe-error-label">预测 − 参考 / eV</span><strong id="probe-error"></strong></div></div><p id="force-note" class="hint"></p><div id="coverage-note" class="hint"></div><div class="comparison-actions"><button id="save-comparison">保存当前结果为对照</button><button id="clear-comparison" hidden>清除对照</button><span id="comparison-note" class="hint" role="status"></span></div>
 </section><details class="run-details panel"><summary>更新计数与力误差</summary><div><span id="step-total"></span><span id="epoch-current"></span><span>训练集 · <span id="train-mse"></span></span><span>验证集 · <span id="val-mse"></span></span></div></details><div class="force-summary panel"><h2>能量与力的实际误差</h2><div id="force-metrics" class="metric-pairs"></div><p class="hint">力始终由当前能量模型求导。只有“能量＋力”模式把力标签加入训练目标。</p></div><div class="history-section"><section class="panel"><h2>真实损失历史</h2><p id="history-note" class="sub">完整训练／验证集的 MSE / eV²，按真实评估点记录。</p><div id="loss-chart" class="loss-frame"></div><div id="region-metrics" class="hint"></div></section></div></section>
 <section id="view-computation" role="tabpanel" aria-labelledby="tab-computation" hidden><section class="panel network-panel" id="network-panel"><div class="section-top"><div><h2>看见一次计算</h2><p class="sub" id="network-summary"></p></div><div class="segmented"><button id="net-live" aria-pressed="true">实时观察</button><button id="net-lesson" aria-pressed="false">逐步讲解</button></div></div>
 <div class="network-toolbar"><label>连线／矩阵<select id="net-value"><option value="weight">权重 w</option><option value="gradient">批次梯度 ∂L*/∂w</option><option value="delta">实际更新量 Δw</option></select></label><label>标尺<select id="net-scale"><option value="locked">锁定</option><option value="auto">自动</option></select></label><button id="scale-reset">重新锁定本帧</button><label class="check-label"><input id="net-all" type="checkbox">全部连接</label><button id="net-output">聚焦输出</button><button id="gradient-check">数值梯度检查</button></div><div id="net-legend" class="hint"></div><div id="gradient-result" class="hint" role="status"></div>
@@ -419,6 +696,10 @@ onmessage=({data:m})=>{try{
   globalThis.MLIPi18n={register,translate,start,setLanguage,get language(){return language;}};
 })();
 MLIPi18n.register({
+  "已存对照": "Saved fit",
+  "模型预测": "Prediction",
+  "训练集": "Training",
+  "验证集": "Validation",
   "H₂ 势能实验室 v5.1 · 能量与力联合训练": "H₂ potential lab · joint energy and force training",
   "H₂ 势能实验室": "H₂ potential lab",
   "能量、力与真实训练": "Learning energies and forces",
@@ -589,6 +870,7 @@ MLIPi18n.register({
 (() => {
   const phrases={
     "错误": "Error",
+    "MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。": "MSE at measured steps. Solid teal shows training, dashed orange shows validation.",
     "设置待应用": "Settings pending",
     "初始化中": "Initializing",
     "讲解中": "Guided step",
@@ -914,6 +1196,7 @@ MLIPi18n.register({
     [/([a-zA-Z][a-zA-Z0-9]*) 必须为 ([\d.eE+-]+)–([\d.eE+-]+) 范围内的(整数|数值)。/g,(_s,k,lo,hi,kind)=>k+' must be '+(kind==='整数'?'an integer':'a number')+' between '+lo+' and '+hi+'.'],
     [/([a-zA-Z][a-zA-Z0-9]*) 选项无效。/g,'Invalid option for $1.'],
     [/(力|能量)(残差|参考与预测)，模型 Step (\d+)，可移动探针/g,(_s,kind,view,n)=>(kind==='力'?'Force':'Energy')+(view==='残差'?' residual':' reference and prediction')+', model step '+n+', movable probe'],
+    [/完整训练／验证集的(力|能量) MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。/g,(_s,kind)=>'Full training and validation '+(kind==='力'?'force':'energy')+' MSE at measured steps. Solid teal shows training, dashed orange shows validation.'],
     [/完整训练／验证集的(力|能量) MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。/g,(_s,kind)=>'Full training and validation '+(kind==='力'?'force':'energy')+' MSE at actual evaluation steps. Blue: training. Orange: validation.'],
     [/完整参考网格上的(力|能量) RMSE：覆盖区内/g,(_s,kind)=>'Full reference grid, '+(kind==='力'?'force':'energy')+' RMSE. Inside coverage:'],
     [/样本 (\d+) · (验证|训练) · r=/g,(_s,i,split)=>'Sample '+i+' · '+(split==='训练'?'training':'validation')+' · r='],
@@ -1090,31 +1373,98 @@ function createEngine(options={}) {
   return{cfg,sizes,layers,data,train,validation,normalization,parameterCount,connectionCount,morse,morseForce,forward,forwardTangent,predict,predictForce,gradients,batchLoss,batchLossParts,metrics,trainStep,finished,learningRate,snapshot,network,response,prepareStep,commitStep,cancelStep,lessonNetwork,saveState,checkGradient};
 }
 
-const H2UI={ns:'http://www.w3.org/2000/svg',blue:'#2378df',orange:'#d47522',ink:'#193c5c',green:'#168875'};
+// Shared scientific colour roles, live in SVG so theme switches require no recomputation.
+const H2UI={ns:'http://www.w3.org/2000/svg',blue:'var(--blue)',orange:'var(--orange)',ink:'var(--plot-ref,var(--ink))',green:'var(--green)',panel:'var(--panel,#fff)'};
 const h2fmt=(v,n=5)=>Number.isFinite(v)?(v!==0&&Math.abs(v)<10**(-Math.min(4,n))?v.toExponential(Math.min(4,n)):v.toFixed(n)):'—';
 function h2Svg(name,attrs={},parent){const e=document.createElementNS(H2UI.ns,name);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);parent?.append(e);return e;}
-function h2Plot(host,opts){if(host.clientWidth>0)host._h2PlotWidth=host.clientWidth;const w=Math.max(240,host._h2PlotWidth||360),h=opts.height??240,L=55,R=18,T=26,B=46,[xmin,xmax]=opts.bounds??[.3,3],series=opts.series??[];let domain=opts.domain;
- if(!domain){const vals=series.flatMap(s=>s.data.filter(p=>p.r>=xmin&&p.r<=xmax).map(p=>p.v)).filter(Number.isFinite);let lo=Math.min(0,...vals),hi=Math.max(0,...vals);const pad=Math.max(.05,(hi-lo)*.12);domain=[lo-pad,hi+pad];}
- const[ymin,ymax]=domain,X=r=>L+(r-xmin)/(xmax-xmin)*(w-L-R),Y=v=>T+(ymax-v)/(ymax-ymin)*(h-T-B),clip=`clip-${host.id}`,svg=h2Svg('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,role:'img','aria-label':opts.label??'曲线图'}),defs=h2Svg('defs',{},svg);h2Svg('rect',{x:L,y:T,width:w-L-R,height:h-T-B},h2Svg('clipPath',{id:clip},defs));
- const yTicks=h<230?3:4,xTicks=w<420?2:4;
- for(let i=0;i<=yTicks;i++){const yv=ymin+(ymax-ymin)*i/yTicks;h2Svg('line',{x1:L,y1:Y(yv),x2:w-R,y2:Y(yv),stroke:'#e4ebf3'},svg);const a=h2Svg('text',{x:L-8,y:Y(yv)+4,'text-anchor':'end','font-size':13},svg);a.textContent=yv===0?'0':Math.abs(yv)>=1000||Math.abs(yv)<.01?yv.toExponential(1):Math.abs(yv)>=10?yv.toFixed(1):yv.toFixed(2);}
- for(let i=0;i<=xTicks;i++){const xv=xmin+(xmax-xmin)*i/xTicks,b=h2Svg('text',{x:X(xv),y:h-24,'text-anchor':'middle','font-size':13},svg);b.textContent=opts.xStep?Math.round(xv):xv.toFixed(2);}
- h2Svg('text',{x:5,y:15,'font-size':13},svg).textContent=opts.yLabel??'E / eV';h2Svg('text',{x:w-R,y:h-4,'text-anchor':'end','font-size':13},svg).textContent=opts.xStep?'Step':'r / Å';
- const group=h2Svg('g',{'clip-path':`url(#${clip})`},svg);
- if(opts.coverage){const[lo,hi]=opts.coverage;for(const[a,b]of [[xmin,Math.min(xmax,lo)],[Math.max(xmin,hi),xmax]])if(b>a)h2Svg('rect',{x:X(a),y:T,width:X(b)-X(a),height:h-T-B,fill:'#dce5ed',opacity:.45},group);}
- if(ymin<=0&&ymax>=0)h2Svg('line',{x1:L,y1:Y(0),x2:w-R,y2:Y(0),stroke:'#a8b9c9','stroke-dasharray':'4 4'},group);
+function h2ScaleTicks(lo,hi,count,integer=false){
+ const step=(hi-lo)/count,p=10**Math.floor(Math.log10(step));
+ if(!(p>0)||!Number.isFinite(p))return [lo,hi];
+ const target=[1,1.5,2,2.5,5,10].reduce((a,b)=>Math.abs(p*a-step)<=Math.abs(p*b-step)?a:b)*p;
+ const gap=integer?Math.max(1,Math.round(target)):target;
+ const first=Math.ceil(lo/gap-1e-10),last=Math.floor(hi/gap+1e-10);
+ return Array.from({length:Math.min(12,Math.max(0,last-first+1))},(_,i)=>Number(((first+i)*gap).toPrecision(10)));
+}
+function h2Plot(host,opts){
+ if(host.clientWidth>0)host._h2PlotWidth=host.clientWidth;
+ const w=Math.max(240,host._h2PlotWidth||360),h=opts.height??240;
+ const series=opts.series??[],labels=w>=620&&series.some(s=>s.name);
+ const L=w<380?44:54,R=labels?123:21,T=28,B=45,[xmin,xmax]=opts.bounds??[.3,3];
+ let domain=opts.domain;
+ if(!domain){
+  const vals=series.flatMap(s=>s.data.filter(p=>p.r>=xmin&&p.r<=xmax).map(p=>p.v)).filter(Number.isFinite);
+  const lo=Math.min(0,...vals),hi=Math.max(0,...vals),pad=Math.max(.05,(hi-lo)*.12);
+  domain=[lo-pad,hi+pad];
+ }
+ const [ymin,ymax]=domain,X=r=>L+(r-xmin)/(xmax-xmin)*(w-L-R),Y=v=>T+(ymax-v)/(ymax-ymin)*(h-T-B);
+ const clip='clip-'+host.id,svg=h2Svg('svg',{viewBox:'0 0 '+w+' '+h,width:w,height:h,role:'img','aria-label':opts.label??opts.yLabel??'曲线图'});
+ const defs=h2Svg('defs',{},svg);
+ h2Svg('rect',{x:L,y:T,width:w-L-R,height:h-T-B},h2Svg('clipPath',{id:clip},defs));
+ const text=(label,x,y,anchor='start',style='')=>{
+  const el=h2Svg('text',{x,y,'text-anchor':anchor,'font-size':13,style},svg);el.textContent=label;return el;
+ };
+ const tick=v=>!v?'0':Math.abs(v)>=1e4||Math.abs(v)<.001?v.toExponential(1):String(v);
+ const grid=(v,zero=false)=>h2Svg('line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:zero?'var(--muted)':'var(--line)','stroke-dasharray':zero?'5 5':'3 3','stroke-opacity':zero?.6:1},svg);
+ for(const v of h2ScaleTicks(ymin,ymax,h<230?3:5)){if(v!==0)grid(v);text(tick(v),L-8,Y(v)+4,'end');}
+ for(const v of h2ScaleTicks(xmin,xmax,w<420?3:w>670?6:4,opts.xStep))text(tick(v),X(v),h-24,'middle');
+ text(opts.yLabel??'E / eV',L,16);
+ text(opts.xStep?'Step':'r / Å',w-R,h-4,'end');
+ if(ymin<=0&&ymax>=0)grid(0,true);
+ const group=h2Svg('g',{'clip-path':'url(#'+clip+')'},svg);
+ if(opts.coverage){
+  const [lo,hi]=opts.coverage;
+  for(const [a,b] of [[xmin,Math.min(xmax,lo)],[Math.max(xmin,hi),xmax]])if(b>a)
+   h2Svg('rect',{x:X(a),y:T,width:X(b)-X(a),height:h-T-B,fill:'var(--muted)',opacity:.13},group);
+ }
+
+ const anchors=[];
  let clipped=0;
- for(const s of series){const data=s.data.filter(p=>p.r>=xmin&&p.r<=xmax);const d=data.map((p,i)=>`${i?'L':'M'}${X(p.r).toFixed(2)},${Y(p.v).toFixed(2)}`).join(' ');h2Svg('path',{d,fill:'none',stroke:s.color??H2UI.blue,'stroke-width':s.width??2.2,'stroke-dasharray':s.dash??''},group);if(!s.reference)for(let i=0;i<data.length;i++)if(data[i].v<ymin||data[i].v>ymax){clipped++;if(i%15===0){const x=X(data[i].r),y=data[i].v>ymax?T+3:h-B-3;h2Svg('path',{d:`M${x-3},${y+3} L${x},${y-3} L${x+3},${y+3}`,fill:s.color??H2UI.blue},group);}}}
- for(const p of opts.dots??[]){if(p.r<xmin||p.r>xmax)continue;const e=h2Svg('circle',{cx:X(p.r),cy:Y(p.v),r:p.validation?4:2.8,fill:p.validation?'white':H2UI.blue,stroke:p.validation?H2UI.orange:'white','stroke-width':p.validation?1.5:.6},group);h2Svg('title',{},e).textContent=`样本 ${p.id} · ${p.validation?'验证':'训练'} · r=${h2fmt(p.r,4)} Å`;}
- if(Number.isFinite(opts.probe)&&opts.probe>=xmin&&opts.probe<=xmax)h2Svg('line',{x1:X(opts.probe),y1:T,x2:X(opts.probe),y2:h-B,stroke:H2UI.green,'stroke-dasharray':'4 4'},group);
- host.replaceChildren(svg);host.dataset.xmin=xmin;host.dataset.xmax=xmax;host.dataset.left=L;host.dataset.right=R;return{clipped,domain};
+ for(const s of series){
+  const data=s.data.filter(p=>p.r>=xmin&&p.r<=xmax&&Number.isFinite(p.v)),color=s.color??H2UI.blue;
+  if(!data.length)continue;
+  const d=data.map((p,i)=>(i?'L':'M')+X(p.r).toFixed(2)+','+Y(p.v).toFixed(2)).join(' ');
+  h2Svg('path',{d,fill:'none',stroke:color,'stroke-width':s.width??2.3,'stroke-dasharray':s.dash??'','stroke-linecap':'round','stroke-linejoin':'round'},group);
+  if(data.length===1)h2Svg('circle',{cx:X(data[0].r),cy:Y(data[0].v),r:3.5,fill:color},group);
+  const last=data.at(-1),cy=Y(last.v);
+  if(labels&&s.name&&X(last.r)>w-R-4&&cy>=T&&cy<=h-B){
+   let row=cy;
+   for(const y of anchors)if(Math.abs(y-row)<20)row=y+(cy>=y?21:-21);
+   if(row<T||row>h-B||anchors.some(y=>Math.abs(y-row)<19))row=T-10;
+   if(row>=T&&row<=h-B){
+   anchors.push(row);
+   if(row!==cy)h2Svg('line',{x1:w-R,y1:cy,x2:w-R+8,y2:row,stroke:color,'stroke-width':1.2},svg);
+   text(s.name,w-R+11,row+4,'start','font-weight:600;fill:'+(color===H2UI.orange?'var(--h2-amber)':color));
+   }
+  }
+  if(!s.reference)for(let i=0;i<data.length;i++)if(data[i].v<ymin||data[i].v>ymax){
+   clipped++;if(i%15)continue;
+   const x=X(data[i].r),y=data[i].v>ymax?T:h-B,sign=data[i].v>ymax?1:-1;
+   h2Svg('path',{d:'M'+(x-3)+','+(y+6*sign)+' L'+x+','+y+' L'+(x+3)+','+(y+6*sign)+' Z',fill:color},group);
+  }
+ }
+ for(const p of opts.dots??[]){
+  if(p.r<xmin||p.r>xmax||!Number.isFinite(p.v))continue;
+  const cx=X(p.r),cy=Y(p.v),e=p.validation?
+   h2Svg('rect',{x:cx-3.5,y:cy-3.5,width:7,height:7,rx:1,fill:H2UI.panel,stroke:H2UI.orange,'stroke-width':1.8},group):
+   h2Svg('circle',{cx,cy,r:3.1,fill:H2UI.green,stroke:H2UI.panel,'stroke-width':.85},group);
+  h2Svg('title',{},e).textContent='样本 '+p.id+' · '+(p.validation?'验证':'训练')+' · r='+h2fmt(p.r,4)+' Å';
+ }
+ if(Number.isFinite(opts.probe)&&opts.probe>=xmin&&opts.probe<=xmax){
+  const cx=X(opts.probe);
+  h2Svg('line',{x1:cx,y1:T,x2:cx,y2:h-B,stroke:H2UI.green,'stroke-dasharray':'4 3','stroke-width':1.5},group);
+  // Evaluate the selected geometry itself; the nearest gridded sample can differ.
+  for(const [i,v] of (opts.probeValues??[]).entries())if(Number.isFinite(v))
+   h2Svg('circle',{class:'probe-point',cx,cy:Y(v),r:i?4.5:4.2,fill:i?H2UI.panel:H2UI.ink,stroke:i?H2UI.blue:H2UI.panel,'stroke-width':i?2.5:1.6},group);
+ }
+ host.replaceChildren(svg);host.dataset.xmin=xmin;host.dataset.xmax=xmax;host.dataset.left=L;host.dataset.right=R;
+ return{clipped,domain};
 }
 function h2Download(name,content,type='application/json'){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 function h2Matrix(host,layer,rows,cols,value,limit,selection){const key=`${layer}-${rows}-${cols}`;let cache=host._h2Matrix;
  if(!cache||cache.key!==key){const cell=Math.min(32,Math.max(12,480/Math.max(rows,cols))),W=Math.max(220,cols*cell+90),H=Math.max(110,rows*cell+70),svg=h2Svg('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`}),cells=[];h2Svg('text',{x:55,y:17,'font-size':13},svg).textContent=`输入列 → 层 ${layer}`;for(let i=0;i<cols;i++)if(cols<=16||i%4===0)h2Svg('text',{x:58+(i+.5)*cell,y:37,'text-anchor':'middle','font-size':12},svg).textContent=i+1;for(let j=0;j<rows;j++){if(rows<=16||j%4===0)h2Svg('text',{x:48,y:47+(j+.7)*cell,'text-anchor':'end','font-size':12},svg).textContent=j+1;for(let i=0;i<cols;i++){const k=j*cols+i,rect=h2Svg('rect',{x:58+i*cell,y:45+j*cell,width:cell-1,height:cell-1,'data-matrix':`${layer},${k}`,class:'matrix-cell',tabindex:0,role:'button'},svg),title=h2Svg('title',{},rect);cells.push({rect,title,i,j,k});}}
   host.replaceChildren(svg);cache=host._h2Matrix={key,cells};
  }
- for(const c of cache.cells){const v=value(c.k),chosen=selection.type==='edge'&&selection.layer===layer&&selection.k===c.k;c.rect.setAttribute('fill',v>=0?H2UI.blue:H2UI.orange);c.rect.setAttribute('fill-opacity',.07+.83*Math.min(1,Math.abs(v)/limit));c.rect.setAttribute('stroke',chosen?'#102d4d':'none');c.rect.setAttribute('stroke-width',chosen?2:0);const label=`W${layer+1}[${c.j+1},${c.i+1}] = ${h2fmt(v,8)}`;c.rect.setAttribute('aria-label',label);c.title.textContent=label;if(c.text)c.text.textContent=h2fmt(v,2);}
+ for(const c of cache.cells){const v=value(c.k),chosen=selection.type==='edge'&&selection.layer===layer&&selection.k===c.k;c.rect.setAttribute('fill',v>=0?H2UI.blue:H2UI.orange);c.rect.setAttribute('fill-opacity',.07+.83*Math.min(1,Math.abs(v)/limit));c.rect.setAttribute('stroke',chosen?'var(--title,var(--ink))':'none');c.rect.setAttribute('stroke-width',chosen?2:0);const label=`W${layer+1}[${c.j+1},${c.i+1}] = ${h2fmt(v,8)}`;c.rect.setAttribute('aria-label',label);c.title.textContent=label;if(c.text)c.text.textContent=h2fmt(v,2);}
 }
 
 function createSettings(onDirty,onApply){
@@ -1157,17 +1507,17 @@ function createNetworkPanel(send){
   spans.forEach(span=>{centers.push(x+span/2);x+=span+gap;});graphWidth=width;host.replaceChildren();
   const svg=h2Svg('svg',{width,height,viewBox:`0 0 ${width} ${height}`},host),defs=h2Svg('defs',{},svg),marker=h2Svg('marker',{id:'reverse-arrow',viewBox:'0 0 6 6',refX:1,refY:3,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'},defs);h2Svg('path',{d:'M0,0 L6,3 L0,6 Z',fill:H2UI.orange},marker);
   const X=(l,j=0)=>centers[l]+(Math.floor(j/16)-(Math.ceil(sizes[l]/16)-1)/2)*44,Y=(l,j)=>{const column=Math.floor(j/16),columnCount=Math.min(16,sizes[l]-column*16);return height/2+8+(j%16-(columnCount-1)/2)*24;};
-  sizes.forEach((_,l)=>{if(l>0&&l<last)h2Svg('rect',{x:centers[l]-spans[l]/2-8,y:10,width:spans[l]+16,height:height-24,rx:14,fill:'#f2f7fd',stroke:'#d4e2f1','stroke-width':1,'pointer-events':'none'},svg);});
+  sizes.forEach((_,l)=>{if(l>0&&l<last)h2Svg('rect',{x:centers[l]-spans[l]/2-8,y:10,width:spans[l]+16,height:height-24,rx:14,fill:'var(--panel-alt)',stroke:'var(--line)','stroke-width':1,'pointer-events':'none'},svg);});
   halos=sizes.map((_,l)=>h2Svg('rect',{x:centers[l]-spans[l]/2,y:47,width:spans[l],height:height-67,rx:16,fill:H2UI.blue,opacity:0,'pointer-events':'none'},svg));
   sizes.forEach((count,l)=>{h2Svg('text',{x:centers[l],y:25,'text-anchor':'middle','font-size':13},svg).textContent=l===0?'输入 r*':l===last?'线性输出 u':`隐藏 ${l} · ${count}`;});
   edgeGroup=h2Svg('g',{},svg);particles=Array.from({length:40},()=>h2Svg('circle',{r:4.2,fill:H2UI.blue,opacity:0,'pointer-events':'none'},svg));nodes=[];
-  sizes.forEach((count,l)=>{for(let j=0;j<count;j++){const nx=X(l,j),ny=Y(l,j),g=h2Svg('g',{'data-node':`${l},${j}`,class:'node',tabindex:0,role:'button','aria-label':`选择层 ${l} 神经元 ${j+1}`},svg),r=count===1?18:9,ring=h2Svg('circle',{cx:nx,cy:ny,r,fill:'white',stroke:'#b9cee4','stroke-width':1.3},g),dot=h2Svg('circle',{cx:nx,cy:ny,r:r-2,fill:H2UI.blue,'pointer-events':'none'},g),title=h2Svg('title',{},g);if(count>1)h2Svg('text',{x:nx-13,y:ny+4.5,'text-anchor':'end','font-size':13,'pointer-events':'none',stroke:'white','stroke-width':3,'stroke-linejoin':'round','paint-order':'stroke'},g).textContent=j+1;nodes.push({g,ring,dot,title,l,j,x:nx,y:ny});}});
+  sizes.forEach((count,l)=>{for(let j=0;j<count;j++){const nx=X(l,j),ny=Y(l,j),g=h2Svg('g',{'data-node':`${l},${j}`,class:'node',tabindex:0,role:'button','aria-label':`选择层 ${l} 神经元 ${j+1}`},svg),r=count===1?18:9,ring=h2Svg('circle',{cx:nx,cy:ny,r,fill:'white',stroke:'#b9cee4','stroke-width':1.3},g),dot=h2Svg('circle',{cx:nx,cy:ny,r:r-2,fill:H2UI.blue,'pointer-events':'none'},g),title=h2Svg('title',{},g);if(count>1)h2Svg('text',{x:nx-13,y:ny+4.5,'text-anchor':'end','font-size':13,'pointer-events':'none',stroke:H2UI.panel,'stroke-width':3,'stroke-linejoin':'round','paint-order':'stroke'},g).textContent=j+1;nodes.push({g,ring,dot,title,l,j,x:nx,y:ny});}});
   h2Svg('text',{id:'network-input-value',x:centers[0],y:Y(0,0)+43,'text-anchor':'middle','font-size':13},svg);h2Svg('text',{id:'network-output-value',x:centers[last],y:Y(last,0)+43,'text-anchor':'middle','font-size':13},svg);
   rebuildEdges();applyGraphZoom();
  }
  function rebuildEdges(){edgeGroup.replaceChildren();const nmap=new Map(nodes.map(n=>[`${n.l},${n.j}`,n]));edges=[];const keys=path();net.weights.forEach((w,l)=>w.forEach((_,k)=>{if(shown.connectionCount>2000&&!related(l,k)&&!keys.has(`${l},${k}`))return;const i=k%sizes[l],j=Math.floor(k/sizes[l]),a=nmap.get(`${l},${i}`),b=nmap.get(`${l+1},${j}`),attrs={x1:a.x,y1:a.y,x2:b.x,y2:b.y},line=h2Svg('line',{...attrs,class:'edge','stroke-width':1,stroke:H2UI.blue,'pointer-events':'none'},edgeGroup),hit=h2Svg('line',{...attrs,'data-edge':`${l},${k}`,stroke:'transparent','stroke-width':9,tabindex:0,role:'button','aria-label':`选择 W${l+1}[${j+1},${i+1}]`,style:'cursor:pointer'},edgeGroup),title=h2Svg('title',{},hit);edges.push({l,k,a,b,line,hit,title});}));}
  function styleGraph(reveal=Infinity){if(!net)return;const limit=scale(),keys=path();for(const e of edges){const v=val(e.l,e.k),focus=related(e.l,e.k),visible=all||focus||keys.has(`${e.l},${e.k}`);e.visible=visible;e.line.setAttribute('stroke',v>=0?H2UI.blue:H2UI.orange);e.line.setAttribute('stroke-opacity',visible?(focus?.8:all?.16:.26):0);e.line.setAttribute('stroke-width',.6+3*Math.sqrt(Math.min(1,Math.abs(v)/limit)));e.line.style.pointerEvents='none';e.hit.style.pointerEvents=visible?'stroke':'none';e.line.removeAttribute('marker-start');e.title.textContent=`W${e.l+1}[${Math.floor(e.k/sizes[e.l])+1},${e.k%sizes[e.l]+1}] = ${F(v,8)}`;}
-  for(const n of nodes){const a=net.activations[n.l][n.j],chosen=selected.type==='node'&&selected.layer===n.l&&selected.k===n.j;n.dot.setAttribute('fill',n.l>reveal?'#dde6f0':a>=0?H2UI.blue:H2UI.orange);n.dot.setAttribute('fill-opacity',n.l>reveal?.5:.18+.82*Math.min(1,Math.abs(a)));n.ring.setAttribute('stroke',chosen?'#142d49':'#b9cee4');n.ring.setAttribute('stroke-width',chosen?2.8:1.3);n.title.textContent=`层 ${n.l} #${n.j+1} · ${n.l>reveal?'等待传播':`a=${F(a)}`}`;}
+  for(const n of nodes){const a=net.activations[n.l][n.j],chosen=selected.type==='node'&&selected.layer===n.l&&selected.k===n.j;n.dot.setAttribute('fill',n.l>reveal?'#dde6f0':a>=0?H2UI.blue:H2UI.orange);n.dot.setAttribute('fill-opacity',n.l>reveal?.5:.18+.82*Math.min(1,Math.abs(a)));n.ring.setAttribute('stroke',chosen?'var(--title)':'var(--h2-node)');n.ring.setAttribute('stroke-width',chosen?2.8:1.3);n.title.textContent=`层 ${n.l} #${n.j+1} · ${n.l>reveal?'等待传播':`a=${F(a)}`}`;}
   $('network-input-value').textContent=`${F(net.r,4)} Å`;$('network-output-value').textContent=reveal<sizes.length-1?'等待计算':`${F(net.activations.at(-1)[0]*net.normalization.ys+net.normalization.ym,4)} eV`;
  }
  function legend(){const max=maximum(),limit=scale();let clipped=0;net.weights.forEach((w,l)=>w.forEach((_,k)=>{if(Math.abs(val(l,k))>limit*(1+1e-10))clipped++;}));$('net-legend').textContent=`蓝正／橙负 · ${field==='weight'?'权重':field==='gradient'?'归一化批次梯度':'实际更新量'} · ${scaleMode==='locked'?'锁定':'自动'} ±${limit.toExponential(2)} · 本帧最大 ${max.toExponential(2)}${clipped?` · ${clipped} 项超范围截断`:''}${!dataAvailable()?' · 尚无本阶段数据':''}`;}
@@ -1183,8 +1533,8 @@ function createNetworkPanel(send){
   if(Math.max(...sizes)>16)$('path-note').textContent+=' 同一隐藏层按列排布（每列最多 16 个），不是增加网络层数。';
   if(!l)return;const tr=l.trace;$('lesson-heading').textContent=`讲解 Step ${tr.targetStep} · 本批 ${tr.samples.length} 个训练样本`;if($('lesson-sample').dataset.token!==`${tr.token}`){$('lesson-sample').innerHTML=tr.samples.map((s,i)=>`<option value="${i}">样本 ${s.id} · ${F(s.r,4)} Å</option>`).join('');$('lesson-sample').dataset.token=tr.token;}$('lesson-sample').value=l.sampleIndex;document.querySelectorAll('[data-phase]').forEach(b=>{const n=+b.dataset.phase;b.disabled=n>l.phase;b.classList.toggle('active',p===n);b.classList.toggle('done',l.phase>=n);b.classList.toggle('backward',n===3);});const replay=l.viewPhase!==null&&l.viewPhase!==l.phase;$('lesson-next').disabled=l.phase===4&&!replay;$('lesson-next').textContent=replay?'返回当前阶段（不训练）':['开始前向传播','下一阶段：计算损失','下一阶段：反向传播','提交一次参数更新','本步已提交'][l.phase];$('lesson-new').disabled=l.phase<4||shown.finished;$('lesson-replay').disabled=p===0;$('lesson-status').textContent=l.phase<4?'准备中的数据与计算已冻结；模型、优化器和计数尚未改变。主图探针与讲解样本独立。':'本步已提交一次。已完成阶段均为只读回放，不再更新参数。';
  }
- function mini(){const l=shown.lesson,p=phase(),tr=l?.trace,series=[{data:shown.curve.map(x=>({r:x.r,v:x.energy})),color:H2UI.ink,reference:true}];if(l){series.push({data:tr.beforeCurve.map(x=>({r:x.r,v:x.prediction})),color:'#8195ac',dash:'5 4'});if(p===4)series.push({data:tr.afterCurve.map(x=>({r:x.r,v:x.prediction})),color:H2UI.blue});}else series.push({data:shown.curve.map(x=>({r:x.r,v:x.prediction})),color:H2UI.blue});const reference=shown.curve.map(x=>x.energy),lo=Math.min(...reference),hi=Math.max(...reference),pad=(hi-lo)*.12,domain=$('plot-scale').value==='locked'?[lo-pad,hi+pad]:null,result=h2Plot($('mini-plot'),{series,height:160,domain,probe:net.r,coverage:[shown.cfg.rMin,shown.cfg.rMax]});$('mini-title').textContent=l?'参考／更新前／提交后':'同一模型的拟合';$('mini-step').textContent=`MODEL STEP ${net.step}`;
-  const m=l?(p===4?tr.afterMetrics:tr.beforeMetrics):shown.latest;$('mini-metrics').innerHTML=`<span class="legend-key" style="border-color:${H2UI.ink}"></span>参考　${l?'<span class="legend-key" style="border-color:#8195ac;border-top-style:dashed"></span>更新前　':''}<span class="legend-key" style="border-color:${H2UI.blue}"></span>${l?'提交后（仅阶段 4）':'当前预测'}<br>能量 RMSE：训练 ${F(m.train.rmse)} / 验证 ${F(m.validation.rmse)} eV<br>力 RMSE：训练 ${F(m.train.forceRmse)} / 验证 ${F(m.validation.forceRmse)} eV/Å${l?`<br>本批 L* ${F(tr.update.beforeLoss?.total)}${p===4?` → ${F(tr.update.afterLoss?.total)}`:''}（无量纲）<br>本批能量 MSE ${F(tr.update.batchBefore)} eV²${p===4?` → ${F(tr.update.batchAfter)} eV²`:''}<br>本批力 MSE ${F(tr.update.beforeLoss?.forceMSE)}${p===4?` → ${F(tr.update.afterLoss?.forceMSE)}`:''} (eV/Å)²`:''}${result.clipped?'<br>△ 预测超出锁定范围，可切换自动纵轴。':''}`;
+ function mini(){const l=shown.lesson,p=phase(),tr=l?.trace,series=[{data:shown.curve.map(x=>({r:x.r,v:x.energy})),color:H2UI.ink,reference:true}];if(l){series.push({data:tr.beforeCurve.map(x=>({r:x.r,v:x.prediction})),color:'var(--muted)',dash:'5 4'});if(p===4)series.push({data:tr.afterCurve.map(x=>({r:x.r,v:x.prediction})),color:H2UI.blue});}else series.push({data:shown.curve.map(x=>({r:x.r,v:x.prediction})),color:H2UI.blue});const reference=shown.curve.map(x=>x.energy),lo=Math.min(...reference),hi=Math.max(...reference),pad=(hi-lo)*.12,domain=$('plot-scale').value==='locked'?[lo-pad,hi+pad]:null,result=h2Plot($('mini-plot'),{series,height:160,domain,probe:net.r,coverage:[shown.cfg.rMin,shown.cfg.rMax]});$('mini-title').textContent=l?'参考／更新前／提交后':'同一模型的拟合';$('mini-step').textContent=`MODEL STEP ${net.step}`;
+  const m=l?(p===4?tr.afterMetrics:tr.beforeMetrics):shown.latest;$('mini-metrics').innerHTML=`<span class="legend-key" style="border-color:${H2UI.ink}"></span>参考　${l?'<span class="legend-key" style="border-color:var(--muted);border-top-style:dashed"></span>更新前　':''}<span class="legend-key" style="border-color:${H2UI.blue}"></span>${l?'提交后（仅阶段 4）':'当前预测'}<br>能量 RMSE：训练 ${F(m.train.rmse)} / 验证 ${F(m.validation.rmse)} eV<br>力 RMSE：训练 ${F(m.train.forceRmse)} / 验证 ${F(m.validation.forceRmse)} eV/Å${l?`<br>本批 L* ${F(tr.update.beforeLoss?.total)}${p===4?` → ${F(tr.update.afterLoss?.total)}`:''}（无量纲）<br>本批能量 MSE ${F(tr.update.batchBefore)} eV²${p===4?` → ${F(tr.update.batchAfter)} eV²`:''}<br>本批力 MSE ${F(tr.update.beforeLoss?.forceMSE)}${p===4?` → ${F(tr.update.afterLoss?.forceMSE)}`:''} (eV/Å)²`:''}${result.clipped?'<br>△ 预测超出锁定范围，可切换自动纵轴。':''}`;
  }
  /** Read frozen tangent/adjoint records; this panel never invokes training. */
  function forceMath(){
@@ -1276,6 +1626,7 @@ function createNetworkPanel(send){
   $('csv').disabled=$('save-comparison').disabled=!ready;
   $('walkthrough').disabled=$('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
   $('gradient-check').disabled=!ready||dirty||!!state?.lesson;
+  $('play').toggleAttribute('data-playing',!!state?.running);
   $('play').textContent=dirty?'待应用设置':state?.lesson?'讲解进行中':state?.finished?'训练已完成':state?.running?'暂停训练':state?.step?'继续训练':'开始训练';
   $('config-state').textContent=dirty?'参数尚未应用':'';
   const used=state?.network.update?.learningRate;
@@ -1285,13 +1636,17 @@ function createNetworkPanel(send){
  function paint(){scheduled=false;if(!pending)return;state=pending;pending=null;metrics();probe();drawVisible();updateButtons();}
  function drawVisible(){if(!state)return;if(view==='overview'){energy();history();}else if(view==='computation'){panel.render(state);setInspector(inspector);}else grid();}
  function setInspector(name){inspector=name;for(const b of document.querySelectorAll('[data-inspector]')){const active=b.dataset.inspector===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;const host=$(b.getAttribute('aria-controls'));host.hidden=!active;host.setAttribute('role','tabpanel');host.setAttribute('aria-labelledby',b.id);}}
- function switchView(name,focus=false){if(!['overview','computation','data'].includes(name))return;const changed=view!==name;view=name;document.querySelector('.lab-layout').dataset.view=name;for(const b of document.querySelectorAll('[data-view][role=tab]')){const active=b.dataset.view===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;$(b.getAttribute('aria-controls')).hidden=!active;}if(focus)$('tab-'+name).focus();requestAnimationFrame(()=>{drawVisible();updateButtons();if(changed)document.querySelector('.lab-layout').scrollIntoView({block:'start'});});}
+ function switchView(name,focus=false){if(!['overview','computation','data'].includes(name))return;const changed=view!==name;view=name;syncDrawer();document.querySelector('.lab-layout').dataset.view=name;for(const b of document.querySelectorAll('[data-view][role=tab]')){const active=b.dataset.view===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;$(b.getAttribute('aria-controls')).hidden=!active;}if(focus)$('tab-'+name).focus();requestAnimationFrame(()=>{drawVisible();updateButtons();if(changed)document.querySelector('.lab-layout').scrollIntoView({block:'start'});});}
  function openSettings(){switchView('overview');$('settings-drawer').open=true;requestAnimationFrame(()=>$('settings-drawer').scrollIntoView({block:'nearest'}));}
  document.querySelectorAll('[data-view][role=tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
  document.querySelectorAll('[data-inspector]').forEach(b=>b.onclick=()=>setInspector(b.dataset.inspector));
  for(const group of document.querySelectorAll('[role=tablist]'))group.addEventListener('keydown',e=>{const tabs=[...group.querySelectorAll('[role=tab]')],i=tabs.indexOf(document.activeElement);if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[n].click();tabs[n].focus();});
- $('settings-toggle').onclick=openSettings;window.addEventListener('h2-open-settings',openSettings);
- const compact=matchMedia('(max-width:1000px)');$('settings-drawer').open=!compact.matches;compact.addEventListener('change',e=>{$('settings-drawer').open=!e.matches;});$('lr').setAttribute('list','rates');
+ const drawer=$('settings-drawer'),drawerButton=$('settings-toggle');
+ drawerButton.setAttribute('aria-controls','settings-drawer');
+ const syncDrawer=()=>drawerButton.setAttribute('aria-expanded',String(drawer.open&&view==='overview'));
+ drawer.addEventListener('toggle',syncDrawer);
+ drawerButton.onclick=()=>{if(view==='overview'&&drawer.open)drawer.open=false;else openSettings();};window.addEventListener('h2-open-settings',openSettings);
+ drawer.open=false;syncDrawer();$('lr').setAttribute('list','rates');
  const guidePreference='mlip:h2:guide:dismissed';
  try{guideDismissed=localStorage.getItem(guidePreference)==='1';}catch{}
  const overview=$('view-overview'),chart=overview.querySelector('.plot-panel');
@@ -1323,10 +1678,11 @@ function createNetworkPanel(send){
   model.textContent=residual?'当前残差':state.step?'当前模型 · Step '+state.step:'初始化模型 · '+model.dataset.init;
   const curve=state.curve,refs=curve.map(reference).filter(Number.isFinite),lo=Math.min(...refs),hi=Math.max(...refs),pad=Math.max(.05,(hi-lo)*.12);
   const locked=$('plot-scale').value==='locked',domain=locked?(residual?(quantity==='force'?[-5,5]:[-1,1]):[lo-pad,hi+pad]):null;
-  const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true}])];
-  if(comparison)series.push({data:comparison.curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:'#8056aa',dash:'7 4'});
-  series.push({data:curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:H2UI.blue});
-  const result=h2Plot($('energy-chart'),{height:$('energy-chart').clientHeight||360,bounds:bounds(),domain,coverage:[state.cfg.rMin,state.cfg.rMax],yLabel:`${residual?'残差':quantity==='force'?'Fᵣ':'E'} / ${unit()}`,series,dots:state.data.map(p=>({id:p.id,r:p.r,v:residual?prediction(p)-reference(p):reference(p),validation:p.split==='validation'})),probe:state.probe.r});
+  const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true,dash:'3 4',name:'Morse 参考'}])];
+  if(comparison)series.push({data:comparison.curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:'var(--h2-purple)',dash:'8 4',name:'已存对照'});
+  series.push({data:curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:H2UI.blue,name:residual?'当前残差':state.step?'模型预测':'初始化模型'});
+  const ref=force?state.probe.referenceForce:state.probe.reference,pred=force?state.probe.predictionForce:state.probe.prediction;
+  const result=h2Plot($('energy-chart'),{height:$('energy-chart').clientHeight||360,bounds:bounds(),domain,coverage:[state.cfg.rMin,state.cfg.rMax],yLabel:`${residual?'残差':quantity==='force'?'Fᵣ':'E'} / ${unit()}`,series,dots:state.data.map(p=>({id:p.id,r:p.r,v:residual?prediction(p)-reference(p):reference(p),validation:p.split==='validation'})),probe:state.probe.r,probeValues:residual?[0,pred-ref]:[ref,pred]});
   $('energy-chart').setAttribute('aria-label',`${quantity==='force'?'力':'能量'}${residual?'残差':'参考与预测'}，模型 Step ${state.step}，可移动探针`);
   $('coverage-note').textContent=`灰色区域：样本采样区间之外。当前覆盖 ${h2fmt(state.cfg.rMin,2)}–${h2fmt(state.cfg.rMax,2)} Å。${result.clipped?' △ 预测超出锁定纵轴，边缘三角为提示；可切换自动范围。':''}${state.warning?' '+state.warning:''}`;
   $('energy-view').setAttribute('aria-pressed',quantity==='energy'&&!residual);$('force-view').setAttribute('aria-pressed',quantity==='force'&&!residual);
@@ -1336,14 +1692,18 @@ function createNetworkPanel(send){
   if(!state)return;const p=state.probe,ref=quantity==='force'?p.referenceForce:p.reference,pred=quantity==='force'?p.predictionForce:p.prediction;
   $('probe-r').textContent=h2fmt(p.r,4)+' Å';$('probe-ref').textContent=h2fmt(ref);$('probe-pred').textContent=h2fmt(pred);$('probe-error').textContent=h2fmt(pred-ref);
   $('probe-ref-label').textContent='参考 / '+unit();$('probe-pred-label').textContent='预测 / '+unit();$('probe-error-label').textContent='预测 − 参考 / '+unit();
-  const dist=50+Math.min(125,(p.r-.3)/2.7*125),x1=140-dist/2,x2=140+dist/2,F=p.predictionForce,len=Number.isFinite(F)?Math.min(32,6+8*Math.log1p(Math.abs(F))):0,sgn=Math.sign(F),arrow=(x,d)=>Math.abs(F)>1e-8&&Number.isFinite(F)?`<line x1="${x}" y1="78" x2="${x+d*len}" y2="78" stroke="#d47522" stroke-width="2.5"/><path d="M${x+d*len-d*6},73 L${x+d*len},78 L${x+d*len-d*6},83" fill="none" stroke="#d47522" stroke-width="2.5"/>`:'';
-  $('molecule').innerHTML=`<line x1="${x1}" y1="32" x2="${x2}" y2="32" stroke="#8faac2" stroke-width="3"/><circle cx="${x1}" cy="32" r="18" fill="#deedff" stroke="#2378df"/><circle cx="${x2}" cy="32" r="18" fill="#deedff" stroke="#2378df"/><text x="${x1}" y="37" text-anchor="middle" font-size="14">H₁</text><text x="${x2}" y="37" text-anchor="middle" font-size="14">H₂</text>${arrow(x1,-sgn)}${arrow(x2,sgn)}<text x="140" y="103" text-anchor="middle" font-size="12">预测力 ${F>1e-8?'排斥':F< -1e-8?'吸引':'接近零'} · 箭长压缩显示</text>`;
+  const dist=76+Math.min(112,(p.r-.3)/2.7*112),x1=140-dist/2,x2=140+dist/2,F=p.predictionForce,len=Number.isFinite(F)?Math.min(32,6+8*Math.log1p(Math.abs(F))):0,sgn=Math.sign(F),arrow=(x,d)=>Math.abs(F)>1e-8&&Number.isFinite(F)?`<line x1="${x}" y1="78" x2="${x+d*len}" y2="78" stroke="var(--h2-amber)" stroke-width="2.5"/><path d="M${x+d*len-d*6},73 L${x+d*len},78 L${x+d*len-d*6},83" fill="none" stroke="var(--h2-amber)" stroke-width="2.5"/>`:'';
+  const atom=(x,id)=>`<circle cx="${x}" cy="35" r="23" fill="url(#h2-orb)" stroke="var(--h2-node)" stroke-width=".75"/><text x="${x}" y="40" text-anchor="middle" style="fill:#203853;font-weight:650" font-size="15">H${id}</text>`;
+  $('molecule').innerHTML=`<defs><radialGradient id="h2-orb" cx=".37" cy=".28" r=".77"><stop stop-color="#ffffff"/><stop offset=".68" stop-color="#cfd9e8"/><stop offset="1" stop-color="#91a5bd"/></radialGradient></defs>
+    <line x1="${x1}" y1="35" x2="${x2}" y2="35" stroke="#879fbc" stroke-width="6"/>
+    ${atom(x1,'₁')}${atom(x2,'₂')}${arrow(x1,-sgn)}${arrow(x2,sgn)}`;
+  $('probe-force').textContent=`预测力 ${F>1e-8?'排斥':F< -1e-8?'吸引':'接近零'} · 箭长压缩显示`;
   $('force-note').textContent=`Fᵣ = −dE/dr，F₂ = Fᵣ r̂₁₂，F₁ = −F₂。预测 Fᵣ = ${h2fmt(F)} eV/Å。${state.cfg.activations.some(a=>['relu','leaky'].includes(a))?'直接输入键长的一维 ReLU 类网络可产生分段常力；折点处导数按程序约定显示。':'力由同一可微能量函数解析求导；加入力标签用于约束拟合。'}`;
  }
  function history(){
   const force=quantity==='force',key=force?'forceMse':'mse';
-  h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),color:H2UI.blue},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange}]});
-  $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。`;
+  h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),name:'训练集',color:H2UI.green},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange,dash:'7 4',name:'验证集'}]});
+  $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。`;
   const region=check=>{const pts=state.curve.filter(check);return pts.length?h2fmt(Math.sqrt(pts.reduce((s,p)=>s+(prediction(p)-reference(p))**2,0)/pts.length))+' '+unit():'无此区间';},lo=state.cfg.rMin,hi=state.cfg.rMax;
   $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。601 点网格用于分区评估，键长可能与训练样本重合。独立验证误差另列。`;
  }
@@ -1361,8 +1721,9 @@ function createNetworkPanel(send){
  function requestProbe(r){$('probe').value=r;nextProbe=r;if(probeTimer)return;probeTimer=setTimeout(()=>{probeTimer=null;post('probe',{r:nextProbe});},45);}
  for(const id of ['sample-grid','validation-points'])$(id).onclick=e=>{const b=e.target.closest('[data-sample]');if(b&&state){requestProbe(state.data[+b.dataset.sample-1].r);switchView('overview');requestAnimationFrame(()=>$('energy-chart').scrollIntoView({block:'center'}));}};
  $('probe').oninput=()=>requestProbe(+$('probe').value);
- $('energy-chart').onpointermove=e=>{if(!state||e.pointerType==='touch'&&!e.buttons)return;const el=$('energy-chart'),rect=el.getBoundingClientRect(),[a,b]=bounds(),left=Number(el.dataset.left)||55,right=Number(el.dataset.right)||18,x=Math.max(0,Math.min(1,(e.clientX-rect.left-left)/(rect.width-left-right)));requestProbe(a+(b-a)*x);};
- $('energy-chart').onpointerdown=e=>$('energy-chart').setPointerCapture(e.pointerId);
+ const moveProbe=e=>{if(!state||e.pointerType==='touch'&&!e.buttons)return;const el=$('energy-chart'),rect=el.getBoundingClientRect(),[a,b]=bounds(),left=Number(el.dataset.left)||55,right=Number(el.dataset.right)||18,x=Math.max(0,Math.min(1,(e.clientX-rect.left-left)/(rect.width-left-right)));requestProbe(a+(b-a)*x);};
+ $('energy-chart').onpointermove=moveProbe;
+ $('energy-chart').onpointerdown=e=>{$('energy-chart').setPointerCapture(e.pointerId);moveProbe(e);};
  $('play').onclick=()=>post(state?.running?'pause':'play');$('step').onclick=()=>post('step');$('reset').onclick=()=>{settings.resetDirty();reset();};$('csv').onclick=()=>post('export');
  $('speed').onchange=()=>{let n=Math.round(+$('speed').value);n=Math.max(1,Math.min(100,Number.isFinite(n)?n:100));$('speed').value=n;post('speed',{speed:n});};
  $('range').onchange=energy;$('plot-scale').onchange=()=>{energy();if(view==='computation')panel.refresh();};

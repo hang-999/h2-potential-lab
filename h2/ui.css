@@ -126,3 +126,210 @@ body.embedded main{padding:0}
  .plot-panel .section-top h2{font-size:17px}
  .plot-panel .section-top{align-items:flex-start}
 }
+
+/* Shared editorial skin. These fallbacks also support the standalone H₂ build. */
+:root {
+ --panel:#fff;--panel-alt:#f7f8fa;--title:#101828;--ink:#344054;--muted:#596579;
+ --line:#e5e7eb;--blue:#245edb;--green:#087f73;--orange:#c75b12;
+ --h2-purple:#7549ad;--h2-node:#99afca;
+ --sans:Inter,"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+ --mono:"JetBrains Mono",Consolas,"Noto Sans SC",monospace
+}
+:root[data-theme=dark]{
+ --panel:#0d1117;--panel-alt:#151b23;--title:#f1f5f9;--ink:#d4dce6;--muted:#9baabc;
+ --line:#293341;--blue:#80a7ff;--green:#52d4bf;--orange:#f6a55c;
+ --h2-purple:#ceabff;--h2-node:#657589;
+}
+:root,:root[data-theme]{
+ --pale:var(--panel-alt);--h2-soft:var(--panel-alt);--h2-surface:var(--panel);
+ --h2-canvas:var(--panel);--h2-subtle:var(--ink);--h2-emphasis:var(--blue);
+ --h2-lineSoft:var(--line);--h2-select:color-mix(in srgb,var(--blue) 7%,var(--panel));
+ --h2-amber:color-mix(in srgb,var(--orange) 84%,var(--title));
+ --h2-selectLine:color-mix(in srgb,var(--blue) 30%,var(--panel));
+}
+body,svg text{font-family:var(--sans);font-variant-numeric:tabular-nums}
+body{font-size:16px;line-height:1.55}
+h1,h2,h3,summary{color:var(--title)}
+h2,.panel h2{font-size:17px;font-weight:650}
+button,select,input[type=number],.text-button{font-weight:500;font-size:14px;min-height:34px;border-radius:7px;padding:6px 10px}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:root button:is(.primary,.accent),:root .lesson-stages button.active{color:var(--panel);background:var(--blue);border-color:var(--blue)}
+:root button:is(.primary,.accent):hover:not(:disabled){color:var(--panel);background:color-mix(in srgb,var(--blue) 83%,var(--title));border-color:transparent}
+:root .lesson-stages button.backward.active{background:var(--h2-amber);border-color:var(--h2-amber)}
+.hint,.guide .sub,.panel .sub,.net-footnote,.math-inspector p,.panel .legend,.guide>summary{font-size:14px;line-height:1.55;color:var(--muted)}
+.panel,.plot-panel.panel{border:none;border-radius:0;box-shadow:none;padding:0;background:transparent}
+.panel:not(.plot-panel,.network-panel){padding:15px 0;border-top:1px solid var(--line)}
+.toolbar-extras,.display-popover,.settings-apply,.view-tabs,.segmented button[aria-pressed=true]{background:var(--panel)}
+.display-popover{max-width:min(270px,90vw);box-shadow:0 7px 22px #15284e1a}
+.training-bar{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:3px 0 0;display:flex;flex-direction:column;background:var(--panel)}
+.training-main{order:0;justify-content:space-between;align-items:center;gap:10px}
+.training-main .training-actions{gap:4px}
+.training-actions button,.toolbar-extras :is(button,summary) {font:550 14px/1.35 var(--sans);border-color:transparent;background:transparent;color:var(--ink);border-radius:6px;min-height:35px;padding:6px 10px}
+.training-actions :is(#play,#walkthrough,#reset),#settings-toggle {display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.training-actions #play{padding-inline:15px;margin-right:4px}
+.training-actions #walkthrough{color:var(--ink);border-color:transparent}
+.training-actions #reset{color:var(--muted)}
+.training-actions button::before,#settings-toggle::before{flex-shrink:0}
+.training-actions button:hover:not(:disabled),.toolbar-extras :is(button,summary):hover,#settings-toggle[aria-expanded=true]{background:var(--panel-alt);color:var(--blue)}
+.training-main .stats{display:flex;flex:0 1 auto;gap:20px;align-items:flex-start}
+.training-main .stat,.training-main .stat+.stat{padding-left:0;gap:1px;border:0}
+.training-main .stat:nth-child(3){border-left:1px solid var(--line);padding-left:20px}
+.training-main .stat strong,.probe-grid .probe-metric strong{font:600 22px/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.015em;color:var(--title)}
+.training-main .stat strong{font-size:18px}
+#train-rmse{color:var(--green)}
+#val-rmse,#probe-error,.panel .val-text{color:var(--h2-amber)}
+#probe-pred{color:var(--blue)}
+.training-main .stat>span{font-size:14px;color:var(--muted)}
+.status-line{order:1;margin:4px 0 0;line-height:1.45;align-items:baseline}
+.status-line .status{font-size:14px;color:var(--muted)}
+.status-line .status::before{content:'';display:inline-block;vertical-align:.12em;margin-right:6px;background:var(--green);width:7px;height:7px;border-radius:50%}
+.training-secondary{order:2;margin:0;padding:3px 0 0;border:0;gap:6px 12px}
+.training-secondary .workspace-nav{gap:26px}
+.workspace-nav button,.workspace-nav button[aria-selected=true]{background:none;color:var(--muted);font-size:15px;font-weight:550;min-height:38px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 0 9px;margin-bottom:-1px}
+.workspace-nav button[aria-selected=true],.workspace-nav button:hover:not(:disabled){color:var(--blue);border-color:var(--blue);font-weight:650;background:none}
+.toolbar-extras {gap:5px;margin-bottom:3px}
+.toolbar-extras :is(button,summary) {color:var(--ink);font-weight:500;min-height:30px;padding:5px 8px}
+.toolbar-extras button{border-color:var(--line)}
+.training-bar:has(#config-state:not(:empty)) .status::before{background:var(--orange)}
+.lab-layout{margin-top:17px}
+.lab-layout[data-view=overview]:not(:has(#settings-drawer[open])){grid-template-columns:minmax(0,1fr)}
+.lab-layout:not(:has(#settings-drawer[open]))>.settings-column{display:none}
+.lab-layout .workspace-content{container-type:inline-size}
+.settings-column>#settings-drawer{border:0;border-radius:0;border-left:1px solid var(--line);padding-left:10px}
+.settings-column>#settings-drawer>summary{background:var(--panel);padding:5px 9px 12px;font-size:16px}
+.settings-column>#settings-drawer .settings-scroll{padding:12px 7px;scrollbar-gutter:auto}
+.settings-apply{padding:10px 7px}
+body.embedded .controls{max-height:620px}
+.layer-row{background:var(--panel-alt);border:0}
+.plot-panel .section-top{margin:0 0 9px;gap:10px}
+.plot-panel .section-top>div:first-child{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+.plot-panel .section-top #plot-caption{margin:0}
+.plot-toolbar{gap:10px;margin:0 0 5px}
+.plot-toolbar .legend{color:var(--ink);font-size:14px;gap:6px 14px}
+.legend .line{border-width:2.5px;width:21px}
+.legend .reference{border-top:2px dashed var(--plot-ref,var(--ink))}
+.legend .dot.train{background:var(--green);width:8px;height:8px}
+.legend .dot.val{background:var(--panel);border:2px solid var(--orange);border-radius:2px;width:10px;height:10px}
+.legend .line.comparison{border-color:var(--h2-purple)}
+.segmented{padding:3px;background:var(--panel-alt);border-radius:8px;gap:1px}
+.segmented button{padding:4px 10px;min-height:29px;border:1px solid transparent;font-weight:500;font-size:14px;border-radius:5px;color:var(--muted)}
+.segmented button[aria-pressed=true]{background:var(--panel);box-shadow:none;color:var(--blue);border-color:var(--line)}
+.svg-frame{height:330px;margin:0}
+.range-row{border:0;padding:6px 0;margin:0;gap:8px 18px}
+.range-row :is(label,select){font-size:14px;line-height:1.45}
+.range-row select{min-height:32px;padding:4px 7px}
+.probe-grid{padding:0;margin:8px 0 0;gap:8px;align-self:start;background:transparent}
+.probe-grid .molecule{grid-column:1/-1;background:var(--panel-alt);border:1px solid var(--line);padding:11px 15px 12px;border-radius:9px;min-width:0}
+.molecule #molecule{height:105px}
+.molecule label{margin:9px 0 3px;font-size:14px;color:var(--muted)}
+.molecule output{font:600 17px/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.molecule input[type=range]{display:block;margin:6px 0 0}
+#probe-force{display:block;text-align:center;color:var(--muted);font-size:14px;line-height:1.35}
+.probe-grid .probe-metric{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;padding:3px 0}
+.probe-metric>span{color:var(--muted)}
+.probe-grid .probe-metric:nth-child(2){margin-top:6px}
+#force-note,#coverage-note{min-width:0;margin-top:6px;font-size:14px;line-height:1.55}
+#force-note{color:var(--ink)}
+#view-overview .first-guide{border:0;border-left:2px solid var(--blue);border-radius:0;padding:0 0 0 13px;background:transparent;margin:17px 0;font-size:14px}
+#view-overview .first-guide button{color:var(--blue);border:none}
+#view-overview .guide,.panel.run-details{margin:0}
+#view-overview .guide>summary,.panel.run-details summary,.source-panel>summary{font-size:15px;color:var(--title);font-weight:550}
+.panel>summary::marker{color:var(--muted)}
+.comparison-actions{border:0;padding:4px 0 0;gap:6px;margin-top:6px}
+.comparison-actions .hint{margin:0}
+.force-summary .metric-pairs section{padding:0;border:0;background:transparent}
+.metric-pairs section:first-child strong{color:var(--green)}
+.metric-pairs section:last-child strong{color:var(--h2-amber)}
+.metric-pairs section small{font-size:14px}
+#view-overview .plot-panel .probe-grid{grid-template-columns:minmax(0,1fr)}
+@container(min-width:880px) {
+ #view-overview .plot-panel{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(310px,1fr);column-gap:clamp(18px,2vw,32px);align-items:start}
+ .plot-panel .section-top,.plot-panel .plot-toolbar,.plot-panel .svg-frame,.plot-panel .range-row{grid-column:1}
+ #view-overview .plot-panel .probe-grid{grid-column:2;grid-row:1/5;margin:0}
+ .plot-panel #force-note,.plot-panel #coverage-note,.plot-panel .comparison-actions{grid-column:1/-1}
+}
+@container(min-width:680px) and (max-width:879px) {
+ #view-overview .plot-panel .probe-grid{grid-template-columns:1fr 1fr;column-gap:26px}
+ .probe-grid .molecule{grid-column:1;grid-row:1/4}
+}
+@container(max-width:679px){
+ .plot-panel #plot-caption{font-size:14px;line-height:1.4}
+ .plot-panel .svg-frame{height:214px}
+ .plot-panel>.section-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
+ .plot-panel>.section-top #csv{font-size:13px}
+ .plot-panel .section-top>div:first-child{display:block}
+ .plot-toolbar .segmented{order:-1;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ .plot-toolbar .segmented button{text-align:center;white-space:normal;padding-inline:5px}
+ .plot-toolbar .legend{font-size:13px;gap:3px 10px}
+ .plot-toolbar .legend .line{width:17px}
+ .probe-grid .molecule{padding:5px 12px 10px}
+ .molecule #molecule{height:76px}
+ .molecule label{margin:5px 0 1px}
+ .probe-grid .probe-metric strong{font-size:20px}
+ .probe-grid .probe-metric{padding:0}
+ .plot-panel .range-row label{width:auto;flex:1 1 auto;gap:3px;flex-direction:column;align-items:flex-start}
+ .plot-panel .range-row select{width:100%;padding-inline:3px;max-width:none;font-size:13px}
+ .plot-panel .range-row{gap:6px}
+}
+.network-panel .section-top{flex-wrap:wrap}
+.network-toolbar select,.lesson-heading select,.lesson-stages button,.lesson-actions button,.network-toolbar button,.view-tabs button{font-size:14px}
+.network-zone .network-scroll,.lesson-controls,.lesson-loss{border-radius:8px}
+.lesson-controls{background:var(--h2-select);border:0;border-left:2px solid var(--blue);border-radius:0}
+.network-scroll svg .node text{stroke:var(--panel)}
+.network-toolbar .check-label{white-space:normal}
+#network svg .node>circle:first-child{fill:var(--panel)}
+.math-terms table,.lesson-loss table{font:13px/1.6 var(--mono)}
+.validation-points button,.validation-points .sample{color:var(--h2-amber);background:var(--panel)}
+.inspector-tabs button{font-size:14px}
+@media(max-width:1000px){
+ .settings-column>#settings-drawer{padding:0;border-left:none;border-bottom:1px solid var(--line)}
+ .training-main{display:flex;flex-wrap:wrap}
+ .training-main .stats{justify-content:space-between}
+ .training-main .stat strong{font-size:17px}
+}
+@media(max-width:740px){
+ .training-bar{padding:1px 0 0}
+ .training-main{gap:6px}
+ .training-main .training-actions{display:grid;grid-template-columns:repeat(4,minmax(0,auto));width:100%}
+ .training-main .training-actions button{margin:0;padding:5px;gap:4px;font-size:14px;line-height:1.24}
+ .training-main .stats{margin:0;display:grid;grid-template-columns:minmax(0,.58fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.35fr);gap:7px}
+ .training-main .stat>span{font-size:13px}
+ .training-main .stat strong{font-size:clamp(14px,4vw,17px)}
+ .training-main .stat {flex-direction:column;gap:3px}
+ .training-main .stat>span{font-size:13px;line-height:1.35}
+ .training-main .stat:nth-child(n+3) strong{font-size:clamp(14px,3.85vw,17px)}
+ .training-main .stat:nth-child(3){border:0;padding:0}
+ .training-bar .status-line{margin:2px 0 0}
+ .training-bar .status-line .status{font-size:13px}
+ .training-bar .training-secondary{align-items:center;justify-content:space-between;gap:0;flex-wrap:nowrap}
+ .training-secondary .workspace-nav{gap:8px;flex:1;justify-content:flex-start}
+ .workspace-nav button,.workspace-nav button[aria-selected=true]{min-height:38px;line-height:1.25;font-size:14px;padding:5px 1px}
+ .training-secondary .toolbar-extras{gap:1px;margin:0 0 2px}
+ .toolbar-extras #settings-toggle,.toolbar-extras .display-options>summary{font-size:0;line-height:0;gap:0;display:grid;place-content:center;padding:3px;width:32px;height:32px}
+ .lab-layout{margin-top:11px}
+ .plot-panel>.section-top{margin-bottom:5px}
+ #view-overview .first-guide{gap:3px}
+ .lesson-heading select{max-width:170px}
+ .network-toolbar label{flex-wrap:wrap;max-width:100%}
+}
+@media(max-width:325px) {
+ .training-main .training-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-main .stats{grid-template-columns:1fr 1fr}
+ .training-main .stat:nth-child(-n+2){flex-direction:row;justify-content:flex-start;gap:8px}
+ .training-main .stat:nth-child(n+3){flex-direction:column}
+ .training-secondary .workspace-nav{gap:4px}
+ .workspace-nav button,.workspace-nav button[aria-selected=true]{font-size:13px}
+}
+
+#play::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M6%204L20%2012L6%2020Z%22%2F%3E%3C%2Fsvg%3E")}
+#play[data-playing]::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M6%204H9V20H6ZM15%204H18V20H15Z%22%2F%3E%3C%2Fsvg%3E")}
+#reset::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M3%204V10H9%20M3%2010A9%209%200%201%201%205%2018%22%2F%3E%3C%2Fsvg%3E")}
+#walkthrough::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M2%207L12%202L22%207L12%2012ZM2%2012L12%2017L22%2012M2%2017L12%2022L22%2017%22%2F%3E%3C%2Fsvg%3E")}
+#settings-toggle::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M4%207H7M11%207H20M4%2017H13M17%2017H20%20M7%207A2%202%200%201%200%2011%207A2%202%200%201%200%207%207M13%2017A2%202%200%201%200%2017%2017A2%202%200%201%200%2013%2017%22%2F%3E%3C%2Fsvg%3E")}
+.display-options>summary::before{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M4%2018A10%2010%200%201%201%2020%2018M11%2013L16%208M10%2014A2%202%200%201%200%2014%2014A2%202%200%201%200%2010%2014%22%2F%3E%3C%2Fsvg%3E")}
+.display-options>summary{display:inline-flex;align-items:center;gap:6px}
+:is(#play,#walkthrough,#reset,#settings-toggle,.display-options>summary)::before{content:'';display:inline-block;width:16px;height:16px;background:currentColor;mask:var(--glyph) center/contain no-repeat}
+@media(max-width:740px){
+ #walkthrough::before,#reset::before{display:none}
+ .display-options>summary::before,#settings-toggle::before{width:18px;height:18px}
+}

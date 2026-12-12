@@ -442,7 +442,7 @@ const exact = {
   "原子贡献是模型数学分解；不变能量的梯度也可产生等变力。": "Atomic terms form a model-dependent decomposition. The gradient of an invariant energy produces equivariant forces.",
   "教学简化模型 · 本地 CPU": "Teaching models · local CPU",
   "当前为原理观察：使用固定示例权重。": "Principle mode uses fixed example weights.",
-  "中心＋四邻居": "Centre and four neighbours",
+  "中心＋四邻居": "Centre + 4",
   "改动立即重算；各章共用构型。此处为原理模式；真实优化请切换训练实验。": "Edits recompute the result and carry across chapters. Switch to Training to optimize the model.",
   "下列系数参与实际计算；固定种子 42，未使用物理数据训练。": "These coefficients enter the calculation. The example uses seed 42 and untrained parameters.",
   "精确编辑原子 · 添加／删除／选择中心": "Edit atom coordinates, add or remove an atom, or select a centre",

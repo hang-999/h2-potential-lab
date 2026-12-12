@@ -4,7 +4,7 @@ import {mountExample} from '../reader/examples.mjs';
 import legacyEquations from '../reader/legacy-anchors.json';
 import {renderPaperFigure} from './figure-cards.mjs';
 import {mountModelStudio} from './studio-ui.mjs';
-import {sourcePanel,formatProseCode} from './code-panel.mjs';
+import {sourcePanel,formatProseCode,toggleLineNumbers,formatOutput} from './code-panel.mjs';
 import {watchInlineMath} from './inline-layout.mjs';
 import {makeSearchIndex,findLectureMatches,cachedResource} from './lecture-search.mjs';
 import {openItems,restoreItems,readVisit,updateVisit} from './lecture-position.mjs';
@@ -45,7 +45,7 @@ const shortTitle = {
 };
 
 let active, catalog, chapterCache = new Map(), plotlyPromise, themeObserver;
-const lectureSearch=cachedResource(async()=>makeSearchIndex(JSON.parse(await inflate('search')),getCatalog().chapters));
+export const lectureSearch=cachedResource(async()=>makeSearchIndex(JSON.parse(await inflate('search')),getCatalog().chapters));
 let lang = preference('language', 'zh'), origin = preference('origin', 'upstream');
 
 function preference(key, initial) {
@@ -166,7 +166,7 @@ function outputs(s, cell) {
       const select = scenes.length > 1 ? '<label class="fb-scene-picker">' + tr('查看 ', 'View ') + '<select data-scene-select="' + i + '"><option value="all">' + tr('全部子图', 'All subplots') + '</option>' + scenes.map((key, j) => '<option value="' + key + '">' + escape(cleanSourceTitle(o.figure.layout.annotations?.[j]?.text || tr('子图 ', 'Subplot ') + (j + 1))) + '</option>').join('') + '</select></label>' : '';
       return '<figure>' + select + '<div class="fb-plot" data-figure="' + i + '" style="height:' + height + 'px" aria-label="' + escape(o.text || title(s.id) + ' 3D') + '"><span>' + tr('正在载入三维交互图…', 'Loading interactive 3D figure…') + '</span></div><figcaption>' + tr('按住拖动旋转，工具栏可缩放。', 'Drag to rotate; use toolbar to zoom. ') + '<button type="button" data-reset-plot="' + i + '">' + tr('重置视角', 'Reset camera') + '</button></figcaption></figure>';
     }
-    return '<pre tabindex="0"><code>' + escape(o.text) + '</code></pre>';
+    return '<pre tabindex="0"><code>' + formatOutput(o.text) + '</code></pre>';
   }).join('') + '</div>';
 }
 
@@ -222,7 +222,7 @@ function toc(s) {
   const guideLinks = s.ctx.guides[s.id]
     ? '<a class="fb-l2" href="' + url(s.id) + '&amp;section=focus">'+tr('本章导读与算例','Study notes and example')+'</a>'
     : '';
-  const items = (meta(s.id)?.outline || []).map(row => {
+  const items = (meta(s.id)?.outline || []).filter(row=>row.level!==1).map(row => {
     const cell=s.data?.cells.find(c=>c.id===row.cell);
     const source=cell && [...references.readingHtml(s.id,cell,lang).matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi)][row.index]?.[2];
     const raw=source ? course.baseTitle(source.replace(/<\/?a(?:\s[^>]*)?>/gi,'')) : escape(row.title[lang]);
@@ -234,8 +234,9 @@ function toc(s) {
   return guideLinks + items + tailLink;
 }
 
+const contentsIcon='<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7-.5 10 2 3-2.5 6-3 10-2V4c-3-1-6-1-10 2Z M12 6v15"/></svg>';
 function menu(s) {
-  return '<div class="br-tools"><a class="br-book-home" href="#/prep">'+tr('讲义目录','Lecture contents')+'</a></div>'+
+  return '<div class="br-tools"><a class="br-book-home" href="#/prep">'+contentsIcon+tr('讲义目录','Lecture contents')+'</a></div>'+
     parts.map(([part, chapters]) => {
       const heading='<h2>'+escape(part[lang])+'</h2>';
       const items=chapters.map(id => {
@@ -244,10 +245,7 @@ function menu(s) {
           (chapterNumber(id)?'<span>'+chapterNumber(id)+'</span>':'')+'<b>'+escape(navTitle(s,id))+'</b>'+
           (s.ctx.progress.done.includes(id)?'<i aria-label="'+tr('已读','Read')+'">✓</i>':'')+'</a>';
       }).join('');
-      if(chapters.some(id=>modelByChapter.has(id))) {
-        return '<section><details class="fb-model-part"'+(!s.id||chapters.includes(s.id)?' open':'')+'><summary>'+heading+'</summary>'+items+'</details></section>';
-      }
-      return '<section>'+heading+items+'</section>';
+      return '<section><details class="fb-model-part"'+(!s.id||chapters.includes(s.id)?' open':'')+'><summary>'+heading+'</summary>'+items+'</details></section>';
     }).join('');
 }
 
@@ -271,7 +269,7 @@ function partNavigation(compact) {
     return '<select data-part-select aria-label="'+label+'">'+parts.map(([part])=>
       '<option value="'+part.key+'">'+escape(part[lang])+'</option>').join('')+'</select>';
   }
-  return '<nav class="fb-parts" aria-label="'+label+'"><strong>'+tr('全书目录','Contents')+'</strong>'+
+  return '<nav class="fb-parts" aria-label="'+label+'"><strong>'+contentsIcon+tr('全书目录','Contents')+'</strong>'+
     parts.map(([part])=>'<a data-part="'+part.key+'" href="#/prep?section=course-'+part.key+'">'+
       escape(part[lang])+'</a>').join('')+'</nav>';
 }
@@ -308,12 +306,16 @@ function home(s) {
   const resumedPart=retiredBooks.indexOf(resume);
   const resumedSection=resumedPart===0?'III':'IV';
   const resumeHref=resumedPart<0 ? url(resume,s.ctx.progress.positions?.[resume]) : '#/prep?section=course-'+resumedSection;
-  return '<header class="br-title"><h1>'+tr('系统讲义','Systematic lectures')+'</h1></header>'+
+  const readable=ids.filter(chapterNumber);
+  const completed=readable.filter(id=>s.ctx.progress.done.includes(id)).length;
+  return '<header class="br-title fb-catalog-intro"><h1>'+tr('系统讲义','Systematic lectures')+'</h1>'+
+    '<p>'+tr('从一个三原子构型出发，学习怎样把坐标写成图、把方向编码进特征，再由原子环境预测能量与力。','Start with three atoms. Learn to construct a graph from their coordinates, encode directions in features and predict energy and forces from local environments.')+'</p>'+
+    (completed?'<p class="fb-read-progress">'+tr('已读章节','Chapters read')+' <b>'+completed+' / '+readable.length+'</b><progress aria-label="'+tr('已读章节','Chapters read')+'" value="'+completed+'" max="'+readable.length+'"></progress></p>':'')+'</header>'+
     (resume?'<p class="br-actionrow"><a href="'+resumeHref+'">'+tr('继续阅读 ','Resume ')+escape(resumedPart<0?numberedTitle(s,resume):course.getPart(resumedSection)[lang])+'</a></p>':'')+
     '<div class="br-outline">' + parts.map(([part, list]) => '<section id="fb-course-' + part.key + '" data-sect="course-' + part.key + '"><h2>' + escape(part[lang]) + '</h2>' +
       (['III','IV'].includes(part.key)&&s.ctx.progress.historyDone?.includes(retiredBooks[part.key==='III'?0:1])?'<p class="fb-note-muted">'+tr('学习记录：旧版模型综述已读。','Reading history: the earlier model overview was marked as read.')+'</p>':'') +
       '<p>'+escape(transitions.parts[part.key][lang==='zh'?0:1])+'</p>'+
-      '<table><tbody>' + list.map(id => {
+      '<table aria-label="'+escape(part[lang])+'"><tbody>' + list.map(id => {
       const summary = formatMathText(meta(id).summary[lang]);
       const model=modelByChapter.get(id);
       const done=s.ctx.progress.done.includes(id)?'<span class="fb-completed">✓ '+tr('已读','Read')+'</span>':'';
@@ -341,7 +343,7 @@ function footer(s) {
   const position=ids.indexOf(s.id), previous=ids[position-1], next = ids[position + 1];
   const isDone = s.ctx.progress.done.includes(s.id);
   return guideTransferCard(s) +
-    '<div class="br-actionrow">' + (chapterNumber(s.id) ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
+    '<div class="br-actionrow fb-read-actions">' + (chapterNumber(s.id) ? '<button type="button" data-full-read aria-pressed="' + isDone + '">' + (isDone ? tr('✓ 已读', '✓ Read') : tr('标为已读', 'Mark as read')) + '</button>' : '') +
     (previous ? '<a rel="prev" href="'+url(previous)+'">← '+tr('上一篇 · ','Previous · ')+escape(numberedTitle(s,previous))+'</a>' : '') +
     (next ? '<a rel="next" href="' + url(next) + '">' + tr('下一篇 · ', 'Next · ') + escape(numberedTitle(s, next)) + ' →</a>' : '<a href="#/prep">' + tr('返回全书目录', 'Back to Course Home') + '</a>') + '</div>' + supplement(s);
 }
@@ -369,6 +371,16 @@ function headReferences(s,article) {
     if(!heading)continue;
     if(heading.matches('h1') && heading.firstChild?.nodeType===Node.TEXT_NODE)
       heading.firstChild.textContent=course.baseTitle(heading.firstChild.textContent);
+    // Give a model title and its question an intentional break on narrow screens.
+    if(heading.matches('h1') && modelByChapter.has(s.id) && heading.childNodes.length===1){
+      const parts=heading.textContent.split(' · ');
+      if(parts.length===2){
+        const divider=document.createElement('span'),subtitle=document.createElement('span');
+        divider.className='fb-chapter-separator';divider.textContent=' · ';
+        subtitle.className='fb-chapter-subtitle';subtitle.textContent=parts[1];
+        heading.replaceChildren(parts[0],divider,subtitle);
+      }
+    }
     heading.dataset.fragment=row.id;
     markHeading(heading,row.number);
     const permalink=document.createElement('a');
@@ -394,6 +406,8 @@ function attachObject(s,el,r) {
   }else{
     a.textContent=labels[r.kind]+' '+r.number;
     if(r.kind==='code' && el.matches('.br-codeblock')) el.querySelector('.br-codelabel').prepend(a);
+    else if(el.matches('figure[data-paper-id]'))el.querySelector('.fb-paper-heading').prepend(a);
+    else if(el.matches('figure.primer-diagram') && el.querySelector('figcaption'))el.querySelector('figcaption').prepend(a);
     else el.before(a);
   }
 }
@@ -410,14 +424,59 @@ function objectReferences(s,article) {
   for(const r of meta(s.id)?.objects||[])attachObject(s,cells.get(r.cell)?.[r.kind]?.[r.index-1],r);
 }
 
+function angleComparison(language) {
+  const label=language==='zh'?'两条 O–H 键各长 1 Å，键角从 90° 减小到 60°。':'Two 1 Å O–H bonds bend from 90° to 60°.';
+  const pair=(angle,origin)=>{
+    const radians=angle*Math.PI/180,x=Math.cos(radians),y=Math.sin(radians);
+    return `<g transform="translate(${origin} 99)">
+      <path d="M0 0H70 M0 0L${70*x} ${-70*y}" fill="none" stroke="var(--blue)" stroke-width="2.6"/>
+      <path d="M27 0A27 27 0 0 0 ${27*x} ${-27*y}" fill="none" stroke="var(--orange)" stroke-width="1.8"/>
+      <text x="${angle===90?35:44}" y="-20" font-weight="600">${angle}°</text>
+      <circle r="13" fill="var(--fb-oxygen)"/><text y="5" fill="white" font-weight="650">O</text>
+      <g stroke="var(--blue)" stroke-width="1.8" fill="var(--panel)"><circle cx="70" r="12"/><circle cx="${70*x}" cy="${-70*y}" r="12"/></g>
+      <text x="70" y="5">H</text><text x="${70*x}" y="${5-70*y}">H</text>
+    </g>`;
+  };
+  return `<svg class="fb-bend" viewBox="0 0 278 126" role="img" aria-label="${label}" fill="currentColor" text-anchor="middle" font-size="14">
+    ${pair(90,28)}${pair(60,178)}
+    <path d="M113 66H145m-6-6 6 6-6 6" fill="none" stroke="var(--muted)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+  </svg>`;
+}
+
+// Attach labels by stable bilingual cell IDs. Other quotations and editorial
+// notes retain their own wording without a second "Note" or "Definition".
+function labelExplanations(article) {
+  const concepts = [
+    ['9292c0bf','群表示','Group representation'],
+    ['dda02aa4','不可约表示','Irreducible representation'],
+    ['7bfdbd7e','距离特征与不变性','Invariance from pair distances'],
+    ['f01cb5d5','球谐函数的宇称','Parity of spherical harmonics']
+  ];
+  for(const [id,zh,en] of concepts){
+    const quote=article.querySelector('[data-cell="'+id+'"] blockquote');
+    if(!quote)continue;
+    const title=document.createElement('strong');
+    title.className='fb-concept-label';
+    title.textContent=tr(zh,en);
+    quote.prepend(title);
+    quote.classList.add('fb-concept');
+  }
+}
+
 function showChapter(s) {
   clearPlots(s);
   const article = s.root.querySelector('.br-article');
-  const part=course.getPart(course.getChapter(s.id).part);
-  article.innerHTML = '<div class="fb-byline"><a href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a></div>' +
-    (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
+  article.innerHTML = (s.data.cells.some(c => c.kind === 'markdown' && /<h1[\s>]/.test(c.html[lang])) ? '' : '<h1>' + escape(title(s.id)) + '</h1>') +
     s.data.cells.map(c => cellHtml(s, c)).join('') + footer(s);
   headReferences(s,article);
+  labelExplanations(article);
+  if(s.id==='model-deeppot'){
+    const opening=article.querySelector('.studio-opening');
+    if(opening){
+      opening.classList.add('fb-deeppot-lead');
+      opening.insertAdjacentHTML('beforeend',angleComparison(lang));
+    }
+  }
   if(s.id==='bibliography')article.querySelector('h1')?.insertAdjacentHTML('afterend',creditsPanel());
   article.querySelector('h1')?.insertAdjacentHTML('afterend',learningQuestion(s));
   for(const slot of article.querySelectorAll('[data-paper-figure]'))slot.innerHTML=renderPaperFigure(slot.dataset.paperFigure,lang);
@@ -444,7 +503,7 @@ function showChapter(s) {
   const outline = toc(s);
   if (right) right.innerHTML = '<p>' + tr('本页内容', 'On this page') + '</p>' + outline;
   if (compact) compact.innerHTML = outline;
-  s.headings=[...article.querySelectorAll('h1[data-fragment],h2[data-fragment],h3[data-fragment],h4[data-fragment]')];
+  s.headings=[...article.querySelectorAll('h2[data-fragment],h3[data-fragment],h4[data-fragment]')];
   s.outlineLinks=new Map([...s.root.querySelectorAll('.br-right a')].map(link=>[link.getAttribute('href'),link]));
   updateOutline(s);
 }
@@ -505,7 +564,9 @@ function formatDisplayMath(article){
 function shell(s) {
   const outline = s.id ? toc(s) : '';
   const sidebar=s.id?'<aside class="br-left" aria-label="'+tr('全书目录','Lecture contents')+'">'+menu(s)+'</aside>':partNavigation(false);
-  const toggle=s.id?'<button type="button" data-full-nav aria-label="'+tr('展开或收起全书目录','Toggle lecture contents')+'">☰ '+tr('目录','Contents')+'</button>':partNavigation(true);
+  const part=s.id ? course.getPart(course.getChapter(s.id).part) : null;
+  const toggle=s.id?'<button type="button" data-full-nav aria-label="'+tr('展开或收起全书目录','Toggle lecture contents')+'" title="'+tr('讲义目录','Lecture contents')+'"><svg viewBox="0 0 24 24" fill="none" width="17" height="17" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>'+tr('目录','Contents')+'</span></button>'+
+    '<a class="fb-byline" href="#/prep?section=course-'+part.key+'">'+escape(part[lang])+'</a>':partNavigation(true);
   const right=s.id?'<aside class="br-right" aria-label="'+tr('页内目录','Page outline')+'"><p>'+tr('本页内容','On this page')+'</p>'+outline+'</aside>':'';
   s.root.innerHTML='<div class="br-layout'+(!s.id?' br-catalog':s.ctx.progress.collapsed?' br-collapsed':'')+'" data-full-book lang="'+(lang==='zh'?'zh-CN':'en')+'">'+sidebar+
     '<div class="br-content"><div class="br-bar fb-bar">'+toggle+tools(s)+'<button type="button" data-full-search aria-haspopup="dialog">'+tr('搜索讲义','Search lectures')+'</button></div>'+
@@ -515,6 +576,15 @@ function shell(s) {
     '<label class="br-search-filter">'+tr('范围','Scope')+' <select data-lecture-filter>'+[['all',tr('全部','All')],['eq',tr('公式','Equations')],['code',tr('代码','Code')],['fig',tr('图','Figures')]].map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select></label>'+
     '<nav class="br-results" aria-live="polite"></nav></dialog>';
   s.root.dataset.readerId = 'original:' + s.id;
+  if(s.id){
+    const layout=s.root.querySelector('[data-full-book]');
+    layout.insertAdjacentHTML('beforeend','<dialog class="fb-drawer" aria-label="'+tr('全书目录','Table of contents')+'"><button type="button" data-close-drawer aria-label="'+tr('关闭目录','Close contents')+'"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button><nav></nav></dialog>');
+    const drawer=layout.querySelector('.fb-drawer');
+    drawer.addEventListener('close',()=>drawer.querySelector('nav').replaceChildren());
+    drawer.addEventListener('click',e=>{
+      if(e.target.closest('a,[data-close-drawer]') || (e.target===drawer && e.clientX>=drawer.getBoundingClientRect().right)) drawer.close();
+    });
+  }
   const bar=s.root.querySelector('.fb-bar');
   s.barObserver?.disconnect();
   s.barObserver=new ResizeObserver(()=>{
@@ -526,8 +596,7 @@ function shell(s) {
   updateNav(s);
 }
 
-function revealCurrentChapter(s) {
-  const panel=s.root.querySelector('.br-left');
+function revealCurrentChapter(s,panel=s.root.querySelector('.br-left')) {
   const current=panel?.querySelector('[aria-current="page"]');
   if(!current || panel.clientHeight===0)return;
   const offset=current.getBoundingClientRect().top-panel.getBoundingClientRect().top;
@@ -538,7 +607,7 @@ function revealCurrentChapter(s) {
 function updateNav(s) {
   const layout = s.root.querySelector('[data-full-book]');
   if (!layout) return;
-  layout.querySelector('[data-full-nav]')?.setAttribute('aria-expanded', String(matchMedia('(max-width:1000px)').matches ? layout.classList.contains('br-open') : !layout.classList.contains('br-collapsed')));
+  layout.querySelector('[data-full-nav]')?.setAttribute('aria-expanded', String(matchMedia('(max-width:1000px)').matches ? layout.querySelector('.fb-drawer')?.open : !layout.classList.contains('br-collapsed')));
   if(s.id)revealCurrentChapter(s);
 }
 
@@ -750,6 +819,7 @@ function setCodeExpanded(panel,expanded){
   if(!button)return;
   panel.querySelector('pre').hidden=!expanded;
   button.setAttribute('aria-expanded',String(expanded));
+  panel.querySelector('[data-code-lines]').disabled=!expanded;
   button.textContent=expanded?tr('收起','Collapse'):tr('展开','Expand');
 }
 
@@ -824,7 +894,7 @@ export function openOriginalSearch() {
     }else if(e.target===dlg||e.target.closest('[data-close-search]')){dlg.close();}
   };
   dlg.onclose=()=>{
-    if(!dlg.open&&!following&&active===s&&route===location.hash){save(false);s.root.querySelector('[data-full-search]')?.focus({preventScroll:true});}
+    if(!dlg.open&&!following&&active===s&&route===location.hash){save(false);(document.getElementById('global-search') || s.root.querySelector('[data-full-search]'))?.focus({preventScroll:true});}
   };
 }
 
@@ -851,12 +921,19 @@ function events(s) {
       void loadChapter(s);
     } else if (b.hasAttribute('data-full-nav')) {
       const layout = s.root.querySelector('[data-full-book]');
-      if (matchMedia('(max-width:1000px)').matches) layout.classList.toggle('br-open');
+      if (matchMedia('(max-width:1000px)').matches) {
+        const drawer=layout.querySelector('.fb-drawer');
+        drawer.querySelector('nav').innerHTML=menu(s);
+        drawer.onclose=()=>updateNav(s);
+        drawer.showModal();
+        revealCurrentChapter(s,drawer);
+      }
       else { s.ctx.progress.collapsed = layout.classList.toggle('br-collapsed'); s.ctx.save(); }
       updateNav(s);
     }
     else if (b.hasAttribute('data-full-search')) openOriginalSearch();
     else if (b.hasAttribute('data-full-copy')) void copyCode(b);
+    else if (b.hasAttribute('data-code-lines')) toggleLineNumbers(b);
     else if (b.hasAttribute('data-code-toggle')) setCodeExpanded(b.closest('.br-codeblock'),b.getAttribute('aria-expanded')!=='true');
     else if (b.hasAttribute('data-full-read')) {
       const p = s.ctx.progress, was = p.done.includes(s.id);

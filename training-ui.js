@@ -5,6 +5,14 @@ import {createTrainingInspector} from './training-inspector.js';
 // The solver and the gradient-based models use different objectives and units.
 const trainingCopy={
   "重置":"Reset",
+  "预测结果":"Prediction",
+  "A · 伸缩与弯曲":"A · Stretch/bend",
+  "B · 四配位":"B · Tetrahedral",
+  "C · 角关联":"C · Angular",
+  "标量消息":"Scalar messages",
+  "向量消息 · PaiNN":"Vectors · PaiNN",
+  "张量消息 · NequIP":"Tensors · NequIP",
+  "高阶关联 · MACE":"Correlations · MACE",
   "知道了":"Got it",
   "原理观察":"Principle",
   "训练实验":"Training",
@@ -76,6 +84,14 @@ globalThis.MLIPi18n?.register(trainingCopy,[
  [/全部训练构型共同参与求解 · 迭代 (\d+)/g,'All training structures · iteration $1'],
  [/\b(\d+) 个构型/g,'$1 structures']
 ],Object.fromEntries(Object.entries(trainingCopy).filter(([k])=>k.length>=4)));
+// CSS masks leave translated button text and its accessible name intact.
+function installLabIcons(root) {
+ if (typeof globalThis.courseIcon !== 'function') return;
+ for(const icon of ['play','pause','rotate-ccw','settings-2','layers','orbit','view','focus','chevron-down']) {
+  const svg=globalThis.courseIcon(icon,16);
+  if(svg)root.style.setProperty('--lab-'+icon,'url("data:image/svg+xml,'+encodeURIComponent(svg.includes('xmlns=')?svg:svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")');
+ }
+}
 const Diagnostics=globalThis.MLIPDiagnostics;
 const METHODS={
  acsf:{name:'ACSF · 元素网络',case:'A',detail:'固定径向与角向描述符，训练元素分支网络的全部权重。',formula:'Gᵢ/2 → 标准化 → MLPZᵢ；Ê = μE + σE(offset + Σεᵢ)',family:'固定表示 / 可训练网络'},
@@ -118,7 +134,7 @@ function errorsForIds(display,ids){
 
 /** The UI reads worker snapshots. It never changes numerical model parameters. */
 export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChange=null}={}){
- const uid='train-'+Math.random().toString(36).slice(2,8),sessions=new Map(),comparisons=[];let active='acsf',shown=false,scene=null,chart='slice',plotScale='locked',probeTimer=0,pendingProbe=null,renderTimer=0,animationFrame=0,workspace='overview',quantity='energy',diagnosticSplit='validation',symmetryMode=false,symmetryChoice=null,inspector=null,inspectionTimer=0;
+ const uid='train-'+Math.random().toString(36).slice(2,8),sessions=new Map(),comparisons=[];let active='acsf',shown=false,scene=null,chart='slice',plotScale='auto',probeTimer=0,pendingProbe=null,renderTimer=0,animationFrame=0,workspace='overview',quantity='energy',diagnosticSplit='validation',symmetryMode=false,symmetryChoice=null,inspector=null,inspectionTimer=0;
  const $=id=>host.querySelector(`[data-tr="${id}"]`),post=(type,extra={})=>{const s=session();if(['prepare','cancel','step','play'].includes(type))s.lessonRequest=(s.lessonRequest||0)+1;if(type==='prepare')s.preparing=true;if(['cancel','step','play'].includes(type))s.preparing=false;if(['prepare','cancel','commit'].includes(type))extra={...extra,lessonRequest:s.lessonRequest||0};if(type==='select')extra={sampleId:s.sampleId,atomIndex:s.atomIndex,paramIndex:s.paramIndex,...extra};if(type==='probe')s.sampleId=null;if(['probe','select'].includes(type))extra={...extra,viewRequestId:++s.viewRequestId};worker.postMessage({type,session:active,version:s.version,...extra});};
  let onboardingDismissed=false;try{onboardingDismissed=localStorage.getItem('mlip-training-intro-dismissed')==='1';}catch{}
  const session=()=>sessions.get(active);
@@ -136,7 +152,7 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
  <details class="tr-settings" data-tr="drawer"><summary>高级设置与导入导出</summary><div class="tr-settings-body"><p>模型、数据或训练参数修改后，点击“应用并重新初始化”。相机、探针和播放速度立即生效。</p><div data-tr="fields" class="tr-fields"></div><div class="tr-settings-actions"><label>每秒更新上限<input type="number" data-tr="speed" min="1" max="100" step="1" value="30"></label><button data-tr="csv">导出 CSV</button><button data-tr="apply" class="primary">应用并重新初始化</button><button data-tr="undo">撤销编辑</button><button data-tr="defaults">恢复默认（待应用）</button><button data-tr="export-config">导出配置 JSON</button><button data-tr="import-config">导入配置</button><input data-tr="config-file" type="file" accept=".json,application/json" hidden></div><p class="tr-note">配置文件不保存训练权重和进度。固定种子与同一配置可重现实验。</p></div></details>
  <div class="tr-workspace"><div class="tr-visual">
  <section class="tr-scene-card"><div class="tr-card-title"><h2>选中构型</h2><span data-tr="sample-status" class="tr-note"></span><button data-tr="fit-scene">适配结构</button></div><div data-tr="scene" class="tr-scene"></div><div class="tr-atom-row"><span>原子</span><div data-tr="atom-buttons"></div><output data-tr="atom-info"></output></div><div class="tr-prediction"><div><span>参考能量</span><strong data-tr="reference">—</strong></div><div><span>模型预测</span><strong data-tr="prediction">—</strong></div><div><span>预测 − 参考</span><strong data-tr="residual">—</strong></div></div></section>
- <section class="tr-chart-card"><div class="tr-chart-tabs" role="tablist" aria-label="训练图表"><button data-chart="slice" role="tab" aria-selected="true">能量切片</button><button data-chart="scatter" role="tab" aria-selected="false">验证集拟合</button><button data-chart="history" role="tab" aria-selected="false">误差历史</button><label>纵轴<select data-tr="scale"><option value="locked">锁定参考范围</option><option value="auto">自动</option></select></label></div><div class="tr-svg-holder" data-tr="plot"></div><div data-tr="plot-legend" class="tr-plot-legend"></div><div class="tr-probe"><label>扫描<select data-tr="axis"><option value="angle">夹角 / °</option><option value="bond">键长 / Å</option></select></label><input type="range" data-tr="probe" aria-label="能量切片探针" min="0" max="1" step="0.001" value=".5"><output data-tr="probe-value">—</output></div><p data-tr="slice-note" class="tr-note">一维切片固定其他自由度；验证指标使用完整验证集。</p></section>
+ <section class="tr-chart-card"><div class="tr-chart-tabs" role="tablist" aria-label="训练图表"><button data-chart="slice" role="tab" aria-selected="true">能量切片</button><button data-chart="scatter" role="tab" aria-selected="false">验证集拟合</button><button data-chart="history" role="tab" aria-selected="false">误差历史</button><label>纵轴<select data-tr="scale"><option value="locked">锁定参考范围</option><option value="auto" selected>自动</option></select></label></div><div class="tr-svg-holder" data-tr="plot"></div><div data-tr="plot-legend" class="tr-plot-legend"></div><div class="tr-probe"><label>扫描<select data-tr="axis"><option value="angle">夹角 / °</option><option value="bond">键长 / Å</option></select></label><input type="range" data-tr="probe" aria-label="能量切片探针" min="0" max="1" step="0.001" value=".5"><output data-tr="probe-value">—</output></div><p data-tr="slice-note" class="tr-note">一维切片固定其他自由度；验证指标使用完整验证集。</p></section>
  </div><aside class="tr-calculation">
  <section class="tr-stage-card"><div class="tr-card-title"><h2>一次真实更新</h2><span data-tr="stage-badge" class="tr-stage-badge">实时观察</span></div><div data-tr="stage-tabs" class="tr-stages" role="tablist" aria-label="训练计算阶段"></div><h3 data-tr="stage-title">前向计算</h3><p data-tr="stage-description"></p><div data-tr="formula" class="tr-formula"></div><div data-tr="stage-values" class="tr-core-values"></div><div class="tr-stage-actions"><button data-tr="lesson" class="primary">准备下一次更新</button><button data-tr="next-stage" hidden>下一阶段 →</button><button data-tr="replay" hidden>回放</button><button data-tr="cancel" hidden>退出讲解</button><label>动画<select data-tr="animation"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div><p data-tr="transaction-note" class="tr-note">前三阶段读取冻结记录；提交时仅更新一次参数。</p><details class="tr-calculation-detail"><summary>查看选中样本的实际计算</summary><div data-tr="model-trace"></div></details></section>
  <section class="tr-metrics-card"><div class="tr-card-title"><h2>完整数据集误差</h2><span data-tr="metric-step" class="tr-note"></span></div><div class="tr-metrics"><div><span>训练 RMSE / eV</span><strong data-tr="train-rmse">—</strong><small data-tr="train-extra"></small></div><div><span>验证 RMSE / eV</span><strong data-tr="val-rmse">—</strong><small data-tr="val-extra"></small></div></div><p data-tr="baseline" class="tr-note"></p></section>
@@ -145,12 +161,27 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
  <div class="tr-controls"><div class="tr-control-buttons"><button data-tr="play" class="primary">开始训练</button><button data-tr="step">＋1 Step</button><button data-tr="reset">重置</button></div><div class="tr-counts"><strong data-tr="count">Step 0</strong><span data-tr="epoch">等待初始化</span></div><div class="tr-score"><span>验证 RMSE / eV</span><strong data-tr="score">—</strong></div></div>
  <details class="tr-data-details"><summary>数据、当前 Batch 与实验说明</summary><p data-tr="model-detail"></p><p data-tr="case-detail"></p><div class="tr-data-legend"><span>蓝底：训练构型</span><span>橙底：验证构型</span><span data-tr="batch-key">外框：当前 Batch</span></div><div class="tr-residual-legend" aria-label="绝对残差（eV）"><strong>|预测 − 参考| / eV</strong><span class="res-low">&lt; 0.05</span><span class="res-med">0.05–&lt;0.15</span><span class="res-high">0.15–&lt;0.35</span><span class="res-extreme">≥ 0.35</span></div><div data-tr="sample-grid" class="tr-samples"></div><p data-tr="dataset-id" class="tr-note"></p></details><details class="tr-data-details"><summary>本次会话中的模型比较</summary><p>对照同一数据集的验证误差、更新次数和参数量。</p><div data-tr="comparison" class="tr-comparison"></div></details>`;
  host.insertBefore(host.querySelector('.tr-controls'),host.querySelector('.tr-workspace'));
+ // Short labels are presentation-only. Keep native option values, the current
+ // selection, keyboard navigation and full descriptions for accessibility.
+ const narrowToolbar=matchMedia('(max-width: 570px)');
+ function compactToolbarLabels(){
+  const cases={A:'A · 伸缩与弯曲',B:'B · 四配位',C:'C · 角关联'};
+  const models={messages:'标量消息',vectors:'向量消息 · PaiNN',harmonics:'张量消息 · NequIP',mace:'高阶关联 · MACE'};
+  for(const name of ['case','method'])for(const option of $(name).options){
+    const id=option.value,full=name==='case'?CASES[id]:METHODS[id].name;
+    option.setAttribute('aria-label',full);
+    option.textContent=narrowToolbar.matches?((name==='case'?cases:models)[id]??full):full;
+  }
+ }
+ compactToolbarLabels();
+ narrowToolbar.addEventListener('change',compactToolbarLabels);
  buildWorkspace();
  const source=document.getElementById('training-worker-source');
  if(!source)throw new Error('缺少训练 Worker 源码');
  const workerURL=URL.createObjectURL(new Blob([source.textContent],{type:'text/javascript'})),worker=new Worker(workerURL);
  inspector=createTrainingInspector($('inspector'),{onSelect:selectCalculation,onExplain:options=>requestInspection(options),onSymmetry:options=>requestSymmetry(options),onSample:selectSample});
  function buildWorkspace(){
+  installLabIcons(host);
   const old=host.querySelector('.tr-workspace'),tabs=document.createElement('nav'),pages=document.createElement('div');
   tabs.className='tr-workspace-nav';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','训练工作区');
   tabs.innerHTML=[['overview','拟合与诊断'],['computation','模型与计算'],['data','样本与批次']].map(([id,label])=>`<button role="tab" data-workspace="${id}" id="${uid}-${id}-tab" aria-controls="${uid}-${id}" aria-selected="${id==='overview'}" tabindex="${id==='overview'?0:-1}">${label}</button>`).join('');
@@ -160,7 +191,7 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   const controls=host.querySelector('.tr-control-buttons');
   controls.insertBefore($('lesson'),$('reset'));
   $('lesson').textContent='四阶段讲解';
-  $('settings').textContent='训练设置';
+  $('settings').textContent='训练设置';$('settings').title='训练设置';$('settings').setAttribute('aria-label','训练设置');
   $('drawer').id=uid+'-settings';
   $('settings').setAttribute('aria-controls',$('drawer').id);
   $('settings').setAttribute('aria-expanded',String($('drawer').open));
@@ -180,7 +211,9 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   brief.innerHTML='<h2>当前模型</h2><p data-tr="overview-detail"></p><div class="tr-formula" data-tr="overview-formula"></div>';
   brief.append($('operator-note'),$('initialization-note'),host.querySelector('.tr-data-label'),$('onboarding'));
   calculation.querySelector('.tr-metrics-card').after(brief);
-  calculation.prepend(host.querySelector('.tr-prediction'));
+  const predictionPanel=host.querySelector('.tr-prediction');
+  predictionPanel.insertAdjacentHTML('afterbegin','<h2>预测结果</h2>');
+  calculation.prepend(predictionPanel);
 
   const stageDetails=document.createElement('details');stageDetails.className='tr-stage-summary';stageDetails.innerHTML='<summary>当前阶段：公式、损失与更新说明</summary>';
   for(const name of ['stage-title','stage-description','formula','stage-values'])stageDetails.appendChild($(name));stage.appendChild(stageDetails);
@@ -255,12 +288,14 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   if(!m){$('family').textContent='01 / 对称性';$('title').textContent='选择模型，验证同一构型变换前后的预测';scene?.setVisible(false);return;}
   const s=sessions.get(m)??init(m);$('method').value=m;$('family').textContent=symmetryMode?'01 / 当前训练模型的对称性检查':METHODS[m].family;$('title').textContent=symmetryMode?'同一模型，改变构型的表示方式':METHODS[m].name+' · 训练实验';$('model-detail').textContent=METHODS[m].detail+' 本页模型为可训练的教学简化模型，不是完整工业架构。';
   $('overview-detail').textContent=METHODS[m].detail;
-  $('overview-formula').textContent=METHODS[m].formula;
+  if(m==='soap') {
+   $('overview-formula').innerHTML='<math display="block"><mrow><mover accent="true"><mi>E</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>μ</mi><mi>E</mi></msub><mo>+</mo><msub><mi>σ</mi><mi>E</mi></msub><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>α</mi><mi>n</mi></msub><mi>K</mi><mo stretchy="false">(</mo><mi>X</mi><mo>,</mo><msub><mi>X</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow></math>';
+  }else $('overview-formula').textContent=METHODS[m].formula;
   host.querySelector('[data-workspace=data]').textContent=m==='soap'?'样本与求解':'样本与批次';
   $('batch-key').hidden=m==='soap';
   host.querySelector('.tr-data-heading h2').textContent=m==='soap'?'核回归训练集':'真实样本与更新队列';
   host.querySelector('.tr-data-heading p').textContent=m==='soap'?'所有训练构型共同参与核求解。验证构型仅用于评估。':'训练与验证分开显示；点击构型联动拟合、模型计算和当前梯度。';
-  buildFields();render();if(!scene&&createScene)scene=createScene($('scene'),{onSelect:index=>{session().atomIndex=index;session().selection={...selection(),atomIndex:index};post('select',{atomIndex:index,paramIndex:session().paramIndex});renderScene();if(workspace==='computation')requestInspection();}});selectWorkspace(symmetryMode?'computation':s.workspace??'overview');if(s.camera)scene?.setCamera(s.camera);if(!s.initializing)post('snapshot');
+  buildFields();render();if(!scene&&createScene)scene=createScene($('scene'),{training:true,onSelect:index=>{session().atomIndex=index;session().selection={...selection(),atomIndex:index};post('select',{atomIndex:index,paramIndex:session().paramIndex});renderScene();if(workspace==='computation')requestInspection();}});selectWorkspace(symmetryMode?'computation':s.workspace??'overview');if(s.camera)scene?.setCamera(s.camera);if(!s.initializing)post('snapshot');
  }
  function releaseScene(){const s=session();if(scene&&s)s.camera=scene.getCamera();scene?.dispose();scene=null;}
  function hide(){const mode=document.getElementById('mode-controls');if(mode&&host.contains(mode))host.before(mode);pause();releaseScene();shown=false;host.hidden=true;clearTimeout(probeTimer);clearTimeout(inspectionTimer);probeTimer=0;pendingProbe=null;cancelAnimationFrame(animationFrame);scene?.setVisible(false);}
@@ -292,6 +327,7 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   const status=s.dirty?'设置待应用':s.initializing?'初始化中':s.error?'错误':s.preparing?'正在准备讲解':s.trace?'讲解中':s.running?'训练中':p?.finished?'完成':p?.step?'暂停':'待训练';
   $('training-status').textContent=soap&&s.running?'求解中':soap&&status==='待训练'?'待求解':status;$('initialization-note').textContent=p?.step===0?(soap?'初始化模型 · 核系数从零开始':'初始化模型 · 固定种子 '+s.cfg.seed)+(s.dirty?' · 图表仍为已提交设置':''):(soap?'模型与指标来自同一迭代':'模型与指标来自同一 Step');
   $('onboarding').hidden=onboardingDismissed||!p||p.step!==0||s.initializing||s.dirty||!!s.trace||s.running||!!s.error;
+ $('play').toggleAttribute('data-playing',s.running);
  $('play').textContent=s.running?'暂停':p?.finished?'已完成':p?.step?(soap?'继续求解':'继续训练'):(soap?'开始求解':'开始训练');$('play').disabled=busy||locked||p?.finished===true;$('step').textContent=soap?'＋1 迭代':'＋1 Step';$('step').disabled=busy||locked||s.running||p?.finished===true;$('lesson').disabled=busy||s.dirty||p?.finished===true;$('csv').disabled=busy||!p;$('speed').value=s.speed;$('count').textContent=`${soap?'迭代':'Step'} ${p?.step??0}`;$('epoch').textContent=soap?`${p?.parameterCount??0} 个核系数 · ${p?.finished?(p?.solver?.converged?'残差达标':'达到迭代上限'):'共轭梯度求解'}`:`Epoch ${p?.completedEpochs??0} / ${s.cfg.epochs} · ${p?.parameterCount??0} 参数`;$('next-stage').disabled=busy||s.committing;$('next-stage').textContent=s.phase===3?'提交这一次更新':s.phase===4?'更新已提交':'下一阶段 →';$('probe').disabled=!!s.trace;$('axis').disabled=!!s.trace;$('scan-mode').disabled=!!s.trace;$('direct').hidden=!['soap','moments'].includes(active);$('force').disabled=busy||!!s.trace;$('direct').disabled=busy||!!s.trace;}
  function metricsCards(items){return items.map(([label,value,unit=''])=>`<div><span>${escape(label)}</span><strong>${escape(typeof value==='number'?/编号|数量|样本数/.test(label)?value.toLocaleString():fmt(value):value??'—')}${unit?` <small>${escape(unit)}</small>`:''}</strong></div>`).join('');}
  function selectedTrace(){const s=session(),t=s.trace;if(t){const samples=s.phase===4&&t.afterSamples?.length?t.afterSamples:t.samples,sample=samples?.find(x=>x.id===s.sampleId)||samples?.[0];return sample?.trace??(s.phase===4?s.snapshot?.probe?.modelTrace:t.modelTrace);}return s.snapshot?.probe?.modelTrace??s.snapshot?.modelTrace;}
@@ -321,10 +357,10 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   renderControls();
  }
  function numericTable(rows){if(!rows?.length)return'<p>暂无数值。</p>';const keys=[...new Set(rows.flatMap(r=>typeof r==='object'&&r!==null?Object.keys(r):['value']))];return`<div class="tr-table-scroll"><table><thead><tr>${keys.map(k=>`<th>${escape(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>{const v=typeof r==='number'?r:r?.[k];return`<td>${escape(typeof v==='number'?(/^(构型|对照|参数量|Step|Epoch)$/.test(k)?String(v):fmt(v)):Array.isArray(v)?v.map(x=>typeof x==='number'?fmt(x,3):JSON.stringify(x)).join(', '):v??'—')}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;}
- function renderMetrics(){const s=session(),p=s.snapshot,m=s.trace?(s.phase===4?s.trace.afterMetrics:s.trace.beforeMetrics):p?.latest;for(const [key,set]of [['train','train'],['val','validation']]){$(key+'-rmse').textContent=fmt(m?.[set]?.rmse);$(key+'-extra').textContent=`MAE ${fmt(m?.[set]?.mae)} eV · MSE ${fmt(m?.[set]?.mse)} eV²`;}$('score').textContent=fmt(m?.validation?.rmse);$('metric-step').textContent=p?`同一模型 · ${active==='soap'?'迭代':'Step'} ${s.trace?s.trace.targetStep-(s.phase===4?0:1):p.step}`:'等待计算';const b=p?.baseline?.validation?.rmse??p?.baseline?.rmse;$('baseline').textContent=Number.isFinite(b)?`训练集均值基线：${fmt(b)} eV；验证 RMSE 改善 ${Number.isFinite(m?.validation?.rmse)&&b>0?(100*(1-m.validation.rmse/b)).toFixed(1):'—'}%。`:'验证点不参与标准化、梯度或核系数求解。';}
+ function renderMetrics(){const s=session(),p=s.snapshot,m=s.trace?(s.phase===4?s.trace.afterMetrics:s.trace.beforeMetrics):p?.latest;for(const [key,set]of [['train','train'],['val','validation']]){$(key+'-rmse').textContent=fmt(m?.[set]?.rmse);$(key+'-extra').textContent=`MAE ${fmt(m?.[set]?.mae)} eV\nMSE ${fmt(m?.[set]?.mse)} eV²`;}$('score').textContent=fmt(m?.validation?.rmse);$('metric-step').textContent=p?`同一模型 · ${active==='soap'?'迭代':'Step'} ${s.trace?s.trace.targetStep-(s.phase===4?0:1):p.step}`:'等待计算';const b=p?.baseline?.validation?.rmse??p?.baseline?.rmse;$('baseline').textContent=Number.isFinite(b)?`训练集均值基线：${fmt(b)} eV；验证 RMSE 改善 ${Number.isFinite(m?.validation?.rmse)&&b>0?(100*(1-m.validation.rmse/b)).toFixed(1):'—'}%。`:'验证点不参与标准化、梯度或核系数求解。';}
  function renderScene(){const s=session();if(!s||!shown)return;const p=s.snapshot,frozen=s.trace?displaySnapshot()?.data.find(q=>q.id===(s.sampleId??s.trace.batchIds[0])):null,probe=frozen?{...frozen,sampleId:frozen.id}:p?.probe,atoms=probe?.atoms??p?.atoms;if(!atoms?.length)return;
   s.atomIndex=Math.min(s.atomIndex,atoms.length-1);const chosen=selection(),modelTrace=s.inspection?.modelExplain?.trace??selectedTrace(),layer=modelTrace?.layers?.find(x=>x.round===chosen.round)??modelTrace?.layers?.at(-1),nodes=layer?.nodes,channel=chosen.channel??0,vector=nodes?.[s.atomIndex]?.v?.[channel],magnitude=vector?Math.hypot(...vector):0;
-  scene?.update({atoms,center:s.atomIndex,selected:s.atomIndex,cutoff:s.cfg.cutoff,highlight:Number.isInteger(chosen.edgeFrom)?[chosen.edgeFrom,s.atomIndex]:[],propagation:s.trace&&s.phase===3?'backward':'forward',vectors:magnitude>1e-12?[{index:s.atomIndex,vector,label:`潜在向量 v${channel+1}`,color:'#2878c8'}]:[],vectorScale:magnitude>1e-12?Math.min(1000,1/magnitude):1});const a=atoms[s.atomIndex];$('atom-buttons').innerHTML=atoms.map((x,i)=>`<button data-atom="${i}" aria-pressed="${i===s.atomIndex}">${escape(x.element)}${i+1}</button>`).join('');$('atom-buttons').querySelectorAll('button').forEach(b=>b.onclick=()=>{s.atomIndex=+b.dataset.atom;s.selection={...selection(),atomIndex:s.atomIndex};post('select',{atomIndex:s.atomIndex,paramIndex:s.paramIndex});renderScene();if(workspace==='computation')requestInspection();});$('atom-info').textContent=a?`${a.element}${s.atomIndex+1} · [${a.pos.map(x=>fmt(x,3)).join(', ')}] Å${magnitude?` · 第 ${layer.round} 轮 |v${channel+1}|=`+fmt(magnitude):''}`:'';
+  scene?.update({atoms,center:s.atomIndex,selected:s.atomIndex,cutoff:s.cfg.cutoff,highlight:Number.isInteger(chosen.edgeFrom)?[chosen.edgeFrom,s.atomIndex]:[],propagation:s.trace&&s.phase===3?'backward':'forward',vectors:magnitude>1e-12?[{index:s.atomIndex,vector,label:`潜在向量 v${channel+1}`,color:'#2878c8'}]:[],vectorScale:magnitude>1e-12?Math.min(1000,1/magnitude):1});const a=atoms[s.atomIndex];$('atom-buttons').innerHTML=atoms.map((x,i)=>`<button data-atom="${i}" data-element="${x.element}" aria-pressed="${i===s.atomIndex}">${escape(x.element)}${String(i+1).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d])}</button>`).join('');$('atom-buttons').querySelectorAll('button').forEach(b=>b.onclick=()=>{s.atomIndex=+b.dataset.atom;s.selection={...selection(),atomIndex:s.atomIndex};post('select',{atomIndex:s.atomIndex,paramIndex:s.paramIndex});renderScene();if(workspace==='computation')requestInspection();});$('atom-info').textContent=a?`${a.element}${s.atomIndex+1} · [${a.pos.map(x=>fmt(x,3)).join(', ')}] Å${magnitude?` · 第 ${layer.round} 轮 |v${channel+1}|=`+fmt(magnitude):''}`:'';
   $('reference').textContent=fmt(val(probe))+' eV';$('prediction').textContent=fmt(probe?.prediction)+' eV';$('residual').textContent=fmt(probe?.prediction-val(probe))+' eV';$('sample-status').textContent=probe?.sampleId?`构型 ${probe.sampleId} · ${p?.data?.find(q=>q.id===probe.sampleId)?.split==='validation'?'验证集':'训练集'}${s.trace?' · 冻结记录':''}`:(active==='soap'?`切片探针 · 迭代 ${p.step}`:`切片探针 · 模型 Step ${p.step}`);
  }
  /** Full-data display belongs to the same frozen model as the current phase. */
@@ -341,16 +377,17 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
    ];
    if(committed)series.push({name:'更新前',color:'var(--plot-comparison)',dash:'7 4',data:prediction(points(s.trace.beforeSlice))});
     if(!s.trace)comparisons.forEach((record,i)=>{if(Diagnostics.compatible(record,p)&&record.sliceKey===Diagnostics.sliceKey(slice))series.push({name:`对照 ${i+1} · ${record.name}`,color:['#8b5cf6','#c45188','#4d8b55'][i],dash:'7 4',data:prediction(record.slice.points)});});
-    return{xLabel:slice.label??(slice.axis==='bond'?'键长 / Å':'夹角 / °'),yLabel:residual?'预测 − 参考 / eV':'E / eV',series,probe:s.trace||p.probe?.sampleId?null:p.probe?.value,anchor:slice.mode==='local'?slice.anchorValue:null,locked:residual?undefined:arr.map(val)};
+    return{xLabel:slice.label??(slice.axis==='bond'?'键长 / Å':'夹角 / °'),yLabel:residual?'预测 − 参考 / eV':'E / eV',series,probe:s.trace||p.probe?.sampleId?null:p.probe?.value,
+      probeY:residual?[0,p.probe?.prediction-val(p.probe)]:[val(p.probe),p.probe?.prediction],anchor:slice.mode==='local'?slice.anchorValue:null,locked:residual?undefined:arr.map(val)};
   }
    const data=Diagnostics.rows(p,diagnosticSplit),ref=data.map(val),dots=data.map(q=>({x:val(q),y:q.prediction,id:q.id,split:q.split,label:`构型 ${q.id} · ${q.split==='train'?'训练':'验证'} · 参考 ${fmt(q.reference)} eV · 预测 ${fmt(q.prediction)} eV · 残差 ${fmt(q.prediction-q.reference)} eV`}));
    if(chart==='scatter')return{xLabel:'参考能量 / eV',yLabel:'预测能量 / eV',scatter:dots,series:ref.length?[{name:'理想拟合',color:'var(--plot-reference)',dash:'7 4',data:[[Math.min(...ref),Math.min(...ref)],[Math.max(...ref),Math.max(...ref)]]}]:[],locked:ref};
    if(chart==='histogram')return{xLabel:'预测 − 参考 / eV',yLabel:'构型数量',bars:Diagnostics.histogram(data),series:[]};
    if(['bond-error','angle-error'].includes(chart)){const key=chart==='bond-error'?'bond':'angle',scatter=data.map((q,i)=>({...dots[i],x:Diagnostics.geometry(q)[key],y:q.prediction-q.reference})).filter(q=>Number.isFinite(q.x)),xs=scatter.map(q=>q.x);return{xLabel:key==='bond'?'第一条中心键长 / Å':'第一、第二邻居夹角 / °',yLabel:'预测 − 参考 / eV',scatter,series:xs.length?[{name:'零误差',color:'var(--plot-reference)',dash:'4 4',data:[[Math.min(...xs),0],[Math.max(...xs),0]]}]:[]};}
-  return{xLabel:active==='soap'?'求解迭代':'Step',yLabel:'RMSE / eV',series:[{name:'训练集',color:'var(--plot-fit)',data:(p.history??[]).map(q=>[q.step,q.train?.rmse??Math.sqrt(q.train?.mse)])},{name:'验证集',color:'var(--plot-comparison)',dash:'7 4',data:(p.history??[]).map(q=>[q.step,q.validation?.rmse??Math.sqrt(q.validation?.mse)])}]};
+  return{xLabel:active==='soap'?'求解迭代':'Step',yLabel:'RMSE / eV',series:[{name:'训练集',color:'var(--plot-training)',data:(p.history??[]).map(q=>[q.step,q.train?.rmse??Math.sqrt(q.train?.mse)])},{name:'验证集',color:'var(--plot-comparison)',dash:'7 4',data:(p.history??[]).map(q=>[q.step,q.validation?.rmse??Math.sqrt(q.validation?.mse)])}]};
  }
  function renderPlot(){if(!shown||!session()||workspace==='data')return;const s=session(),p=s.snapshot,d=chartData(),committed=!!s.trace&&s.phase===4&&s.committed;$('plot').innerHTML=d?(d.bars?drawHistogram(d):drawPlot(d)):'<div class="tr-empty">等待真实模型预测…</div>';
-  $('plot-legend').innerHTML=d?(d.series??[]).map(l=>`<span><i class="${l.dash==='2 4'?'dotted':l.dash?'dashed':''}" style="--series-color:${l.color}"></i>${l.name}</span>`).join('')+(['scatter','histogram','bond-error','angle-error'].includes(chart)?'<span><i class="dot" style="--series-color:var(--plot-fit)"></i>训练构型</span><span><i class="dot" style="--series-color:var(--plot-comparison)"></i>验证构型</span>':''):'';
+  $('plot-legend').classList.toggle('tr-bar-key',chart==='histogram');$('plot-legend').innerHTML=d?(d.series??[]).map(l=>`<span><i class="${l.dash==='2 4'?'dotted':l.dash?'dashed':''}" style="--series-color:${l.color}"></i>${l.name}</span>`).join('')+(['scatter','histogram','bond-error','angle-error'].includes(chart)?'<span><i class="dot" style="--series-color:var(--plot-training)"></i>训练构型</span><span><i class="dot validation" style="--series-color:var(--plot-comparison)"></i>验证构型</span>':''):'';
   host.querySelectorAll('[data-chart]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.chart===chart);b.disabled=!!s.trace&&b.dataset.chart!=='slice';});host.querySelector('.tr-probe').hidden=chart!=='slice';host.querySelector('.tr-quantity').hidden=chart!=='slice';$('diagnostic-split').parentElement.hidden=chart==='slice'||chart==='history';host.querySelectorAll('[data-quantity]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.quantity===quantity)));
   const sourceNote=p?.slice?.mode==='local'?`局部扫描：固定构型 ${p.slice.anchorId??'探针'} 的其他自由度；点划线标记原始位置。`:'独立基准切片；选中数据构型后可切换“当前构型局部扫描”。';
   $('slice-note').textContent=(s.trace?'冻结切片与讲解参数同一状态。':chart==='slice'?sourceNote:chart==='history'?'仅记录真实评估点；曲线允许局部升高。':`${diagnosticSplit==='validation'?'验证集':diagnosticSplit==='train'?'训练集':'训练＋验证'} · ${Diagnostics.rows(p,diagnosticSplit).length} 个构型；点击散点或误差列表联动构型。`)+(p?` 模型 Step ${s.trace?s.trace.targetStep-(committed?0:1):p.step}。`:'');
@@ -360,24 +397,61 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
    el.onclick=select;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}};
   });
  }
- function drawPlot(d){const width=Math.max(280,$('plot').clientWidth||650),height=workspace==='computation'?200:320,L=64,R=18,T=26,B=44,series=d.series??[],all=series.flatMap(l=>l.data??[]).filter(q=>q.every(Number.isFinite)),dots=d.scatter??[],xs=[...all.map(q=>q[0]),...dots.map(q=>q.x)],ys=[...all.map(q=>q[1]),...dots.map(q=>q.y)];if(!xs.length)return'<div class="tr-empty">尚无评估记录</div>';let xmin=Math.min(...xs),xmax=Math.max(...xs),yvalues=plotScale==='locked'&&d.locked?.length?d.locked:ys,ymin=Math.min(...yvalues),ymax=Math.max(...yvalues);if(xmin===xmax){xmin-=.5;xmax+=.5;}if(ymin===ymax){ymin-=.05;ymax+=.05;}const pad=Math.max((ymax-ymin)*.13,1e-5);ymin-=pad;ymax+=pad;const x=v=>L+(v-xmin)/(xmax-xmin)*(width-L-R),y=v=>height-B-(v-ymin)/(ymax-ymin)*(height-T-B),clipped=ys.some(v=>v<ymin||v>ymax),clip=uid+'-clip';
+ function axisTicks(min,max,count,integer=false){
+  const raw=(max-min)/count,unit=10**Math.floor(Math.log10(raw));
+  if(!(unit>0)||!Number.isFinite(unit))return [min,max];
+  const nice=[1,1.5,2,2.5,5,10].reduce((a,b)=>Math.abs(a*unit-raw)<=Math.abs(b*unit-raw)?a:b)*unit;
+  const step=integer?Math.max(1,Math.round(nice)):nice;
+  const start=Math.ceil(min/step-1e-10),end=Math.floor(max/step+1e-10);
+  return Array.from({length:Math.min(9,Math.max(0,end-start+1))},(_,i)=>(start+i)*step);
+ }
+ function tickLabel(value,span){
+  if(!value)return '0';
+  if(span<.001||Math.abs(value)>=1e5)return value.toExponential(1);
+  return String(+value.toFixed(Math.min(8,Math.max(1,2-Math.floor(Math.log10(span))))));
+ }
+ function drawPlot(d){const width=Math.max(280,$('plot').clientWidth||650),height=workspace==='computation'?200:width>490?230:236,L=60,R=width>540&&(chart==='slice'||chart==='history')?136:22,T=26,B=44,series=d.series??[],all=series.flatMap(l=>l.data??[]).filter(q=>q.every(Number.isFinite)),dots=d.scatter??[],xs=[...all.map(q=>q[0]),...dots.map(q=>q.x)],ys=[...all.map(q=>q[1]),...dots.map(q=>q.y)];if(!xs.length)return'<div class="tr-empty">尚无评估记录</div>';let xmin=Math.min(...xs),xmax=Math.max(...xs),yvalues=plotScale==='locked'&&d.locked?.length?d.locked:ys,ymin=Math.min(...yvalues),ymax=Math.max(...yvalues);if(xmin===xmax){xmin-=.5;xmax+=.5;}if(ymin===ymax){ymin-=.05;ymax+=.05;}const pad=Math.max((ymax-ymin)*.13,1e-5);ymin-=pad;ymax+=pad;const x=v=>L+(v-xmin)/(xmax-xmin)*(width-L-R),y=v=>height-B-(v-ymin)/(ymax-ymin)*(height-T-B),clipped=ys.some(v=>v<ymin||v>ymax),clip=uid+'-clip';
   const historyLines=series.filter(l=>l.data.some(q=>q.every(Number.isFinite)));
   const area=chart==='history'&&historyLines.length===1&&historyLines[0].data.filter(q=>q.every(Number.isFinite)).length>1
    ?`<linearGradient id="${uid}-history-area" x2="0" y2="1"><stop offset="0" stop-color="${historyLines[0].color}" stop-opacity=".22"/><stop offset="1" stop-color="${historyLines[0].color}" stop-opacity="0"/></linearGradient>`:'';
-  let html=`<svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(d.yLabel)} 对 ${escape(d.xLabel)}"><defs><clipPath id="${clip}"><rect x="${L}" y="${T}" width="${width-L-R}" height="${height-T-B}"/></clipPath>${area}</defs>`;
-  for(let i=0;i<=3;i++){const v=ymin+(ymax-ymin)*i/3;html+=`<line class="tr-grid-line" x1="${L}" y1="${y(v)}" x2="${width-R}" y2="${y(v)}" stroke="#e1e9ee" stroke-dasharray="3 3"/><text x="${L-8}" y="${y(v)+5}" text-anchor="end">${fmt(v,2)}</text>`;}for(let i=0;i<=4;i++){const v=xmin+(xmax-xmin)*i/4;html+=`<text x="${x(v)}" y="${height-B+23}" text-anchor="middle">${fmt(v,xmax>10?0:2)}</text>`;}html+=`<text x="${L}" y="16" class="tr-axis-title">${escape(d.yLabel)}</text><text x="${width-R}" y="${height-3}" text-anchor="end" class="tr-axis-title">${escape(d.xLabel)}</text><g clip-path="url(#${clip})">`;
+  let html=`<svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" data-x0="${L}" data-x1="${width-R}" role="img" aria-label="${escape(d.yLabel)} 对 ${escape(d.xLabel)}"><defs><clipPath id="${clip}"><rect x="${L}" y="${T}" width="${width-L-R}" height="${height-T-B}"/></clipPath>${area}</defs>`;
+  for(const v of axisTicks(ymin,ymax,3)){html+=`<line class="tr-grid-line" x1="${L}" y1="${y(v)}" x2="${width-R}" y2="${y(v)}" stroke="#e1e9ee" stroke-dasharray="3 3"/><text x="${L-8}" y="${y(v)+5}" text-anchor="end">${tickLabel(v,ymax-ymin)}</text>`;}for(const v of axisTicks(xmin,xmax,width<460?3:5,chart==='history')){html+=`<text x="${x(v)}" y="${height-B+23}" text-anchor="middle">${tickLabel(v,xmax-xmin)}</text>`;}html+=`<text x="${L}" y="16" class="tr-axis-title">${escape(d.yLabel)}</text><text x="${width-R}" y="${height-3}" text-anchor="end" class="tr-axis-title">${escape(d.xLabel)}</text><g clip-path="url(#${clip})">`;
   for(const l of series){
    const a=l.data.filter(q=>q.every(Number.isFinite));
    if(area&&l===historyLines[0]){
     const poly=[`${x(a[0][0])},${height-B}`,...a.map(q=>`${x(q[0])},${y(q[1])}`),`${x(a.at(-1)[0])},${height-B}`].join(' ');
     html+=`<polygon fill="url(#${uid}-history-area)" points="${poly}" pointer-events="none"/>`;
    }
-   html+=`<polyline fill="none" stroke="${l.color}" stroke-width="${l.dash?2:2.6}" stroke-dasharray="${l.dash||'none'}" points="${a.map(q=>`${x(q[0])},${y(q[1])}`).join(' ')}"/>`;
+   html+=`<polyline fill="none" stroke="${l.color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="${l.dash?1.9:2.5}" stroke-dasharray="${l.dash||'none'}" points="${a.map(q=>`${x(q[0])},${y(q[1])}`).join(' ')}"/>`;
    if(a.length===1)html+=`<circle cx="${x(a[0][0])}" cy="${y(a[0][1])}" r="4" fill="${l.color}"/>`;
   }
-  for(const q of dots)html+=`<circle data-sample="${q.id}" tabindex="0" role="button" aria-label="选择${q.split==='train'?'训练':'验证'}构型 ${q.id}" cx="${x(q.x)}" cy="${y(q.y)}" r="${q.id===session().sampleId?6:4.5}" fill="${q.split==='train'?'var(--plot-fit)':'var(--plot-comparison)'}" stroke="var(--panel)" stroke-width="1.2"><title>${escape(q.label??`构型 ${q.id}`)}</title></circle>`;if(Number.isFinite(d.probe))html+=`<line x1="${x(d.probe)}" x2="${x(d.probe)}" y1="${T}" y2="${height-B}" stroke="var(--plot-probe)" stroke-width="1.8" stroke-dasharray="4 3"/>`;if(Number.isFinite(d.anchor))html+=`<line x1="${x(d.anchor)}" x2="${x(d.anchor)}" y1="${T}" y2="${height-B}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="7 3 2 3"><title>锚点构型的原始位置</title></line>`;return html+'</g></svg>'+(clipped?'<p class="tr-range-note">△ 预测超出纵轴范围，可切换自动</p>':'');
+  // Label only finite endpoints when the drawing has a right-hand margin.
+  // Keep the legend for narrow layouts and for close or out-of-bounds series.
+  let endLabels='';
+  if(R>100) {
+    const occupied=[];
+    for(const line of series.slice(0,2)){
+     const end=line.data.at(-1);
+     if(!end?.every(Number.isFinite)||end[0]!==xmax||end[1]<ymin||end[1]>ymax)continue;
+     const cy=y(end[1]);
+     if(occupied.some(v=>Math.abs(cy-v)<22))continue;
+     occupied.push(cy);
+     endLabels+=`<g class="tr-line-end" pointer-events="none"><circle cx="${width-R}" cy="${cy}" fill="${line.color}" r="3"/><text x="${width-R+9}" y="${cy+4}" style="fill:${line.color==='var(--plot-comparison)'?'var(--lab-amber)':line.color}">${escape(line.name)}</text></g>`;
+    }
+  }
+  for(const q of dots)html+=`<circle data-sample="${q.id}" tabindex="0" role="button" aria-label="选择${q.split==='train'?'训练':'验证'}构型 ${q.id}" cx="${x(q.x)}" cy="${y(q.y)}" r="${q.id===session().sampleId?6:4.5}" fill="${q.split==='train'?'var(--plot-training)':'var(--panel)'}" stroke="${q.split==='train'?'var(--panel)':'var(--plot-comparison)'}" stroke-width="${q.split==='train'?1.2:2}"><title>${escape(q.label??`构型 ${q.id}`)}</title></circle>`;
+  if(Number.isFinite(d.probe)){
+   html+=`<line x1="${x(d.probe)}" x2="${x(d.probe)}" y1="${T}" y2="${height-B}" stroke="var(--plot-probe)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+   // A probe belongs to the exact sampled geometry, not the nearest SVG vertex.
+   for(const [i,value] of (d.probeY??[]).entries()){
+    if(!Number.isFinite(value)||!series[i])continue;
+    const fill=i===0?series[i].color:'var(--panel)',stroke=i===0?'var(--panel)':series[i].color;
+    html+=`<circle class="tr-probe-point" cx="${x(d.probe)}" cy="${y(value)}" r="4.5" fill="${fill}" stroke="${stroke}" stroke-width="2.25" pointer-events="none"><title>${escape(series[i].name)} · ${fmt(value)} eV</title></circle>`;
+   }
+  }
+  if(Number.isFinite(d.anchor))html+=`<line x1="${x(d.anchor)}" x2="${x(d.anchor)}" y1="${T}" y2="${height-B}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="7 3 2 3"><title>锚点构型的原始位置</title></line>`;return html+'</g>'+endLabels+'</svg>'+(clipped?'<p class="tr-range-note">△ 预测超出纵轴范围，可切换自动</p>':'');
  }
- function drawHistogram(d){const bins=d.bars;if(!bins.length)return'<p>当前划分没有数据。</p>';const width=Math.max(280,$('plot').clientWidth||650),height=workspace==='computation'?190:300,L=54,R=18,T=28,B=45,max=Math.max(1,...bins.map(b=>b.train+b.validation)),bw=(width-L-R)/bins.length,scale=(height-T-B)/max;let html=`<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="带训练验证划分的残差直方图"><text x="${L}" y="18">构型数量 · n=${bins.reduce((n,b)=>n+b.ids.length,0)}</text>`;bins.forEach((b,i)=>{const x=L+i*bw,y=height-B,th=b.train*scale,vh=b.validation*scale;html+=`<g><title>${fmt(b.min)} 至 ${fmt(b.max)} eV；训练 ${b.train}，验证 ${b.validation}</title><rect x="${x+1}" y="${y-th}" width="${Math.max(1,bw-2)}" height="${th}" fill="var(--plot-fit)"/><rect x="${x+1}" y="${y-th-vh}" width="${Math.max(1,bw-2)}" height="${vh}" fill="var(--plot-comparison)"/></g>`;});for(let i=0;i<=3;i++){const v=max*i/3,y=height-B-v*scale;html+=`<line x1="${L}" x2="${width-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+5}" text-anchor="end">${Math.round(v)}</text>`;}html+=`<text x="${L}" y="${height-22}">${fmt(bins[0].min,3)}</text><text x="${width-R}" y="${height-22}" text-anchor="end">${fmt(bins.at(-1).max,3)}</text><text x="${width-R}" y="${height-3}" text-anchor="end">预测 − 参考 / eV</text></svg>`;return html;}
+ function drawHistogram(d){const bins=d.bars;if(!bins.length)return'<p>当前划分没有数据。</p>';const width=Math.max(280,$('plot').clientWidth||650),height=workspace==='computation'?190:300,L=54,R=18,T=28,B=45,max=Math.max(1,...bins.map(b=>b.train+b.validation)),bw=(width-L-R)/bins.length,scale=(height-T-B)/max;let html=`<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="带训练验证划分的残差直方图"><text x="${L}" y="18">构型数量 · n=${bins.reduce((n,b)=>n+b.ids.length,0)}</text>`;bins.forEach((b,i)=>{const x=L+i*bw,y=height-B,th=b.train*scale,vh=b.validation*scale;html+=`<g><title>${fmt(b.min)} 至 ${fmt(b.max)} eV；训练 ${b.train}，验证 ${b.validation}</title><rect x="${x+1}" y="${y-th}" width="${Math.max(1,bw-2)}" height="${th}" fill="var(--plot-training)"/><rect x="${x+1}" y="${y-th-vh}" width="${Math.max(1,bw-2)}" height="${vh}" fill="var(--plot-comparison)"/></g>`;});for(let i=0;i<=3;i++){const v=max*i/3,y=height-B-v*scale;html+=`<line x1="${L}" x2="${width-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+5}" text-anchor="end">${Math.round(v)}</text>`;}html+=`<text x="${L}" y="${height-22}">${fmt(bins[0].min,3)}</text><text x="${width-R}" y="${height-22}" text-anchor="end">${fmt(bins.at(-1).max,3)}</text><text x="${width-R}" y="${height-3}" text-anchor="end">预测 − 参考 / eV</text></svg>`;return html;}
  function renderSamples(){
   const s=session(),p=displaySnapshot();if(!p)return;
   const batch=s.trace?.batchIds??p.lastBatch??[];
@@ -436,7 +510,7 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
  $('freeze').onclick=()=>{const p=session()?.snapshot;if(!p||comparisons.length>=3)return;comparisons.push(Diagnostics.freeze(p,`${METHODS[active].name} / ${p.step}`));$('comparison-status').textContent=`已冻结 ${comparisons.length}/3 个结果；包含预测和配置，不包含权重。`;renderComparison();renderPlot();};$('clear-comparisons').onclick=()=>{comparisons.length=0;$('comparison-status').textContent='对照已清除，训练模型保留。';renderComparison();renderPlot();};
  $('force').onclick=()=>{pause();$('checks').innerHTML='<p>正在对选中构型计算数值梯度与变换残差…</p>';post('force');};$('direct').onclick=()=>{pause();post('direct');};$('fit-scene').onclick=()=>scene?.resetCamera();
  $('probe').oninput=()=>sendProbe($('axis').value,+$('probe').value);$('axis').onchange=()=>sendProbe($('axis').value,undefined);$('scan-mode').onchange=()=>sendProbe($('scan-mode').value==='local'?'bond':$('axis').value,undefined,{mode:$('scan-mode').value,anchorSampleId:session().sampleId??undefined,atomIndex:Math.max(1,session().atomIndex)});$('scale').onchange=()=>{plotScale=$('scale').value;renderPlot();};host.querySelectorAll('[data-chart]').forEach(b=>b.onclick=()=>{chart=b.dataset.chart;if(workspace==='overview')session().overviewChart=chart;renderPlot();});host.querySelectorAll('[data-quantity]').forEach(b=>b.onclick=()=>{quantity=b.dataset.quantity;renderPlot();});$('diagnostic-split').onchange=()=>{diagnosticSplit=$('diagnostic-split').value;renderPlot();renderErrorList();};
- $('plot').onpointerdown=e=>{if(chart!=='slice'||!session()?.snapshot?.slice||session().trace)return;const rect=$('plot').getBoundingClientRect(),sl=session().snapshot.slice,min=sl.min??points(sl)[0]?.x,max=sl.max??points(sl).at(-1)?.x;if(!Number.isFinite(min)||!Number.isFinite(max))return;const fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-64)/(rect.width-82)));sendProbe(sl.axis??'angle',min+(max-min)*fraction);};
+ $('plot').onpointerdown=e=>{if(chart!=='slice'||!session()?.snapshot?.slice||session().trace)return;const sl=session().snapshot.slice,min=sl.min??points(sl)[0]?.x,max=sl.max??points(sl).at(-1)?.x;if(!Number.isFinite(min)||!Number.isFinite(max))return;const svg=$('plot').querySelector('svg[data-x0]');if(!svg||!svg.getScreenCTM())return;const localX=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;const fraction=Math.max(0,Math.min(1,(localX-Number(svg.dataset.x0))/(Number(svg.dataset.x1)-Number(svg.dataset.x0))));sendProbe(sl.axis??'angle',min+(max-min)*fraction);};
  $('plot').onkeydown=e=>{if(e.target?.dataset?.sample&&['Enter',' '].includes(e.key)){e.preventDefault();selectSample(+e.target.dataset.sample);}};
  $('export-config').onclick=()=>save(`MLIP-${active}-training-config.json`,JSON.stringify({schema:'mlip-training-config',version:1,cfg:session().draft},null,2));$('import-config').onclick=()=>$('config-file').click();$('config-file').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.schema!=='mlip-training-config'||obj.version!==1||!obj.cfg)throw Error('请选择 v5 训练配置文件。H₂ 与原理设置请在对应页面导入。');if(!METHODS[obj.cfg.method])throw Error('配置中的模型无效。');if(obj.cfg.method!==active)show(obj.cfg.method);session().draft={...defaults(active),...obj.cfg};setDirty();buildFields();$('drawer').open=true;}catch(err){error(err.message);}finally{e.target.value='';}};
  const resize=new ResizeObserver(()=>{if(shown){cancelAnimationFrame(renderTimer);renderTimer=requestAnimationFrame(renderPlot);}});resize.observe($('plot'));
@@ -449,5 +523,5 @@ export function createTrainingLab(host,{createScene,onError=()=>{},onMethodChang
   const cfg=globalThis.MLIPTrainingData.validate(envelope.cfg);if(!METHODS[cfg.method])throw Error('训练模型无效。');
   pause();if(active!==cfg.method)show(cfg.method,symmetryMode);session().draft=clone(cfg);setDirty();buildFields();$('drawer').open=true;
  }
- return{show,hide,pause,getAppliedConfig,stageImportedConfig,debug:()=>({active,shown,chart,workspace,symmetryMode,session:clone(session()??{}),sessions:[...sessions.keys()],webgl:scene?.isWebGL}),dispose(){pause();worker.terminate();URL.revokeObjectURL(workerURL);headerSize.disconnect();resize.disconnect();scene?.dispose();inspector?.destroy();clearTimeout(probeTimer);clearTimeout(inspectionTimer);cancelAnimationFrame(renderTimer);cancelAnimationFrame(animationFrame);}};
+ return{show,hide,pause,getAppliedConfig,stageImportedConfig,debug:()=>({active,shown,chart,workspace,symmetryMode,session:clone(session()??{}),sessions:[...sessions.keys()],webgl:scene?.isWebGL}),dispose(){pause();worker.terminate();URL.revokeObjectURL(workerURL);headerSize.disconnect();resize.disconnect();narrowToolbar.removeEventListener('change',compactToolbarLabels);scene?.dispose();inspector?.destroy();clearTimeout(probeTimer);clearTimeout(inspectionTimer);cancelAnimationFrame(renderTimer);cancelAnimationFrame(animationFrame);}};
 }

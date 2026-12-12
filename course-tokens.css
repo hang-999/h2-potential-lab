@@ -1,0 +1,24 @@
+/* Shared colour roles, reading scale and site navigation. */
+:root,:root:not([data-theme=dark]){
+  --panel:#fff;--panel-alt:#f7f8fa;--title:#101828;--ink:#344054;--muted:#596579;
+  --line:#e5e7eb;--blue:#245edb;--green:#087f73;--orange:#c75b12;--blue-pale:#edf4ff;
+  --blue-dark:#1645b5;--focus:#245edb;--panel-hover:#f0f4fc;--soft:#f4f6f9;
+  --plot-ref:#354155;--plot-fit:#245edb;--plot-validation:#c75b12;--plot-train:#087f73;
+  --button-fill:#245edb;--button-ink:white;
+}
+:root[data-theme=dark]{
+  --panel:#0d1117;--panel-alt:#151b23;--title:#f1f5f9;--ink:#d4dce6;--muted:#9baabc;
+  --line:#293341;--blue:#80a7ff;--green:#52d4bf;--orange:#f6a55c;--blue-pale:#182844;
+  --blue-dark:#bbd0ff;--focus:#80a7ff;--panel-hover:#1c2736;--soft:#19222e;
+  --plot-ref:#d4dce6;--plot-fit:#80a7ff;--plot-validation:#f6a55c;--plot-train:#52d4bf;
+  --button-fill:#315fc6;--button-ink:white;
+}
+:root,:root[data-theme]{
+  --sans:Inter,"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Noto Sans SC",monospace;
+  --math:"STIX Two Math","Cambria Math",math;
+  --bg:var(--panel);--card-border:var(--line);
+  --course-text:17px;--course-h1:28px;--course-h2:22px;--course-h3:18px;
+  font-family:var(--sans);font-size:16px;font-optical-sizing:auto;font-synthesis:none;
+  text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+}

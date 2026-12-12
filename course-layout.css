@@ -39,7 +39,7 @@
 .br-prose .fb-question-row.fb-question-numeric{grid-template-columns:2ch minmax(0,1fr)}
 .fb-question-row>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
 .fb-paper-group{min-width:0}
-@media(max-width:899px){:root{--shell-sticky:0px;--course-h1:24px;--course-h2:19px;--course-text:16px}.br-layout .br-left{max-height:42vh}.fc-body .fc-hero{padding-block:2px 9px}.course-overview{margin-block:4px 14px}.course-overview>header{padding-block:11px 14px}}
+@media(max-width:899px){:root{--shell-sticky:var(--shell-header-height,56px);--course-h1:24px;--course-h2:19px;--course-text:16px}.br-layout .br-left{max-height:42vh}.fc-body .fc-hero{padding-block:2px 9px}.course-overview{margin-block:4px 14px}.course-overview>header{padding-block:11px 14px}}
 @media(max-width:500px){.br-article .fb-display.fb-numbered{--eq-gutter:27px}.fc-nav,.fc-body{padding-inline:12px}.fb-bar .fb-controls{min-width:0}}
 @media(max-width:299px){
   .br-layout .fb-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}

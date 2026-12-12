@@ -35,6 +35,7 @@
   $('csv').disabled=$('save-comparison').disabled=!ready;
   $('walkthrough').disabled=$('net-lesson').disabled=!ready||dirty||state?.finished&&!state?.lesson;
   $('gradient-check').disabled=!ready||dirty||!!state?.lesson;
+  $('play').toggleAttribute('data-playing',!!state?.running);
   $('play').textContent=dirty?'待应用设置':state?.lesson?'讲解进行中':state?.finished?'训练已完成':state?.running?'暂停训练':state?.step?'继续训练':'开始训练';
   $('config-state').textContent=dirty?'参数尚未应用':'';
   const used=state?.network.update?.learningRate;
@@ -44,13 +45,17 @@
  function paint(){scheduled=false;if(!pending)return;state=pending;pending=null;metrics();probe();drawVisible();updateButtons();}
  function drawVisible(){if(!state)return;if(view==='overview'){energy();history();}else if(view==='computation'){panel.render(state);setInspector(inspector);}else grid();}
  function setInspector(name){inspector=name;for(const b of document.querySelectorAll('[data-inspector]')){const active=b.dataset.inspector===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;const host=$(b.getAttribute('aria-controls'));host.hidden=!active;host.setAttribute('role','tabpanel');host.setAttribute('aria-labelledby',b.id);}}
- function switchView(name,focus=false){if(!['overview','computation','data'].includes(name))return;const changed=view!==name;view=name;document.querySelector('.lab-layout').dataset.view=name;for(const b of document.querySelectorAll('[data-view][role=tab]')){const active=b.dataset.view===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;$(b.getAttribute('aria-controls')).hidden=!active;}if(focus)$('tab-'+name).focus();requestAnimationFrame(()=>{drawVisible();updateButtons();if(changed)document.querySelector('.lab-layout').scrollIntoView({block:'start'});});}
+ function switchView(name,focus=false){if(!['overview','computation','data'].includes(name))return;const changed=view!==name;view=name;syncDrawer();document.querySelector('.lab-layout').dataset.view=name;for(const b of document.querySelectorAll('[data-view][role=tab]')){const active=b.dataset.view===name;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;$(b.getAttribute('aria-controls')).hidden=!active;}if(focus)$('tab-'+name).focus();requestAnimationFrame(()=>{drawVisible();updateButtons();if(changed)document.querySelector('.lab-layout').scrollIntoView({block:'start'});});}
  function openSettings(){switchView('overview');$('settings-drawer').open=true;requestAnimationFrame(()=>$('settings-drawer').scrollIntoView({block:'nearest'}));}
  document.querySelectorAll('[data-view][role=tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
  document.querySelectorAll('[data-inspector]').forEach(b=>b.onclick=()=>setInspector(b.dataset.inspector));
  for(const group of document.querySelectorAll('[role=tablist]'))group.addEventListener('keydown',e=>{const tabs=[...group.querySelectorAll('[role=tab]')],i=tabs.indexOf(document.activeElement);if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[n].click();tabs[n].focus();});
- $('settings-toggle').onclick=openSettings;window.addEventListener('h2-open-settings',openSettings);
- const compact=matchMedia('(max-width:1000px)');$('settings-drawer').open=!compact.matches;compact.addEventListener('change',e=>{$('settings-drawer').open=!e.matches;});$('lr').setAttribute('list','rates');
+ const drawer=$('settings-drawer'),drawerButton=$('settings-toggle');
+ drawerButton.setAttribute('aria-controls','settings-drawer');
+ const syncDrawer=()=>drawerButton.setAttribute('aria-expanded',String(drawer.open&&view==='overview'));
+ drawer.addEventListener('toggle',syncDrawer);
+ drawerButton.onclick=()=>{if(view==='overview'&&drawer.open)drawer.open=false;else openSettings();};window.addEventListener('h2-open-settings',openSettings);
+ drawer.open=false;syncDrawer();$('lr').setAttribute('list','rates');
  const guidePreference='mlip:h2:guide:dismissed';
  try{guideDismissed=localStorage.getItem(guidePreference)==='1';}catch{}
  const overview=$('view-overview'),chart=overview.querySelector('.plot-panel');
@@ -82,10 +87,11 @@
   model.textContent=residual?'当前残差':state.step?'当前模型 · Step '+state.step:'初始化模型 · '+model.dataset.init;
   const curve=state.curve,refs=curve.map(reference).filter(Number.isFinite),lo=Math.min(...refs),hi=Math.max(...refs),pad=Math.max(.05,(hi-lo)*.12);
   const locked=$('plot-scale').value==='locked',domain=locked?(residual?(quantity==='force'?[-5,5]:[-1,1]):[lo-pad,hi+pad]):null;
-  const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true}])];
-  if(comparison)series.push({data:comparison.curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:'#8056aa',dash:'7 4'});
-  series.push({data:curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:H2UI.blue});
-  const result=h2Plot($('energy-chart'),{height:$('energy-chart').clientHeight||360,bounds:bounds(),domain,coverage:[state.cfg.rMin,state.cfg.rMax],yLabel:`${residual?'残差':quantity==='force'?'Fᵣ':'E'} / ${unit()}`,series,dots:state.data.map(p=>({id:p.id,r:p.r,v:residual?prediction(p)-reference(p):reference(p),validation:p.split==='validation'})),probe:state.probe.r});
+  const series=[...(residual?[]:[{data:curve.map(p=>({r:p.r,v:reference(p)})),color:H2UI.ink,reference:true,dash:'3 4',name:'Morse 参考'}])];
+  if(comparison)series.push({data:comparison.curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:'var(--h2-purple)',dash:'8 4',name:'已存对照'});
+  series.push({data:curve.map(p=>({r:p.r,v:prediction(p)-(residual?reference(p):0)})),color:H2UI.blue,name:residual?'当前残差':state.step?'模型预测':'初始化模型'});
+  const ref=force?state.probe.referenceForce:state.probe.reference,pred=force?state.probe.predictionForce:state.probe.prediction;
+  const result=h2Plot($('energy-chart'),{height:$('energy-chart').clientHeight||360,bounds:bounds(),domain,coverage:[state.cfg.rMin,state.cfg.rMax],yLabel:`${residual?'残差':quantity==='force'?'Fᵣ':'E'} / ${unit()}`,series,dots:state.data.map(p=>({id:p.id,r:p.r,v:residual?prediction(p)-reference(p):reference(p),validation:p.split==='validation'})),probe:state.probe.r,probeValues:residual?[0,pred-ref]:[ref,pred]});
   $('energy-chart').setAttribute('aria-label',`${quantity==='force'?'力':'能量'}${residual?'残差':'参考与预测'}，模型 Step ${state.step}，可移动探针`);
   $('coverage-note').textContent=`灰色区域：样本采样区间之外。当前覆盖 ${h2fmt(state.cfg.rMin,2)}–${h2fmt(state.cfg.rMax,2)} Å。${result.clipped?' △ 预测超出锁定纵轴，边缘三角为提示；可切换自动范围。':''}${state.warning?' '+state.warning:''}`;
   $('energy-view').setAttribute('aria-pressed',quantity==='energy'&&!residual);$('force-view').setAttribute('aria-pressed',quantity==='force'&&!residual);
@@ -95,14 +101,18 @@
   if(!state)return;const p=state.probe,ref=quantity==='force'?p.referenceForce:p.reference,pred=quantity==='force'?p.predictionForce:p.prediction;
   $('probe-r').textContent=h2fmt(p.r,4)+' Å';$('probe-ref').textContent=h2fmt(ref);$('probe-pred').textContent=h2fmt(pred);$('probe-error').textContent=h2fmt(pred-ref);
   $('probe-ref-label').textContent='参考 / '+unit();$('probe-pred-label').textContent='预测 / '+unit();$('probe-error-label').textContent='预测 − 参考 / '+unit();
-  const dist=50+Math.min(125,(p.r-.3)/2.7*125),x1=140-dist/2,x2=140+dist/2,F=p.predictionForce,len=Number.isFinite(F)?Math.min(32,6+8*Math.log1p(Math.abs(F))):0,sgn=Math.sign(F),arrow=(x,d)=>Math.abs(F)>1e-8&&Number.isFinite(F)?`<line x1="${x}" y1="78" x2="${x+d*len}" y2="78" stroke="#d47522" stroke-width="2.5"/><path d="M${x+d*len-d*6},73 L${x+d*len},78 L${x+d*len-d*6},83" fill="none" stroke="#d47522" stroke-width="2.5"/>`:'';
-  $('molecule').innerHTML=`<line x1="${x1}" y1="32" x2="${x2}" y2="32" stroke="#8faac2" stroke-width="3"/><circle cx="${x1}" cy="32" r="18" fill="#deedff" stroke="#2378df"/><circle cx="${x2}" cy="32" r="18" fill="#deedff" stroke="#2378df"/><text x="${x1}" y="37" text-anchor="middle" font-size="14">H₁</text><text x="${x2}" y="37" text-anchor="middle" font-size="14">H₂</text>${arrow(x1,-sgn)}${arrow(x2,sgn)}<text x="140" y="103" text-anchor="middle" font-size="12">预测力 ${F>1e-8?'排斥':F< -1e-8?'吸引':'接近零'} · 箭长压缩显示</text>`;
+  const dist=76+Math.min(112,(p.r-.3)/2.7*112),x1=140-dist/2,x2=140+dist/2,F=p.predictionForce,len=Number.isFinite(F)?Math.min(32,6+8*Math.log1p(Math.abs(F))):0,sgn=Math.sign(F),arrow=(x,d)=>Math.abs(F)>1e-8&&Number.isFinite(F)?`<line x1="${x}" y1="78" x2="${x+d*len}" y2="78" stroke="var(--h2-amber)" stroke-width="2.5"/><path d="M${x+d*len-d*6},73 L${x+d*len},78 L${x+d*len-d*6},83" fill="none" stroke="var(--h2-amber)" stroke-width="2.5"/>`:'';
+  const atom=(x,id)=>`<circle cx="${x}" cy="35" r="23" fill="url(#h2-orb)" stroke="var(--h2-node)" stroke-width=".75"/><text x="${x}" y="40" text-anchor="middle" style="fill:#203853;font-weight:650" font-size="15">H${id}</text>`;
+  $('molecule').innerHTML=`<defs><radialGradient id="h2-orb" cx=".37" cy=".28" r=".77"><stop stop-color="#ffffff"/><stop offset=".68" stop-color="#cfd9e8"/><stop offset="1" stop-color="#91a5bd"/></radialGradient></defs>
+    <line x1="${x1}" y1="35" x2="${x2}" y2="35" stroke="#879fbc" stroke-width="6"/>
+    ${atom(x1,'₁')}${atom(x2,'₂')}${arrow(x1,-sgn)}${arrow(x2,sgn)}`;
+  $('probe-force').textContent=`预测力 ${F>1e-8?'排斥':F< -1e-8?'吸引':'接近零'} · 箭长压缩显示`;
   $('force-note').textContent=`Fᵣ = −dE/dr，F₂ = Fᵣ r̂₁₂，F₁ = −F₂。预测 Fᵣ = ${h2fmt(F)} eV/Å。${state.cfg.activations.some(a=>['relu','leaky'].includes(a))?'直接输入键长的一维 ReLU 类网络可产生分段常力；折点处导数按程序约定显示。':'力由同一可微能量函数解析求导；加入力标签用于约束拟合。'}`;
  }
  function history(){
   const force=quantity==='force',key=force?'forceMse':'mse';
-  h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),color:H2UI.blue},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange}]});
-  $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。`;
+  h2Plot($('loss-chart'),{height:$('loss-chart').clientHeight||240,xStep:true,bounds:[0,Math.max(10,state.step)],yLabel:force?'MSE / (eV/Å)²':'MSE / eV²',series:[{data:state.history.map(p=>({r:p.step,v:p.train[key]})),name:'训练集',color:H2UI.green},{data:state.history.map(p=>({r:p.step,v:p.validation[key]})),color:H2UI.orange,dash:'7 4',name:'验证集'}]});
+  $('history-note').textContent=`完整训练／验证集的${force?'力':'能量'} MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。`;
   const region=check=>{const pts=state.curve.filter(check);return pts.length?h2fmt(Math.sqrt(pts.reduce((s,p)=>s+(prediction(p)-reference(p))**2,0)/pts.length))+' '+unit():'无此区间';},lo=state.cfg.rMin,hi=state.cfg.rMax;
   $('region-metrics').textContent=`完整参考网格上的${force?'力':'能量'} RMSE：覆盖区内 ${region(p=>p.r>=lo&&p.r<=hi)}；左侧外推 ${region(p=>p.r<lo)}；右侧外推 ${region(p=>p.r>hi)}。601 点网格用于分区评估，键长可能与训练样本重合。独立验证误差另列。`;
  }
@@ -120,8 +130,9 @@
  function requestProbe(r){$('probe').value=r;nextProbe=r;if(probeTimer)return;probeTimer=setTimeout(()=>{probeTimer=null;post('probe',{r:nextProbe});},45);}
  for(const id of ['sample-grid','validation-points'])$(id).onclick=e=>{const b=e.target.closest('[data-sample]');if(b&&state){requestProbe(state.data[+b.dataset.sample-1].r);switchView('overview');requestAnimationFrame(()=>$('energy-chart').scrollIntoView({block:'center'}));}};
  $('probe').oninput=()=>requestProbe(+$('probe').value);
- $('energy-chart').onpointermove=e=>{if(!state||e.pointerType==='touch'&&!e.buttons)return;const el=$('energy-chart'),rect=el.getBoundingClientRect(),[a,b]=bounds(),left=Number(el.dataset.left)||55,right=Number(el.dataset.right)||18,x=Math.max(0,Math.min(1,(e.clientX-rect.left-left)/(rect.width-left-right)));requestProbe(a+(b-a)*x);};
- $('energy-chart').onpointerdown=e=>$('energy-chart').setPointerCapture(e.pointerId);
+ const moveProbe=e=>{if(!state||e.pointerType==='touch'&&!e.buttons)return;const el=$('energy-chart'),rect=el.getBoundingClientRect(),[a,b]=bounds(),left=Number(el.dataset.left)||55,right=Number(el.dataset.right)||18,x=Math.max(0,Math.min(1,(e.clientX-rect.left-left)/(rect.width-left-right)));requestProbe(a+(b-a)*x);};
+ $('energy-chart').onpointermove=moveProbe;
+ $('energy-chart').onpointerdown=e=>{$('energy-chart').setPointerCapture(e.pointerId);moveProbe(e);};
  $('play').onclick=()=>post(state?.running?'pause':'play');$('step').onclick=()=>post('step');$('reset').onclick=()=>{settings.resetDirty();reset();};$('csv').onclick=()=>post('export');
  $('speed').onchange=()=>{let n=Math.round(+$('speed').value);n=Math.max(1,Math.min(100,Number.isFinite(n)?n:100));$('speed').value=n;post('speed',{speed:n});};
  $('range').onchange=energy;$('plot-scale').onchange=()=>{energy();if(view==='computation')panel.refresh();};

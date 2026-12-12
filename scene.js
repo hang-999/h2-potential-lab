@@ -83,6 +83,7 @@ function svgNode(tag,attrs={},text){
 
 export function createScene(host,callbacks={}){
   styleOnce();const id=++nextScene;
+  const training=callbacks.training===true;
   host.classList.add('mlip-scene');host.setAttribute('role','group');host.setAttribute('aria-label','可交互原子环境：观察视角与输入坐标分别控制');
   const tools=document.createElement('div');tools.className='scene-tools';
   const orbitButton=document.createElement('button');orbitButton.type='button';orbitButton.textContent='观察视角';orbitButton.setAttribute('aria-pressed','true');orbitButton.title='拖动空白区域旋转相机，不改变输入坐标';
@@ -95,6 +96,8 @@ export function createScene(host,callbacks={}){
   const viewMenu=document.createElement('button');viewMenu.type='button';viewMenu.textContent='视图';viewMenu.setAttribute('aria-expanded','false');viewMenu.setAttribute('aria-controls',`scene-view-${id}`);
   const viewActions=document.createElement('div');viewActions.id=`scene-view-${id}`;viewActions.className='scene-view-actions';viewActions.append(viewSelect,cutoffButton,snapshotBtn);
   const atomPicker=document.createElement('select');atomPicker.className='scene-atom-picker';atomPicker.setAttribute('aria-label','选择原子，包括图中省略标签的原子');atomPicker.title='所有原子均可从此列表选择';atomPicker.onchange=()=>callbacks.onSelect?.(Number(atomPicker.value));
+  orbitButton.className='scene-orbit';editButton.className='scene-edit';viewMenu.className='scene-view';
+  if(training && editButton.disabled)editButton.hidden=true;
   tools.append(orbitButton,editButton,viewMenu,viewActions);viewActions.prepend(resetButton,atomPicker);host.appendChild(tools);
   const labels=document.createElement('div');labels.className='scene-labels';host.appendChild(labels);
   const leaders=svgNode('svg',{class:'scene-leaders','aria-hidden':'true'});host.appendChild(leaders);
@@ -107,16 +110,23 @@ export function createScene(host,callbacks={}){
   let fallback=null,warning=null,disposed=false,visible=true,edit=false,frame=0,width=1,height=1;
   let snapshot={atoms:[],center:0,selected:0,cutoff:3,vectors:[],vectorScale:1,highlight:[]},geometryKey='',phase=0,progress=0;
   let atomMeshes=[],edgeMeshes=[],atomLabels=[],vectorLabels=[],rings=[],edges=[],pulses=[],currentTransform=new THREE.Matrix4(),harmonicMarker=null,harmonicRay=null;
-  const presets={iso:[-.665,.423],top:[0,Math.PI/2-.0001],front:[0,0],side:[-Math.PI/2,0]};
+  // A near-frontal default leaves the bent geometry legible. Camera rotations
+  // and the built-in axis presets still operate solely on the view.
+  const presets={iso:training?[-.16,.12]:[-.02,-.16],top:[0,Math.PI/2-.0001],front:[0,0],side:[-Math.PI/2,0]};
   let down=null,drag=null,viewYaw=presets.iso[0],viewPitch=presets.iso[1],viewScale=70,viewPreset='iso';
   let cameraCallbacksReady=false,syncingCamera=false,autoFit=true,fitMode='structure',fitAtomKey='',fallbackTarget=new THREE.Vector3();
-  let compact=false,viewOpen=false,inspection=null;
+  let compact=true,viewOpen=false,inspection=null;
   const labelPositions=new Map();
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 
   function setEdit(on){edit=!!on&&typeof callbacks.onMove==='function';orbitButton.setAttribute('aria-pressed',String(!edit));editButton.setAttribute('aria-pressed',String(edit));if(controls)controls.enabled=!edit;note.textContent=edit?'拖动原子改变坐标 · 方向键微调':'拖动旋转视角 · 滚轮缩放 · R 适配';note.title='点击原子选择；移动原子模式下可拖动原子，方向键每次移动 0.05 Å，Shift 加速。观察视角模式下方向键旋转，R 适配结构，Escape 退出编辑。';if(renderer)renderer.domElement.style.cursor=edit?'crosshair':'grab';}
   function syncViewMenu(){viewMenu.hidden=!compact;viewMenu.setAttribute('aria-expanded',String(compact&&viewOpen));viewActions.hidden=compact&&!viewOpen;}
-  function closeViewMenu(){if(!viewOpen)return;viewOpen=false;syncViewMenu();measure();if(compact)viewMenu.focus();}
+  function closeViewMenu(restoreFocus=true){if(!viewOpen)return;viewOpen=false;syncViewMenu();measure();if(compact&&restoreFocus)viewMenu.focus();}
+  function outsideViewMenu(event){if(viewOpen&&!tools.contains(event.target))closeViewMenu(false);}
+  {
+    document.addEventListener('pointerdown',outsideViewMenu,true);
+    document.addEventListener('focusin',outsideViewMenu);
+  }
   viewMenu.onclick=()=>{viewOpen=!viewOpen;syncViewMenu();measure();};
   tools.addEventListener('keydown',event=>{if(event.key==='Escape'&&viewOpen){event.stopPropagation();closeViewMenu();}});
   orbitButton.onclick=()=>setEdit(false);editButton.onclick=()=>setEdit(true);resetButton.onclick=()=>{closeViewMenu();fit('structure');};cutoffButton.onclick=()=>{closeViewMenu();fit('cutoff');};
@@ -125,13 +135,13 @@ export function createScene(host,callbacks={}){
     try{
       renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setClearColor(0xffffff,0);
-      renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+      renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
       const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','三维原子环境，拖动旋转视角，按住 Shift 拖动原子改变坐标');host.prepend(canvas);
-      scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.01,120);camera.position.set(4.4,3.2,5.6);
+      scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.01,120);camera.position.set(-Math.sin(viewYaw)*Math.cos(viewPitch),Math.sin(viewPitch),Math.cos(viewYaw)*Math.cos(viewPitch)).multiplyScalar(7.8);
       controls=new OrbitControls(camera,canvas);controls.enableDamping=false;controls.minDistance=.5;controls.maxDistance=80;controls.target.set(0,0,0);controls.enablePan=true;
       controls.addEventListener('start',()=>{autoFit=false;viewPreset='custom';viewSelect.value=viewPreset;});
       controls.addEventListener('change',()=>{if(!syncingCamera)syncProjectionPose();schedule();notifyCamera();});controls.update();
-      scene.add(new THREE.AmbientLight(0xffffff,1.15));const hemi=new THREE.HemisphereLight(0xffffff,0x8da0b8,2.2);scene.add(hemi);
+      scene.add(new THREE.AmbientLight(0xffffff,.67));const hemi=new THREE.HemisphereLight(0xffffff,0x8da0b8,1.55);scene.add(hemi);
       const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(3,6,5);scene.add(key);const fill=new THREE.DirectionalLight(0xa8cff4,1.1);fill.position.set(-4,2,-3);scene.add(fill);
       const rim=new THREE.DirectionalLight(0x70b5ff,1.2);rim.position.set(0,-4,-5);scene.add(rim);
       world=new THREE.Group();world.matrixAutoUpdate=false;scene.add(world);
@@ -139,7 +149,7 @@ export function createScene(host,callbacks={}){
       // The harmonic basis is fixed in the coordinate frame; rotating the input
       // moves its sample direction, not this individual Y_lm basis function.
       harmonicGroup=new THREE.Group();scene.add(harmonicGroup);
-      ground=new THREE.GridHelper(12,12,0xb9ccda,0xd5e1eb);ground.position.y=-2.5;ground.material.transparent=true;ground.material.opacity=.16;scene.add(ground);
+      ground=new THREE.GridHelper(12,12,0xb9ccda,0xd5e1eb);ground.position.y=-2.5;ground.material.transparent=true;ground.material.opacity=.055;scene.add(ground);
       canvas.addEventListener('pointerdown',pointerDown,true);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);canvas.addEventListener('keydown',keyDown);
       canvas.addEventListener('webglcontextlost',contextLost,false);
       return true;
@@ -158,7 +168,15 @@ export function createScene(host,callbacks={}){
     fallback.addEventListener('wheel',e=>{e.preventDefault();autoFit=false;viewScale=Math.max(8,Math.min(400,viewScale*Math.exp(-e.deltaY*.001)));schedule();notifyCamera();},{passive:false});
   }
 
-  function measure(){if(disposed)return;const rect=host.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);const narrow=width<700;if(narrow!==compact){compact=narrow;viewOpen=false;}host.toggleAttribute('data-compact',compact);syncViewMenu();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}if(autoFit&&snapshot.atoms.length)fit(fitMode,false);schedule();}
+  function sceneInsets(){
+    const rail=tools.offsetTop+tools.offsetHeight;
+    // The floating controls sit outside the structure on wide views.
+    return {
+      top:training&&!warning?(width<475?rail+2:15):rail+12+(warning?warning.offsetHeight+8:0),
+      bottom:caption.offsetHeight+(training?10:21)
+    };
+  }
+  function measure(){if(disposed)return;const rect=host.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);host.toggleAttribute('data-compact',compact);syncViewMenu();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}if(autoFit&&snapshot.atoms.length)fit(fitMode,false);schedule();}
   function schedule(){if(disposed||!visible||frame)return;frame=requestAnimationFrame(()=>{frame=0;draw();});}
   function draw(){if(disposed||!visible||width<2||height<2)return;if(renderer){rings.forEach(r=>{const parentQ=r.parent.getWorldQuaternion(new THREE.Quaternion());r.quaternion.copy(parentQ.invert().multiply(camera.quaternion));});cutoffGroup.children.forEach((item,i)=>{item.material.opacity=inspection?.kind==='cutoff'?(i?.62:.11):(i?.2:.02);});renderer.render(scene,camera);}else drawFallback();positionLabels();drawCompass();}
 
@@ -180,10 +198,41 @@ export function createScene(host,callbacks={}){
     // Reserve the compass; labels never cover the coordinate reference.
     occupied.push({x:width-41,y:height-69,w:62,h:62});
     leaders.setAttribute('viewBox',`0 0 ${width} ${height}`);leaders.replaceChildren();
+    if(training&&glyphs.length===3&&snapshot.atoms.length===3&&snapshot.atoms[0].element==='O'&&!snapshot.vectors?.length){
+      // Project the arc in the actual molecular plane; its label always uses
+      // the 3-D dot product, never the angle between screen coordinates.
+      const [o,h1,h2]=snapshot.atoms.map(a=>new THREE.Vector3(...a.pos));
+      const u=h1.sub(o).normalize(),v=h2.sub(o).normalize(),theta=u.angleTo(v),normal=u.clone().cross(v).normalize();
+      const arcPoint=(fraction,r)=>pixels(project(u.clone().applyAxisAngle(normal,fraction*theta).multiplyScalar(r).add(o)));
+      const q={...arcPoint(.5,.84),w:55,h:20};
+      const visible=q.x>36&&q.x<width-36&&q.y>top+10&&q.y<bottom-10&&
+        ![...glyphs,...occupied].some(g=>overlaps(q,g,0))&&normal.lengthSq()>.95;
+      if(visible){
+        const points=Array.from({length:25},(_,i)=>arcPoint(i/24,.43));
+        const a=glyphs[0],b=glyphs[1],c=glyphs[2];
+        if(Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))>2600){
+          leaders.append(svgNode('polyline',{class:'tr-bend-arc',points:points.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'var(--blue)','stroke-width':1.5}),
+            svgNode('text',{x:q.x,y:q.y+4.5,'text-anchor':'middle',class:'tr-bend-label','font-size':14,'font-weight':550,fill:'var(--blue)'},(theta*180/Math.PI).toFixed(1)+'°'));
+          occupied.push(q,...points.filter((_,i)=>i%3===0).map(p=>({...p,w:7,h:7})));
+        }
+      }
+    }
     if(inspection){
       const marks=glyphs.filter(g=>inspection.indices.includes(g.index));
       for(const mark of marks)leaders.appendChild(svgNode('circle',{cx:mark.x,cy:mark.y,r:mark.w/2+2,fill:'none',stroke:'var(--inspect)', 'stroke-width':2.5,'stroke-dasharray':'3 3','data-inspected-atom':mark.index}));
     }
+    // Reserve projected bonds in training mode. In the narrow plate the
+    // compass sometimes occupies a label's first choice, to the atom's right.
+    const projectedEdges=edges.map(({from,to})=>[glyphs[from],glyphs[to]]).filter(([a,b])=>a&&b);
+    function coversBond(q) {
+      return projectedEdges.some(([a,b])=>{
+        const x=b.x-a.x,y=b.y-a.y;
+        const t=Math.max(0,Math.min(1,((q.x-a.x)*x+(q.y-a.y)*y)/Math.max(x*x+y*y,1)));
+        return Math.hypot(q.x-a.x-t*x,q.y-a.y-t*y)<Math.hypot(q.w,q.h)/2+3;
+      });
+    }
+    // Prefer leaders pointing out of the structure, away from bonds and angles.
+    const centroid=glyphs.reduce((c,g)=>({x:c.x+g.x/glyphs.length,y:c.y+g.y/glyphs.length}),{x:0,y:0});
     const items=[...atomLabels.map(a=>({...a,kind:'atom',priority:a.index===snapshot.selected?0:a.index===snapshot.center?1:3})),...vectorLabels.map(a=>({...a,kind:'vector',priority:2}))].sort((a,b)=>a.priority-b.priority||a.index-b.index);
     for(const item of items){
       const p=project(item.position),anchor=pixels(p),el=item.el;
@@ -196,16 +245,21 @@ export function createScene(host,callbacks={}){
       for(const gap of [7,24,45,68,95]){
         const dx=r+w/2+gap,dy=r+h/2+gap;
         offsets.push([0,-dy],[dx,-h/2-gap],[-dx,-h/2-gap],[dx,0],[-dx,0],[0,dy],[dx,h/2+gap],[-dx,h/2+gap]);
+        offsets.push([dx*.5,-dy],[-dx*.5,-dy],[dx*.5,dy],[-dx*.5,dy]);
       }
       for(const [dx,dy] of offsets){
         const q={x:Math.max(w/2+8,Math.min(width-w/2-8,anchor.x+dx)),y:Math.max(top+h/2,Math.min(bottom-h/2,anchor.y+dy)),w,h};
-        if(occupied.some(b=>overlaps(q,b))||glyphs.some(b=>overlaps(q,b,1)))continue;
-        const score=Math.hypot(q.x-anchor.x,q.y-anchor.y)+(previous?Math.min(20,Math.hypot(dx-previous[0],dy-previous[1])*.2):0);
+        if(occupied.some(b=>overlaps(q,b))||glyphs.some(b=>overlaps(q,b,1))||coversBond(q))continue;
+        const distance=Math.hypot(q.x-anchor.x,q.y-anchor.y);
+        const outward=((q.x-anchor.x)*(anchor.x-centroid.x)+(q.y-anchor.y)*(anchor.y-centroid.y))/Math.max(1,distance*Math.hypot(anchor.x-centroid.x,anchor.y-centroid.y));
+        const score=distance-(item.kind==='atom'?36*outward:0)+(previous?Math.min(20,Math.hypot(dx-previous[0],dy-previous[1])*.2):0);
         if(score<bestScore){bestScore=score;best=q;}
       }
       if(!best){el.hidden=true;continue;}occupied.push(best);labelPositions.set(labelKey,[best.x-anchor.x,best.y-anchor.y]);el.style.left=`${best.x}px`;el.style.top=`${best.y}px`;
       const endX=Math.max(best.x-w/2,Math.min(best.x+w/2,anchor.x)),endY=Math.max(best.y-h/2,Math.min(best.y+h/2,anchor.y));
-      if(Math.hypot(endX-anchor.x,endY-anchor.y)>8){leaders.appendChild(svgNode('line',{x1:anchor.x,y1:anchor.y,x2:endX,y2:endY,stroke:item.kind==='vector'?'#789fa6':'#95aabc','stroke-width':.85,'stroke-opacity':.8}));}
+      const distance=Math.hypot(endX-anchor.x,endY-anchor.y);
+      const start=item.kind==='atom'?Math.min(1,(r-4)/Math.max(1,distance)):0;
+      if(distance>8){leaders.appendChild(svgNode('line',{x1:anchor.x+(endX-anchor.x)*start,y1:anchor.y+(endY-anchor.y)*start,x2:endX,y2:endY,stroke:item.kind==='vector'?'#789fa6':'#95aabc','stroke-width':.85,'stroke-opacity':.8}));}
     }
   }
 
@@ -260,9 +314,9 @@ export function createScene(host,callbacks={}){
   function splitBond(a,b,fromElem,toElem,radius,active,centerEdge){
     const dir=b.clone().sub(a),len=dir.length();if(len<1e-8)return[];
     const mid=a.clone().add(b).multiplyScalar(.5);
-    const colA=active?BLUE:(centerEdge?0x2563eb:(ATOMS[fromElem]?.color||0x8aacc6));
-    const colB=active?BLUE:(centerEdge?0x2563eb:(ATOMS[toElem]?.color||0x8aacc6));
-    const op=active?.95:(centerEdge?.8:.6);
+    const colA=active?BLUE:(centerEdge?(0x7591b8):(ATOMS[fromElem]?.color||0x8aacc6));
+    const colB=active?BLUE:(centerEdge?(0x7591b8):(ATOMS[toElem]?.color||0x8aacc6));
+    const op=active?.95:(centerEdge?(training?.96:.8):.6);
     const c1=cylinderBetween(a,mid,radius,colA,op);
     const c2=cylinderBetween(mid,b,radius,colB,op);
     return [c1,c2].filter(Boolean);
@@ -300,7 +354,7 @@ export function createScene(host,callbacks={}){
       snapshot.atoms.forEach(atom=>{
         const spec=ATOMS[atom.element]||ATOMS.C,dist=Math.max(.1,atom.pos[1]-shadowY);
         const sRad=(spec.radius+.1)*Math.max(.8,Math.min(2,1+dist*.3));
-        const sAlpha=Math.max(.03,.2/(1+dist*.8));
+        const sAlpha=.02;
         const sm=new THREE.Mesh(new THREE.CircleGeometry(sRad,24),new THREE.MeshBasicMaterial({color:0x07111e,transparent:true,opacity:sAlpha,depthWrite:false}));
         sm.rotation.x=-Math.PI/2;sm.position.set(atom.pos[0],shadowY,atom.pos[2]);shadowGroup.add(sm);
       });
@@ -309,21 +363,21 @@ export function createScene(host,callbacks={}){
     snapshot.atoms.forEach((atom,index)=>{
       const spec=ATOMS[atom.element]||ATOMS.C,selected=index===snapshot.selected,isCenter=index===snapshot.center;
       const mesh=new THREE.Mesh(new THREE.SphereGeometry(spec.radius,32,24),new THREE.MeshStandardMaterial({
-        color:spec.color,roughness:.18,metalness:.08,
+        color:spec.color,roughness:.4,metalness:.025,
         emissive:selected?0x1d4ed8:isCenter?0x0f766e:0x000000,
-        emissiveIntensity:selected?.45:isCenter?.32:0
+        emissiveIntensity:0
       }));mesh.position.set(...atom.pos);mesh.userData={index};atomGroup.add(mesh);
       const pick=new THREE.Mesh(new THREE.SphereGeometry(Math.max(.28,spec.radius+.12),12,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));pick.position.copy(mesh.position);pick.userData={index};atomMeshes.push(pick);atomGroup.add(pick);
       if(selected||isCenter||highlighted.has(index)){
-        const ring=new THREE.Mesh(new THREE.TorusGeometry(spec.radius+.085,.013,8,48),new THREE.MeshBasicMaterial({color:selected?0x38bdf8:isCenter?0x2dd4bf:0x94a3b8,transparent:true,opacity:.9}));ring.position.copy(mesh.position);rings.push(ring);atomGroup.add(ring);
-        const halo=new THREE.Mesh(new THREE.RingGeometry(spec.radius+.08,spec.radius+.18,36),new THREE.MeshBasicMaterial({color:selected?0x38bdf8:isCenter?0x2dd4bf:0x94a3b8,transparent:true,opacity:selected?.4:isCenter?.35:.15,side:THREE.DoubleSide,depthWrite:false}));halo.position.copy(mesh.position);rings.push(halo);atomGroup.add(halo);
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(spec.radius+(.044),.009,8,64),new THREE.MeshBasicMaterial({color:selected?(0x245edb):isCenter?0x2dd4bf:0x94a3b8,transparent:true,opacity:.9}));ring.position.copy(mesh.position);rings.push(ring);atomGroup.add(ring);
+
       }atomLabel(atom,index);
     });
     for(const edge of edges){
       const a=new THREE.Vector3(...snapshot.atoms[edge.from].pos),b=new THREE.Vector3(...snapshot.atoms[edge.to].pos),centerEdge=edge.from===snapshot.center||edge.to===snapshot.center;
       const active=highlighted.has(edge.from)&&highlighted.has(edge.to);
       const elemA=snapshot.atoms[edge.from]?.element,elemB=snapshot.atoms[edge.to]?.element;
-      const parts=splitBond(a,b,elemA,elemB,centerEdge?.028:.018,active,centerEdge);
+      const parts=splitBond(a,b,elemA,elemB,centerEdge?(training?.036:.028):.018,active,centerEdge);
       for(const mesh of parts){mesh.userData={from:edge.from,to:edge.to};edgeMeshes.push(mesh);bondGroup.add(mesh);}
       if(centerEdge){
         const pulse=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0}));
@@ -396,7 +450,7 @@ export function createScene(host,callbacks={}){
 
   function projected(position,worldCoordinates=false){
     const p=new THREE.Vector3(...position);if(!worldCoordinates)p.applyMatrix4(currentTransform);p.sub(fallbackTarget).applyAxisAngle(new THREE.Vector3(0,1,0),viewYaw).applyAxisAngle(new THREE.Vector3(1,0,0),viewPitch);
-    const top=tools.offsetTop+tools.offsetHeight+12+(warning?warning.offsetHeight+8:0),bottom=caption.offsetHeight+21;
+    const {top,bottom}=sceneInsets();
     return{x:width/2+p.x*viewScale,y:(top+height-bottom)/2-p.y*viewScale,z:p.z};
   }
   function drawFallback(){
@@ -464,12 +518,12 @@ export function createScene(host,callbacks={}){
     const center=box.getCenter(new THREE.Vector3());
     // Fit the actual spheres, not the empty corners of an axis-aligned box.
     const extents=fitMode==='cutoff'?[{p:new THREE.Vector3(),r:snapshot.cutoff}]:snapshot.atoms.map(a=>({p:new THREE.Vector3(...a.pos).applyMatrix4(currentTransform).sub(center),r:(ATOMS[a.element]||ATOMS.C).radius+.025}));
-    const top=tools.offsetTop+tools.offsetHeight+12+(warning?warning.offsetHeight+8:0),bottom=caption.offsetHeight+21,usableH=Math.max(80,height-top-bottom),usableW=Math.max(80,width-36);
+    const {top,bottom}=sceneInsets(),usableH=Math.max(80,height-top-bottom),usableW=Math.max(80,width-36);
     fallbackTarget.copy(center);
     if(renderer){
       const direction=camera.position.clone().sub(controls.target).normalize();if(!direction.lengthSq())direction.set(4.4,3.2,5.6).normalize();
       const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize(),up=new THREE.Vector3().crossVectors(direction,right).normalize();
-      const hz=Math.max(...extents.map(({p,r})=>Math.abs(p.dot(direction))+r)),tan=Math.tan(camera.fov*Math.PI/360),coverage=fitMode==='cutoff'?.84:.92;
+      const hz=Math.max(...extents.map(({p,r})=>Math.abs(p.dot(direction))+r)),tan=Math.tan(camera.fov*Math.PI/360),coverage=fitMode==='cutoff'?.84:training?(width<475?.92:.86):.92;
       const cx=width/2,cy=(top+height-bottom)/2,halfW=usableW*coverage/2,halfH=usableH*coverage/2;
       // Test the actual perspective projection. A global '+depth' bound made
       // planar molecules unnecessarily tiny when the camera was oblique.
@@ -481,7 +535,7 @@ export function createScene(host,callbacks={}){
     }else{
       const projectedExtents=extents.map(({p,r})=>({p:p.applyAxisAngle(new THREE.Vector3(0,1,0),viewYaw).applyAxisAngle(new THREE.Vector3(1,0,0),viewPitch),r}));
       const hx=Math.max(.2,...projectedExtents.map(({p,r})=>Math.abs(p.x)+r)),hy=Math.max(.2,...projectedExtents.map(({p,r})=>Math.abs(p.y)+r));
-      const coverage=fitMode==='cutoff'?.84:.92;viewScale=Math.min(usableW*coverage/(2*hx),usableH*coverage/(2*hy));
+      const coverage=fitMode==='cutoff'?.84:training?(width<475?.92:.86):.92;viewScale=Math.min(usableW*coverage/(2*hx),usableH*coverage/(2*hy));
     }
     resetButton.setAttribute('aria-pressed',String(fitMode==='structure'));cutoffButton.setAttribute('aria-pressed',String(fitMode==='cutoff'));
     schedule();if(notify)notifyCamera();
@@ -512,7 +566,10 @@ export function createScene(host,callbacks={}){
   }
   function inspect(value){inspection=value;schedule();}
   function resetCamera(){fitMode='structure';setPresetView('iso');}
-  function dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();controls?.dispose();if(scene)disposeGroup(scene);if(renderer){
+  function dispose(){disposed=true;
+    document.removeEventListener('pointerdown',outsideViewMenu,true);
+    document.removeEventListener('focusin',outsideViewMenu);
+    if(frame)cancelAnimationFrame(frame);observer.disconnect();controls?.dispose();if(scene)disposeGroup(scene);if(renderer){
     const canvas=renderer.domElement;
     canvas.removeEventListener('webglcontextlost',contextLost);
     canvas.removeEventListener('pointerdown',pointerDown,true);

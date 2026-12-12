@@ -1,4 +1,8 @@
 MLIPi18n.register({
+  "已存对照": "Saved fit",
+  "模型预测": "Prediction",
+  "训练集": "Training",
+  "验证集": "Validation",
   "H₂ 势能实验室 v5.1 · 能量与力联合训练": "H₂ potential lab · joint energy and force training",
   "H₂ 势能实验室": "H₂ potential lab",
   "能量、力与真实训练": "Learning energies and forces",

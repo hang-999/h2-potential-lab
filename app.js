@@ -4,6 +4,9 @@ import './method-i18n.js';
 import {changeBookLanguage} from './fullbook/view.mjs';
 import {changeQuickLanguage} from './prep/quick-reader.mjs';
 import {renderFoundations,disposeFoundations} from './prep/interface.mjs';
+import {thumbnail} from './cover-figures.js';
+import {courseIcon} from './course-icons.js';
+import {setChrome, bindCourseSearch} from './course-chrome.js';
 import {renderHome, rememberReadingRoute} from './course-home.js';
 import './operators.js';
 import './sharing.js';
@@ -38,9 +41,10 @@ function requestCompute(immediate=false){clearFormulaInspection();state.version=
 function receiveOperatorSnapshot({data:m}){if(m.version!==state.version)return;if(m.type==='error'){showError(m);return;}snapshot=Object.freeze(m.result);reference=m.reference||null;if(isLesson(route)&&!trainingMode)renderSnapshot();window.__mlipReady=true;};
 
 function makeMap(){
- const glyphs={symmetry:'⟳',acsf:'∿',soap:'◉',moments:'❖',messages:'☍',vectors:'↗',harmonics:'⊗',mace:'⛶'};
- $('chapter-nav').innerHTML=lessons.map(l=>`<a class="chapter-link" href="#/${l.id}" data-chapter="${l.id}" title="${esc(l.short)}" aria-label="${l.number} ${esc(l.short)}"><span class="chapter-glyph" aria-hidden="true">${glyphs[l.id]||'•'}</span><span>${l.number}</span><div><strong>${esc(l.short)}</strong><small>${esc(l.id.toUpperCase())}</small></div></a>`).join('');
- const card=l=>`<a href="#/${l.id}" class="map-card"><span class="chapter-glyph" aria-hidden="true">${glyphs[l.id]||'•'}</span><span>${l.number}</span><div><strong>${esc(l.short)}</strong><small>${esc(l.badge)}</small></div><b>→</b></a>`;
+ document.querySelector('.intro-diagram').innerHTML=thumbnail(0);
+ const glyphs={symmetry:'rotate-ccw',acsf:'chart-spline',soap:'orbit',moments:'shapes',messages:'network',vectors:'arrow-up-right',harmonics:'atom',mace:'blocks'};
+ $('chapter-nav').innerHTML=lessons.map(l=>`<a class="chapter-link" href="#/${l.id}" data-chapter="${l.id}" title="${esc(l.short)}" aria-label="${l.number} ${esc(l.short)}"><span class="chapter-glyph" aria-hidden="true">${courseIcon(glyphs[l.id]||'atom',17)}</span><span>${l.number}</span><div><strong>${esc(l.short)}</strong><small>${esc(l.id.toUpperCase())}</small></div></a>`).join('');
+ const card=l=>`<a href="#/${l.id}" class="map-card"><span class="chapter-glyph" aria-hidden="true">${courseIcon(glyphs[l.id]||'atom',17)}</span><span>${l.number}</span><div><strong>${esc(l.short)}</strong><small>${esc(l.badge)}</small></div>${courseIcon("arrow-up-right",16)}</a>`;
  $('fixed-cards').innerHTML=lessons.slice(1,4).map(card).join('');$('learned-cards').innerHTML=lessons.slice(4).map(card).join('');
  $('method-cards').innerHTML=methodCards.map(c=>`<article class="library-card"><span class="family">${esc(c.family)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><div><a href="#/${c.chapter}">相关实验 →</a>　<a href="${c.url}" target="_blank" rel="noopener">官方项目 ↗</a></div></article>`).join('');
  $('resource-list').innerHTML=resources.map(r=>`<div class="resource-row"><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)} ↗</a><p>${esc(r.use)}</p></div>`).join('');
@@ -82,9 +86,10 @@ function refreshShellLanguage(value = shellLanguage) {
  const dark = document.documentElement?.getAttribute('data-theme') === 'dark';
  const themeLabel = english ? (dark ? 'Light theme' : 'Dark theme') : (dark ? '切换浅色主题' : '切换深色主题');
  const theme = $('toggle-theme');
- theme.textContent = dark ? '☀' : '☾';
+ theme.innerHTML = courseIcon(dark ? 'sun' : 'moon',18);
  const edition=document.querySelector('[data-article-edition]');if(edition){edition.href='reading/gnn/'+(english?'index':'zh')+'.html?theme='+(dark?'dark':'light');edition.textContent=english?'Read article ↗':'阅读文章 ↗';}
  const languageControl=$('language-toggle');languageControl.textContent=english?'中文':'English';languageControl.lang=english?'zh-CN':'en';languageControl.setAttribute('aria-label',english?'切换至中文':'Switch to English');
+ setChrome(english,narrow);
  document.documentElement.lang=english?'en':'zh-CN';
  if (route === 'course') renderHome($('course-view'), shellLanguage);
  theme.title = themeLabel;
@@ -130,6 +135,8 @@ function navigate(){
  document.querySelectorAll('[data-chapter]').forEach(a=>{a.classList.toggle('active',a.dataset.chapter===route);if(a.dataset.chapter===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.querySelector('.h2-link').classList.toggle('active',route==='h2');
  sceneA?.setVisible(isLesson(route)&&!trainingMode);sceneB?.setVisible(isLesson(route)&&!trainingMode&&$('compare').checked);
  if(!trainingMode)trainingLab?.hide();
+ if(isLesson(route)&&!trainingMode)$('mode-slot').append($('mode-controls'));
+ for(const id of ['principle','training']) $('mode-'+id).setAttribute('aria-pressed',String((id==='training')===trainingMode));
  if(h2Loaded&&route!=='h2')$('h2-frame').contentWindow?.postMessage({type:'mlip-pause'},'*');
  if(route==='h2'){ensureH2();document.title='H₂ 真实训练 · MLIP双语交互课程';}
  else if(isLesson(route)){state.chapter=route;state.stage=0;position=0;featureIndex=0;featurePage=0;roundView=Math.min(roundView,state.params.rounds);if(trainingMode){if(!trainingLab)trainingLab=createTrainingLab($('training-view'),{createScene,onError:showError,onMethodChange:m=>location.hash='#/'+m+'?mode=train'});trainingLab.show(route);}else{$('compare').checked=route==='soap';renderLesson();ensureScenes();if(currentSnapshot()&&snapshot.chapter===route)renderSnapshot();requestCompute();}document.title=lesson().title+' · MLIP双语交互课程';}
@@ -391,7 +398,7 @@ function restoreSourcesFocus(){
  const target=menu.open?$('open-sources'):menu.querySelector('summary');
  target.focus();
 }
-function bind(){globalThis.MLIPi18n.start(readShellLanguage());bindSharing();
+function bind(){globalThis.MLIPi18n.start(readShellLanguage());bindSharing();bindCourseSearch();
  placePrimaryNavigation();
  matchMedia('(max-width: 1000px)').addEventListener('change',placePrimaryNavigation);
  document.addEventListener('mlip:language',e=>{if(e.detail?.lang!==shellLanguage||e.detail.lang!==globalThis.MLIPi18n.language)applyLanguage(e.detail.lang);});

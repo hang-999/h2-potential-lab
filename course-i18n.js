@@ -1,4 +1,16 @@
+MLIPi18n.register({},[
+  [/(\d+) 原子 · (\d+) 邻居/g, (_,n,m)=> n+' atoms · '+m+(m==='1'?' neighbour':' neighbours')],
+  [/向量第\s*(\d+)\s*通道/g,'Vector channel $1'],
+  [/潜在向量／密度矩 · 显示 ×/g,'Latent vector or density moment · scale ×']
+]);
 MLIPi18n.register({
+  "选取同一个原子环境，比较不同模型如何用距离和方向预测能量。所有计算都在本机运行。":"Use the same atomic environment to compare how models predict energy from distances and directions. All calculations run on your device.",
+  "从一条势能曲线看懂一次参数更新。":"Trace a single parameter update on a potential energy curve.",
+  "选择一种原子表示":"Choose an atomic representation",
+  "从几何量构造描述符":"Construct descriptors from geometry",
+  "用消息传递学习特征":"Learn features by passing messages",
+  "相关模型与实现":"Related models and implementations",
+  "实验讲解":"Walkthrough",
   "MLIP双语交互课程": "MLIP Bilingual Interactive Course",
   "练习与资源": "Exercises and resources",
   "公式与术语检索": "Formula and terminology lookup",

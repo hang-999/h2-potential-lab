@@ -2,13 +2,12 @@
 
 import argparse
 import hashlib
-import shutil
 import zipfile
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIRS = {".github", "fixtures", "fullbook", "h2", "prep", "reader",
+SOURCE_DIRS = {"fonts", ".github", "fixtures", "fullbook", "h2", "prep", "reader",
                "reading", "reading-src", "tools"}
 SOURCE_EXTENSIONS = {".md", ".js", ".cjs", ".json", ".html", ".css", ".py"}
 IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
@@ -16,7 +15,7 @@ IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints",
 OFFLINE_FILES = ("index.html", "COURSE-REVIEW.html",
                  "fullbook/COVERAGE.md", "fullbook/coverage.json", "fullbook/README.md",
                  "prep/REVIEW-V62.md", "fullbook/MODEL-REVIEW.md", "fullbook/ORIGINAL-REVIEW.md",
-                 "TRAINING-REVIEW-V62.md", "COURSE-ACCEPTANCE.md", "READER.md", "VALIDATION-V6.2.md", "COURSE-AUDIT-V6.2.md", "VALIDATION-V6.1.md", "VALIDATION-V6.1.1.md",
+                 "TRAINING-REVIEW-V62.md", "COURSE-ACCEPTANCE.md", "READER.md", "VALIDATION-V6.3.md", "VALIDATION-V6.2.md", "COURSE-AUDIT-V6.2.md", "VALIDATION-V6.1.md", "VALIDATION-V6.1.1.md",
                  "TRAINING.md", "SCIENCE.md", "NUMERICS.md", "API.md", "SCENE.md",
                  "TRAINING-INSPECTOR.md", "ENERGY_FORCE.md",
                  "README.md", "THIRD_PARTY_NOTICES.md",
@@ -77,7 +76,7 @@ def main():
     source = source_files()
     offline = set(OFFLINE_FILES) | {
         name for name in source
-        if name.startswith(("reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/", "fullbook/figures/"))
+        if name.startswith(("fonts/", "reading/", "prep/notebooks/", "fullbook/resources/", "fullbook/assets/", "fullbook/figures/"))
     }
     if not offline <= source:
         raise FileNotFoundError(f"Missing course files: {sorted(offline - source)}")
@@ -91,7 +90,12 @@ def main():
         for name in sorted(offline):
             dest = out / name
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, dest)
+            # Use the same byte stream as the archives. File-level copies on
+            # some Windows configurations can differ from the readable source.
+            content = (ROOT / name).read_bytes()
+            dest.write_bytes(content)
+            if dest.read_bytes() != content:
+                raise OSError(f"Staged course file differs from the archive: {name}")
 
 
 if __name__ == "__main__":

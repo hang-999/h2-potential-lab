@@ -1,5 +1,5 @@
 import {quickLessons} from './quick-lessons.mjs';
-import {renderQuickIllustration,quickSketch} from './quick-figures.mjs';
+import {renderQuickIllustration,stageFigure} from './quick-figures.mjs';
 import {watchInlineMath} from '../fullbook/inline-layout.mjs';
 
 const byId=new Map(quickLessons.map(l=>[l.id,l]));
@@ -43,14 +43,14 @@ const stages=[
 ];
 function readingList(found,lang){
   const rows=new Map(found.map(item=>[item.lesson,item.section]));
-  return stages.map(({start,end,...names})=>{
+  return stages.map(({start,end,...names},stage)=>{
     const items=quickLessons.slice(start,end).map((lesson,index)=>{
       if(!rows.has(lesson))return '';
       const section=rows.get(lesson);
       const hint=section?lesson.sections[Number(section.slice(1))-1].title:lesson.question;
-      return '<li><a href="'+escape(link(lesson.id,lang,section))+'"><span class="qs-index">'+String(start+index+1).padStart(2,'0')+'</span><span><strong>'+prose(lesson.title,lang)+'</strong><small>'+prose(hint,lang)+'</small></span>'+quickSketch(lesson.id)+'</a></li>';
+      return '<li><a href="'+escape(link(lesson.id,lang,section))+'"><span class="qs-index">'+String(start+index+1).padStart(2,'0')+'</span><span><strong>'+prose(lesson.title,lang)+'</strong><small>'+prose(hint,lang)+'</small></span></a></li>';
     }).join('');
-    return items?'<section class="qs-stage"><h2>'+names[lang]+'</h2><ol class="qs-list">'+items+'</ol></section>':'';
+    return items?'<section class="qs-stage"><div class="qs-group"><h2><span aria-hidden="true">'+['I','II','III'][stage]+'</span>'+names[lang]+'</h2><ol class="qs-list">'+items+'</ol></div>'+stageFigure(stage,lang)+'</section>':'';
   }).join('');
 }
 let release=()=>{};
@@ -63,7 +63,7 @@ export function renderQuick(body,params){
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   const lang=language(params),en=lang==='en',label=(zh,english)=>en?english:zh;
   const l=byId.get(params.get('unit')),title=l?l.title[lang]:label('快速入门','Quick start');
-  body.classList.add('qs-reader');body.lang=en?'en':'zh-CN';
+  body.classList.add('qs-reader');body.classList.toggle('qs-overview',!l);body.lang=en?'en':'zh-CN';
   document.title=title+' · MLIP双语交互课程';
   if(!l){
     body.innerHTML='<header class="qs-index-head"><h1>'+title+'</h1></header><p class="qs-intro">'+label('从 H₂ 的势能曲线出发，逐步理解模型怎样描述原子环境、预测能量与力，以及如何判断预测是否可信。阅读需要微积分和线性代数基础。','Start with the potential energy curve of H₂. Follow the path from atomic environments to energy and force predictions, then examine where those predictions can be trusted. The guide assumes calculus and linear algebra.')+'</p><label class="qs-search">'+label('查找概念或公式','Find a concept or formula')+'<input type="search" placeholder="'+label('中心差分、tanh、RMSE','Central difference, tanh, RMSE')+'"></label><p class="qs-count" aria-live="polite"></p><div class="qs-stages"></div>';

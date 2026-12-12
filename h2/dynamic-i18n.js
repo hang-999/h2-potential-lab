@@ -3,6 +3,7 @@
 (() => {
   const phrases={
     "错误": "Error",
+    "MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。": "MSE at measured steps. Solid teal shows training, dashed orange shows validation.",
     "设置待应用": "Settings pending",
     "初始化中": "Initializing",
     "讲解中": "Guided step",
@@ -328,6 +329,7 @@
     [/([a-zA-Z][a-zA-Z0-9]*) 必须为 ([\d.eE+-]+)–([\d.eE+-]+) 范围内的(整数|数值)。/g,(_s,k,lo,hi,kind)=>k+' must be '+(kind==='整数'?'an integer':'a number')+' between '+lo+' and '+hi+'.'],
     [/([a-zA-Z][a-zA-Z0-9]*) 选项无效。/g,'Invalid option for $1.'],
     [/(力|能量)(残差|参考与预测)，模型 Step (\d+)，可移动探针/g,(_s,kind,view,n)=>(kind==='力'?'Force':'Energy')+(view==='残差'?' residual':' reference and prediction')+', model step '+n+', movable probe'],
+    [/完整训练／验证集的(力|能量) MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。/g,(_s,kind)=>'Full training and validation '+(kind==='力'?'force':'energy')+' MSE at measured steps. Solid teal shows training, dashed orange shows validation.'],
     [/完整训练／验证集的(力|能量) MSE，按真实评估点记录。蓝色为训练集，橙色为验证集。/g,(_s,kind)=>'Full training and validation '+(kind==='力'?'force':'energy')+' MSE at actual evaluation steps. Blue: training. Orange: validation.'],
     [/完整参考网格上的(力|能量) RMSE：覆盖区内/g,(_s,kind)=>'Full reference grid, '+(kind==='力'?'force':'energy')+' RMSE. Inside coverage:'],
     [/样本 (\d+) · (验证|训练) · r=/g,(_s,i,split)=>'Sample '+i+' · '+(split==='训练'?'training':'validation')+' · r='],

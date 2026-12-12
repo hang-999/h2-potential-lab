@@ -23,6 +23,57 @@ const morseQ=r=>Math.exp(-morseA*(r-morseR));
 const morse=r=>morseD*((1-morseQ(r))**2-1);
 const rStar=morseR+Math.log(2)/morseA;
 const readout=(r,v)=>v*Math.tanh(morseA*(r-rStar)+Math.log(3)/2);
+// Stage diagrams use the same coordinates, units and samples as the readings.
+export function stageFigure(stage,lang){
+  const t=(cn,en)=>pick(lang,cn,en),teal='var(--green)';
+  let s='', caption='';
+  if(stage===0){
+    const x=r=>36+180*(r-.35),y=e=>40-24*e;
+    const a=morseR-Math.log(1.5)/morseA,b=rStar,h=y(-.75*morseD);
+    s+=axis(36,26,348,174)+label(18,17,'E / eV','start')+label(349,195,'r / Å','end');
+    s+=line(36,40,348,40,muted,1,'4 4')+label(28,45,'0','end');
+    s+=line(x(morseR),y(-morseD),x(morseR),174,muted,1,'3 3');
+    s+=line(x(a),h,x(b),h,muted,1,'3 3');
+    s+=path(curve(.39,2.075,x,y,morse),blue,2.8);
+    s+=dot(x(morseR),y(-morseD),4.6,teal)+label(x(morseR),195,'0.7417');
+    for(const [r,k] of [[a,1],[b,-1]]){
+      const d=2*morseD*morseA*morseQ(r)*(1-morseQ(r)),span=k>0?.08:.14;
+      s+=line(x(r-span),h+24*span*d,x(r+span),h-24*span*d,orange,1.8)+dot(x(r),h,4.5,orange);
+    }
+    s+=label(94,77,t('排斥','Repulsion'),'start',14)+label(204,124,t('吸引','Attraction'),'start',14);
+    s+=line(93,84,x(a)+5,h-18,muted,1)+line(199,121,x(b)+13,h-2,muted,1);
+    caption=t('同一能量对应两个键长。橙色切线的斜率一正一负，力的方向也相反。','At equal energies, opposite signs of the slopes give opposite force directions.');
+  }else if(stage===1){
+    for(const [x,degree] of [[83,60],[265,120]]){
+      const y=118,a=Math.PI*degree/180,r=69,c=Math.cos(a),v=Math.sin(a);
+      const px=x+r*c,py=y-r*v;
+      s+='<circle cx="'+x+'" cy="'+y+'" r="78" fill="'+blue+'" fill-opacity=".035" stroke="'+blue+'" stroke-opacity=".38" stroke-dasharray="3 4"/>';
+      s+=line(px,py,x+r,y,muted,1.4,'4 3')+line(x,y,x+r,y,blue,2)+line(x,y,px,py,blue,2);
+      s+=path(curve(0,a,t=>x+24*Math.cos(t),t=>y-24*Math.sin(t),t=>t),orange,1.8);
+      const ux=x+.64*r*(1+c),uy=y-.64*r*v;
+      s+=arrow(x,y,ux,uy,teal,2.6);
+      s+=dot(x,y,9,ink)+dot(x+r,y,6,blue)+dot(px,py,6,blue);
+      s+=label(x+17,y+29,degree+'°','middle',15);
+    }
+    s+=arrow(166,112,185,112,muted,1.5)+label(180,19,t('两条键长均为 1.5 Å','Both bonds are 1.5 Å long'));
+    caption=t('夹角增大时，两条等长键的方向向量之和变短。虚线连接两个邻居。','As the angle opens, the sum of the two unit bond vectors shortens. The dashed line joins the neighbours.');
+  }else{
+    const x=r=>48+(r-.45)*295,y=e=>60-450*e;
+    s+='<rect x="'+x(.8)+'" y="22" width="'+(.6*295)+'" height="147" fill="'+teal+'" opacity=".09"/>';
+    s+=axis(48,22,345,169)+label(18,15,t('能量残差 / eV','Energy residual / eV'),'start');
+    for(const e of [0,-.1,-.2]){
+      s+=line(48,y(e),345,y(e),muted,.8,'4 4')+label(40,y(e)+5,e,'end');
+    }
+    for(const [r,e] of [[.90,.01],[1.05,-.01],[1.30,.02]])s+=dot(x(r),y(e),5,blue);
+    const px=x(.55),py=y(-.2);
+    s+=path([[px,py-6],[px+6,py+5],[px-6,py+5],[px,py-6]],orange,2.4);
+    s+=label(px,py-19,t('外推','Probe'))+label(x(1.1),95,t('训练区间','Training range'));
+    for(const r of [.55,.8,1.4])s+=label(x(r),190,r.toFixed(2));
+    s+=label(265,190,'r / Å','middle');
+    caption=t('蓝点用于验证。短键处的三角形是外推样本，不计入验证误差。','Blue dots are validation samples. The short-bond probe is excluded from the validation error.');
+  }
+  return '<figure class="qs-plate"><svg role="img" aria-label="'+esc(caption)+'" viewBox="0 0 360 205">'+s+'</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
+}
 
 // Sample a Gaussian field on the molecule's xy plane. Each contour segment joins
 // two linearly interpolated crossings of a grid triangle at the stated level.

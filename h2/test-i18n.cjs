@@ -9,6 +9,8 @@ for (const file of ['../i18n.js','static-i18n.js','dynamic-i18n.js','engine.js']
 }
 const translate = (source,lang='en')=>context.MLIPi18n.translate(source,lang);
 const labels = [
+  ['完整训练／验证集的能量 MSE，按真实评估点记录。青色实线表示训练集，橙色虚线表示验证集。','Full training and validation energy MSE at measured steps. Solid teal shows training, dashed orange shows validation.'],
+  ['已存对照','Saved fit'],
   ['初始化中 · 本地训练引擎','Initializing the local training engine'],
   ['第 7 轮 · 已处理 16/64 样本','Epoch 7 · processed 16/64 samples'],
   ['8 步/轮 · 共 4,000 步 · 1,153 参数','8 steps/epoch · 4,000 total steps · 1,153 parameters'],

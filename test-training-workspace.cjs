@@ -42,6 +42,25 @@ function close(a,b){assert(Number.isFinite(a)&&Math.abs(a-b)<1e-10*(1+Math.abs(b
   }
   if(kernel){
    const cg=u.cg;
+   // Exercise actual initial SOAP data and the plotting code without a DOM.
+   const plotHelpers=['escape','fmt','val','points'].map(n=>source.split(/\r?\n/).find(l=>l.startsWith('const '+n+'='))).join('\n');
+   const svgContext=vm.createContext({session:()=>({snapshot:snap}),displaySnapshot:()=>snap,
+      $:()=>({clientWidth:820}),chart:'slice',workspace:'overview',quantity:'energy',
+      plotScale:'auto',comparisons:[],uid:'initial-soap'});
+   vm.runInContext(plotHelpers+'\n'+source.slice(source.indexOf(' function chartData('),source.indexOf(' function renderPlot('))+'\n'+
+     source.slice(source.indexOf(' function axisTicks('),source.indexOf(' function drawHistogram(')),svgContext);
+   const data=svgContext.chartData(),svg=svgContext.drawPlot(data);
+   assert.equal((svg.match(/class="tr-line-end"/g)||[]).length,2,'Both curves have room for endpoint labels on the initial desktop slice.');
+   assert.equal((svg.match(/class="tr-probe-point"/g)||[]).length,2);
+   close(data.probeY[0],snap.probe.reference);
+   close(data.probeY[1],snap.probe.prediction);
+   assert(!/NaN|tr-range-note/.test(svg));
+   svgContext.$=()=>({clientWidth:320});svgContext.quantity='residual';
+   const residual=svgContext.chartData();
+   close(residual.probeY[0],0);close(residual.probeY[1],snap.probe.prediction-snap.probe.reference);
+   assert(!/class="tr-line-end"/.test(svgContext.drawPlot(residual)),'Small screens keep the key outside the plot.');
+   svgContext.plotScale='locked';
+   assert.match(svgContext.drawPlot(data),/tr-range-note/);
    close(loss['更新前 q'],0);
    close(loss['更新后 q'],cg.Ap.reduce((q,ap,i)=>q+u.after[i]*(.5*cg.alpha*ap-cg.rBefore[i]),0));
    assert(loss['更新后 q']<loss['更新前 q']&&loss['更新后训练 MSE']>loss['更新前训练 MSE']);

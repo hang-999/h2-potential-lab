@@ -12,7 +12,20 @@ module.exports = function checkEdition(items) {
     const {id,cells} = doc;
     const anchors = new Set(cells.map(c=>c.id));
     assert.equal(anchors.size,cells.length,id+' duplicate cell ID');
-    for(const chapterObject of [...meta.outline,...meta.objects])anchors.add(chapterObject.id);
+    assert.equal(meta.id,id,'catalog ID must match its chapter file');
+    assert.equal(meta.outline[0]?.level,1,id+' needs a chapter title');
+    assert.equal(meta.outline.filter(h=>h.level===1).length,1,id+' duplicate chapter title');
+    for(const [i,h] of meta.outline.entries()) {
+      assert(h.level <= (meta.outline[i-1]?.level||0)+1,id+' missing heading level before '+h.id);
+      for(const lang of ['zh','en'])assert(h.title[lang]?.trim(),id+' / '+h.id+' missing '+lang+' title');
+    }
+    const fragments=new Set();
+    for(const obj of [...meta.outline,...meta.objects]) {
+      assert(!fragments.has(obj.id),id+' duplicate fragment '+obj.id);
+      assert(anchors.has(obj.cell)||obj.cell==='guide',id+' unknown cell '+obj.cell);
+      fragments.add(obj.id);
+    }
+    for(const key of fragments)anchors.add(key);
     targets.set(id,anchors);
   }
   for(const {doc,meta} of items) {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {legacyDestination,priorDestination} from './quick-links.mjs';
 import {quickMatches} from './quick-reader.mjs';
 import {quickLessons} from './quick-lessons.mjs';
+import {stageFigure} from './quick-figures.mjs';
 import map from '../fullbook/course-map.cjs';
 import {readFileSync} from 'node:fs';
 import {indexTerms,searchTerms} from './resource-index.mjs';
@@ -42,4 +43,15 @@ for(const [q,expected] of [
 ])assert.equal(searchTerms(entries,q)[0]?.href,expected,q);
 assert.equal(searchTerms(entries,'RMSE').length,1);
 assert.equal(searchTerms(entries,'slice').filter(e=>e.en==='slice').length,2);
+for(let group=0;group<3;group++){
+ const figures=['zh','en'].map(lang=>stageFigure(group,lang));
+ for(const figure of figures){
+  assert.match(figure,/<svg role="img" aria-label="[^"]+"/);
+  assert.match(figure,/<figcaption>[^<>]+<\/figcaption>/);
+  assert.doesNotMatch(figure,/NaN|undefined|Infinity/);
+ }
+ const shape=figure=>figure.match(/<(?:polyline|circle|line|path|rect) [^>]+>/g);
+ assert.deepEqual(shape(figures[0]),shape(figures[1]));
+}
+console.log('Verified bilingual geometry and captions for all three reading stages.');
 console.log('Verified seven quick units, 48 earlier lesson/lab bookmarks, ten guide bookmarks and full-text concept search.');

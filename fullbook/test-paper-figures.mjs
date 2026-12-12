@@ -38,6 +38,8 @@ for (const f of figures) {
   for (const lang of ['zh','en']) {
     const html = renderPaperFigure(f.id,lang);
     assert.equal(html.match(/<figure data-paper-id=/g).length, 1);
+    assert.equal(html.match(/class="fb-paper-heading"/g)?.length,1);
+    assert.doesNotMatch(html,/<h[1-4]\b/);
     assert.equal(html.match(/<details class="fb-paper-zoom">/g).length, 1);
     assert.equal(html.match(/tabindex="0"/g).length, 1);
     assert.equal(html.match(/<img /g).length, 2);
